@@ -135,14 +135,25 @@ const PR_CSS3 = '.pr-sum{background:#fff;border:1px solid #DCE5F3;border-radius:
   + '@keyframes prFlash{0%{box-shadow:0 0 0 3px rgba(27,79,216,.35);}100%{box-shadow:0 0 0 0 rgba(27,79,216,0);}}.pr-flash{animation:prFlash 1.2s ease-out;}'
   // repères calmes : fond neutre, seule la valeur qui pose problème en couleur
   + '.pr-sum .pr-key,.pr-sum .pr-key.ok,.pr-sum .pr-key.mid,.pr-sum .pr-key.low{background:#F8FAFC;border-color:#E2E8F0;}.pr-sum .pr-key.mid b{color:#B45309;}.pr-sum .pr-key.low b{color:#B91C1C;}'
-  // frise de la semaine
-  + '.pr-strip7{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:0 0 8px;}.pr-d7{background:none;border:0;padding:2px 0;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit;cursor:pointer;}'
-  + '.pr-d7 i{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:13px;border:1.5px dashed #E2E8F0;box-sizing:border-box;}'
-  + '.pr-d7 i.plan{border:1.5px solid #CBD5E1;background:#fff;}.pr-d7 i.done{background:#CBD5E1;border:0;}.pr-d7 i.up{background:#ECFDF5;color:#047857;border:1.5px solid #6EE7B7;}.pr-d7 i.down{background:#FFFBEB;color:#B45309;border:1.5px solid #FCD34D;}'
-  + '.pr-d7 i.move{background:#EEF3FC;color:#1B4FD8;border:1.5px solid #93C5FD;}.pr-d7 i.lib{background:#F5F3FF;color:#6D28D9;border:1.5px solid #C4B5FD;}.pr-d7 i.other{background:#F1F5F9;color:#334155;border:1.5px solid #CBD5E1;}'
-  + '.pr-d7 small{font-size:10.5px;color:#94A3B8;font-weight:800;}.pr-d7.tod small{color:#1B4FD8;}'
   // icônes au trait
   + '.pr-lead .pi{width:22px;height:22px;color:#1B4FD8;}.pr-alerts .pi{width:15px;height:15px;}.pr-evo-b .pi,.pr-more-i .pi{width:20px;height:20px;color:#1B4FD8;}.pr-goal-h .pi,.pr-wsec .pi,.pr-mini .pi,.pr-chat-b .pi{width:16px;height:16px;}'
+  // fil des jours (maquette 2B) : onglets de semaines, un jour par ligne, séances qui ne bougent pas en gris, changements en avant
+  + '.pr-tabs{display:flex;gap:4px;background:#EEF2F7;border-radius:14px;padding:4px;margin:8px 0 12px;}.pr-tabs button{flex:1;min-width:0;white-space:nowrap;min-height:40px;border:0;border-radius:11px;background:transparent;color:#64748B;font:inherit;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;}'
+  + '.pr-tabs button[aria-selected=true]{background:#fff;color:#0F172A;box-shadow:0 1px 4px rgba(15,23,42,.12);}.pr-tabs span{min-width:20px;height:20px;border-radius:10px;background:#1B4FD8;color:#fff;font-size:11.5px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;}.pr-panel[hidden]{display:none;}'
+  + '.pr-days{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;}.pr-dr{display:flex;gap:12px;}.pr-dd{flex:0 0 38px;display:flex;flex-direction:column;align-items:center;padding-top:6px;}'
+  + '.pr-dd small{font-size:10.5px;font-weight:800;color:#94A3B8;letter-spacing:.04em;}.pr-dd b{font-size:20px;font-weight:900;color:#0F172A;font-variant-numeric:tabular-nums;line-height:1.1;}.pr-dd i{flex:1;width:2px;background:#E2E8F0;margin-top:4px;min-height:8px;}.pr-dr:last-child .pr-dd i{display:none;}'
+  + '.pr-dd.up small,.pr-dd.up b{color:#047857;}.pr-dd.down small,.pr-dd.down b{color:#B45309;}.pr-dd.move small,.pr-dd.move b,.pr-dd.other small,.pr-dd.other b{color:#1B4FD8;}.pr-dd.lib small,.pr-dd.lib b{color:#6D28D9;}.pr-dr.tod .pr-dd small{color:#1B4FD8;}'
+  + '.pr-dcs{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding:4px 0 14px;}.pr-dc{background:#F8FAFC;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;}.pr-dc>b{font-size:14px;font-weight:800;color:#0F172A;}.pr-dc>small{font-size:12.5px;color:#64748B;}'
+  + '.pr-dc.chg{background:#fff;border:1.5px solid #E2E8F0;box-shadow:0 4px 14px rgba(15,23,42,.07);gap:6px;}.pr-dc.chg.up{border-color:#6EE7B7;}.pr-dc.chg.down{border-color:#FCD34D;}.pr-dc.chg.move,.pr-dc.chg.other{border-color:#93C5FD;}.pr-dc.chg.lib{border-color:#C4B5FD;}'
+  + '.pr-dc .pr-chg{display:flex;flex-direction:row;align-items:flex-start;gap:10px;border:0;background:none;padding:0;margin:0;box-shadow:none;border-radius:0;opacity:1;}.pr-dc .pr-chg+.pr-chg{border-top:1px dashed #E2E8F0;padding-top:8px;}.pr-dc .pr-chg.off{opacity:.45;background:none;}'
+  + '.pr-dc .pr-chg-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;}.pr-dc .pr-hl{margin:0;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13.5px;}.pr-dc .pr-why{margin:0;font-size:12.5px;color:#475569;}.pr-dc .pr-tick{flex:0 0 28px;width:28px;height:28px;}'
+  + '.pr-dc .pr-full summary{font-size:12px;font-weight:700;color:#1B4FD8;cursor:pointer;}.pr-dc .pr-full p{font-size:12px;margin:4px 0 0;}'
+  + '.pr-pv{margin:2px 0;display:flex;align-items:baseline;gap:8px;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;}.pr-pv{white-space:nowrap;flex-wrap:wrap;}.pr-pv.rg{font-size:16px;}.pr-pv s{color:#94A3B8;}.pr-pv span{font-size:13px;color:#94A3B8;}.pr-pv small{font-size:12px;color:#64748B;font-weight:700;}'
+  + '.pr-pv b.up{color:#047857;}.pr-pv b.down{color:#B45309;}.pr-pv b.move,.pr-pv b.other{color:#1B4FD8;}.pr-pv b.lib{color:#6D28D9;}'
+  + '.pr-kv{display:flex;flex-direction:column;gap:4px;margin:2px 0;}.pr-kv p{margin:0;display:flex;align-items:center;gap:8px;font-size:12px;color:#64748B;}.pr-kv small{flex:0 0 38px;font-size:12px;}.pr-kv .tr{flex:1;display:block;}.pr-kv i{display:block;height:8px;border-radius:4px;background:#CBD5E1;}'
+  + '.pr-kv i.up{background:#10B981;}.pr-kv i.down{background:#F59E0B;}.pr-kv i.move,.pr-kv i.other{background:#3B82F6;}.pr-kv i.lib{background:#8B5CF6;}.pr-kv b{color:#0F172A;font-size:12.5px;}.pr-kv p>span:last-child,.pr-kv b{flex:0 0 48px;text-align:right;}'
+  // où tu en es : repères en pastilles
+  + '.pr-sum .pr-keys{display:flex;flex-wrap:wrap;gap:6px;}.pr-sum .pr-key{flex-direction:row;align-items:baseline;gap:6px;padding:6px 10px;border-radius:10px;}.pr-sum .pr-key small{font-size:11.5px;letter-spacing:0;text-transform:none;}.pr-sum .pr-key b{font-size:15px;}.pr-sum .pr-key span{font-size:11px;}'
   + '.pe-ci{display:flex;gap:8px;margin:4px 0;}.pe-ci .pi{width:16px;height:16px;color:#1B4FD8;margin-top:1px;}.pe-th{margin-top:16px;}.pr-tic{width:22px;height:22px;vertical-align:-4px;}';
 function _prCss(){ if(!document.getElementById('pr-css')){ const st = document.createElement('style'); st.id = 'pr-css'; st.textContent = PR_CSS + PR_CSS2 + PR_CSS3; document.head.appendChild(st); } }
 
@@ -265,7 +276,6 @@ function _prLoading(a){
     if(R.autoCoach && typeof isAdmin === 'function' && isAdmin() && !(state._coach_review && state._coach_review.sig === prDataSig())) setTimeout(function(){ if(_prReview === R) askCoachPlanReview(); }, 400);
   }, steps.length * T + (fast ? 100 : 450));
 }
-function _prGoIt(i){ const el = document.getElementById('pr-it-' + i); if(!el) return; const d = el.closest('details.pr-rest'); if(d) d.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('pr-flash'); void el.offsetWidth; el.classList.add('pr-flash'); }
 function _prGo(w){ const el = document.getElementById('pr-wk-' + w); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 // séance mise en attente (début de récupération) : l'athlète choisit de l'accélérer quand même
 function _prUnhold(i){
@@ -287,10 +297,10 @@ function _prToggle(i){
   _prFoot();
 }
 // une proposition : séance, changement en grand (allure, km, titre), raison en une phrase
-function _prItem(p, i, wo){
-  const ty = p.type || 'ef';
-  const title = typeof normalizeSessionTitle === 'function' ? normalizeSessionTitle(p.title, p.type, p.before) || p.title : p.title;
-  let swap = '', full = '', delta = '';
+let _prShown = null;                                                        // changements déjà placés dans un jour (aucun ne doit manquer)
+function _prItem(p, i){
+  if(_prShown) _prShown[i] = 1;
+  let full = '', vis = '';
   if(p.field === 'detail' && !p.pb){                                       // consigne du Coach : allures extraites si elles changent
     const m1 = String(p.before).match(PR_PACE_RE), m2 = String(p.after).match(PR_PACE_RE);
     if(m1 && m2 && m1[0] !== m2[0]){
@@ -298,31 +308,52 @@ function _prItem(p, i, wo){
       p = Object.assign({}, p, { pb: m1[0].replace(/\s*\/\s*km$/, ''), pa: m2[0].replace(/\s*\/\s*km$/, ''), delta: Math.round(mid(m2) - mid(m1)) });
     }
   }
-  const sw = function(a, b){ return '<div class="pr-swap"><span class="pr-p old">' + prEsc(a) + '</span><span class="pr-arr">→</span><span class="pr-p new">' + prEsc(b) + '</span></div>'; };
-  if(p.pb && p.pa){
-    const d = p.delta || 0;
-    swap = sw(p.pb + ' /km', p.pa + ' /km');
-    if(d) delta = '<span class="pr-d ' + (d < 0 ? 'fast' : 'slow') + '">' + (d < 0 ? '⚡ ' + (-d) + ' s/km plus vite' : '🐢 ' + d + ' s/km plus lent') + '</span>';
-    full = '<p class="pr-old">' + prEsc(p.before) + '</p><p class="pr-new">' + prEsc(p.after) + '</p>';
-  } else if(p.field === 'session'){
-    swap = sw(p.before.t + ' · ' + p.before.km + ' km', p.after.t + ' · ' + p.after.km + ' km');
-    full = '<p class="pr-old">' + prEsc(p.before.d) + '</p><p class="pr-new">' + prEsc(p.after.d) + '</p>';
-  } else if(p.field === 'km') swap = sw(p.before + ' km', p.after + ' km');
-  else if(p.field === 'date'){ const D = function(d){ return prFmtDate(d, { weekday: 'short', day: 'numeric' }); }; swap = sw(D(p.before), D(p.after)); }
-  else if(p.field === 'type'){ const L = function(t){ return (typeof typeLabel !== 'undefined' && typeLabel[t]) || t; }; swap = sw(L(p.before), L(p.after)); }
-  else full = '<p class="pr-old">' + (p.field === 'title' ? 'Titre : ' : '') + prEsc(p.before) + '</p><p class="pr-new">' + (p.field === 'title' ? 'Titre : ' : '') + prEsc(p.after) + '</p>';
-  const tag = p.src === 'coach' ? '<span class="pr-tag coach">Coach</span>' : p.kind === 'pain' ? '<span class="pr-tag rev">Douleur</span>' : p.kind === 'whoop' ? '<span class="pr-tag wh">WHOOP</span>' : p.kind === 'test' ? '<span class="pr-tag ts">Test</span>' : p.revert ? '<span class="pr-tag rev">↩ annule ' + prFmtDate(p.revert) + '</span>' : '';
-  const why = _prShortWhy(p.short || p.reason || ''), LN = paLine(p);
-  const day = p.date ? prFmtDate(p.date, { weekday: 'short', day: 'numeric' }).replace('.', '') : 'S' + p.w;
-  // km avant → après en deux barres (l'ancienne en gris, la nouvelle à la couleur du sens)
+  const LN = paLine(p), why = _prShortWhy(p.short || p.reason || '');
+  // ce qui change, en grand : allure ancienne → nouvelle, ou km avant / après en barres
   const k0 = p.field === 'km' ? +p.before : p.field === 'session' && p.before ? +p.before.km : null, k1 = p.field === 'km' ? +p.after : p.field === 'session' && p.after ? +p.after.km : null;
-  const kb = k0 && k1 && k0 !== k1 ? (function(){ const m = Math.max(k0, k1); return '<span class="pr-kb ' + LN.dir + '" aria-hidden="true"><i style="width:' + Math.round(k0 / m * 100) + '%"></i><i class="n" style="width:' + Math.round(k1 / m * 100) + '%"></i></span>'; })() : '';
-  return '<div class="pr-chg' + (p.on ? '' : ' off') + '" id="pr-it-' + i + '">'
-    + '<button type="button" class="pr-tick" aria-pressed="' + (p.on ? 'true' : 'false') + '" aria-label="Retenir ce changement" onclick="_prToggle(' + i + ')"></button>'
-    + '<details class="pr-cd"><summary><p class="pr-chg-t"><span class="pr-day">' + prEsc(day) + '</span><b>' + prEsc(title) + '</b>' + tag + '</p>'
-    + '<p class="pr-hl ' + LN.dir + '"><i aria-hidden="true">' + PA_DIR[LN.dir][0] + '</i><span>' + prEsc(LN.t) + '</span>' + kb + '</p></summary>'
-    + '<div class="pr-cd-b">' + (why || delta ? '<p class="pr-why">' + (why ? '<span class="pr-why-t">' + prEsc(why) + '</span>' : '') + delta + '</p>' : '') + swap + full + '</div></details></div>';
+  const rg = function(x){ return String(x).replace(/\s*[—–-]\s*/g, '–'); };
+  if(p.pb && p.pa){ vis = '<p class="pr-pv' + (/–/.test(rg(p.pa)) ? ' rg' : '') + '"><s>' + prEsc(rg(p.pb)) + '</s><span>→</span><b class="' + LN.dir + '">' + prEsc(rg(p.pa)) + '</b><small>/km</small></p>'; LN.t = LN.t.split(' · ')[0]; }   // l'allure est dans le grand chiffre
+  else if(k0 && k1 && k0 !== k1){ const m = Math.max(k0, k1);
+    vis = '<div class="pr-kv"><p><small>avant</small><span class="tr"><i style="width:' + Math.round(k0 / m * 100) + '%"></i></span><span>' + String(k0).replace('.', ',') + ' km</span></p><p><small>après</small><span class="tr"><i class="' + LN.dir + '" style="width:' + Math.round(k1 / m * 100) + '%"></i></span><b>' + String(k1).replace('.', ',') + ' km</b></p></div>'; }
+  if(p.pb && p.pa) full = '<p class="pr-old">' + prEsc(p.before) + '</p><p class="pr-new">' + prEsc(p.after) + '</p>';
+  else if(p.field === 'session') full = '<p class="pr-old">' + prEsc(p.before.t + ' · ' + p.before.d) + '</p><p class="pr-new">' + prEsc(p.after.t + ' · ' + p.after.d) + '</p>';
+  else if(p.field === 'title' || p.field === 'detail') full = '<p class="pr-old">' + prEsc(p.before) + '</p><p class="pr-new">' + prEsc(p.after) + '</p>';
+  const tag = p.src === 'coach' ? '<span class="pr-tag coach">Coach</span>' : p.kind === 'pain' ? '<span class="pr-tag rev">Douleur</span>' : p.kind === 'whoop' ? '<span class="pr-tag wh">WHOOP</span>' : p.kind === 'test' ? '<span class="pr-tag ts">Test</span>' : p.revert ? '<span class="pr-tag rev">↩ annule ' + prFmtDate(p.revert) + '</span>' : '';
+  return '<div class="pr-chg' + (p.on ? '' : ' off') + '" id="pr-it-' + i + '"><div class="pr-chg-b">'
+    + '<p class="pr-hl ' + LN.dir + '"><i aria-hidden="true">' + PA_DIR[LN.dir][0] + '</i><span>' + prEsc(LN.t) + '</span>' + tag + '</p>' + vis
+    + (why ? '<p class="pr-why"><span class="pr-why-t">' + prEsc(why) + '</span></p>' : '')
+    + (full ? '<details class="pr-full"><summary>Consigne</summary>' + full + '</details>' : '') + '</div>'
+    + '<button type="button" class="pr-tick" aria-pressed="' + (p.on ? 'true' : 'false') + '" aria-label="Retenir ce changement" onclick="_prToggle(' + i + ')"></button></div>';
 }
+// fil des jours : chaque jour qui a une séance, la séance telle quelle (grisée) ou ses changements (en avant)
+const PR_WD = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM'];
+function _prDayRow(iso, cards, dir, today){
+  const d = new Date(iso + 'T12:00:00');
+  return '<li class="pr-dr' + (iso === today ? ' tod' : '') + '"><div class="pr-dd' + (dir ? ' ' + dir : '') + '"><small>' + PR_WD[d.getDay()] + '</small><b>' + d.getDate() + '</b><i></i></div><div class="pr-dcs">' + cards + '</div></li>';
+}
+function _prSessCard(s, its){
+  const title = typeof normalizeSessionTitle === 'function' ? normalizeSessionTitle(s.title, s.type, s.detail) || s.title : s.title;
+  if(!its || !its.length){
+    const pace = s.pace && s.pace.text ? ' · ' + s.pace.text.replace(/\s*\/\s*km$/, '/km') : '';
+    return '<div class="pr-dc"><b>' + prEsc(title) + '</b><small>' + (s.done ? '✓ faite' + ((s.km || (s.perf && s.perf.km)) ? ' · ' + String(s.km || s.perf.km).replace('.', ',') + ' km' : '') : (s.kmPlan ? String(s.kmPlan).replace('.', ',') + ' km' : '') + pace + ' · ne change pas') + '</small></div>';
+  }
+  const dir = paDir(its[0][0]);
+  return '<div class="pr-dc chg ' + dir + '"><b>' + prEsc(title) + '</b>' + its.map(function(x){ return _prItem(x[0], x[1]); }).join('') + '</div>';
+}
+// les jours de from à to : séances du plan + changements sans séance (ajout)
+function _prDaysHtml(from, to, M, adds, today, onlyChanged){
+  const S0 = prSessions(state).filter(function(s){ return s.date && s.date >= from && s.date <= to && !s.skip && s.type !== 'rest'; });
+  let h = '', iso = from;
+  for(let k = 0; k < 400 && iso <= to; k++, iso = prAddDays(iso, 1)){
+    const ss = S0.filter(function(s){ return s.date === iso; }).sort(function(x, y){ return String((x.x || {}).sched_time || '').localeCompare(String((y.x || {}).sched_time || '')); });
+    let cards = '', dir = '';
+    ss.forEach(function(s){ const its = M[s.key]; if(onlyChanged && !its) return; if(its && !dir) dir = paDir(its[0][0]); cards += _prSessCard(s, its); });
+    (adds[iso] || []).forEach(function(x){ if(!dir) dir = paDir(x[0]); cards += '<div class="pr-dc chg ' + paDir(x[0]) + '"><b>' + prEsc((x[0].after && x[0].after.t) || 'Nouvelle séance') + '</b>' + _prItem(x[0], x[1]) + '</div>'; });
+    if(cards) h += _prDayRow(iso, cards, dir, today);
+  }
+  return h ? '<ol class="pr-days">' + h + '</ol>' : '<p class="pr-mini" style="text-align:center;padding:12px 0;">Aucune séance</p>';
+}
+function _prTab(t){ if(!_prReview) return; _prReview.tab = t; _prRender(); const b = document.querySelector('#pr-content .pr-tabs'); if(b) b.scrollIntoView({ block: 'start' }); }
 // raison d'une proposition en quelques mots : 1re phrase, sans la partie « type : » redondante, 70 caractères au plus
 function _prShortWhy(t){
   t = String(t || '').trim(); if(!t) return '';
@@ -405,29 +436,32 @@ function _prRender(){
     if(GC) h += '<div class="pr-goal ' + GC.dir + '" id="pr-goal"><p class="pr-goal-h">' + piIc('🎯') + ' ' + (GC.dir === 'up' ? 'Tu es en avance sur ton objectif' : 'Ton objectif est loin') + ' · prévu ' + prTime(GC.mid) + '</p>'
       + '<div class="pr-actions"><button type="button" class="pr-btn pri" onclick="paGoalSet(' + GC.to + ')">' + (GC.dir === 'up' ? 'Relever à ' : 'Viser ') + prTime(GC.to) + '</button><button type="button" class="pr-btn sec" onclick="paGoalSet(0, true)">Garder ' + prTime(GC.from) + '</button></div></div>';
     const mon = prIso(prMonday(today)), nmon = prAddDays(mon, 7), nsun = prAddDays(mon, 13);
-    const ord = R.items.map(function(p, i){ return [p, i]; }).sort(function(x, y){ return (x[0].date || '').localeCompare(y[0].date || '') || x[0].w - y[0].w; });
-    const B = { now: [], next: [], later: [] }; ord.forEach(function(x){ const d = x[0].date || ''; B[d && d < nmon ? 'now' : d && d <= nsun ? 'next' : 'later'].push(x); });
-    R.open = R.open || {};
-    const list = function(L, k, max){ if(L.length <= max) return L.map(function(x){ return _prItem(x[0], x[1], W[x[0].w]); }).join('');
-      return L.slice(0, max).map(function(x){ return _prItem(x[0], x[1], W[x[0].w]); }).join('') + '<details class="pr-rest"' + (R.open[k] ? ' open' : '') + ' ontoggle="if(_prReview)_prReview.open.' + k + '=this.open"><summary>+ ' + (L.length - max) + ' autre' + (L.length - max > 1 ? 's' : '') + '</summary><div class="pr-rest-b">'
-        + L.slice(max).map(function(x){ return _prItem(x[0], x[1], W[x[0].w]); }).join('') + '</div></details>'; };
-    // frise : 7 jours, une pastille par séance, à la couleur de ce qui change ; toucher = aller au changement
-    const S0 = prSessions(state), byKey = {}; R.items.forEach(function(p, i){ if(p.key && byKey[p.key] == null) byKey[p.key] = i; });
-    const strip = function(from){ return '<div class="pr-strip7">' + [0, 1, 2, 3, 4, 5, 6].map(function(d){ const iso = prAddDays(from, d), ss = S0.filter(function(x){ return x.date === iso && !x.skip && x.type !== 'rest'; });
-      const it = ss.map(function(x){ return byKey[x.key]; }).filter(function(v){ return v != null; })[0], dir = it != null ? paDir(R.items[it]) : '';
-      return '<button type="button" class="pr-d7' + (iso === today ? ' tod' : '') + '"' + (it != null ? ' onclick="_prGoIt(' + it + ')"' : ' tabindex="-1"') + '><i class="' + (dir || (ss.length ? (ss[0].done ? 'done' : 'plan') : '')) + '">' + (dir ? PA_DIR[dir][0] : '') + '</i><small>' + 'LMMJVSD'[d] + '</small></button>'; }).join('') + '</div>'; };
-    if(B.now.length) h += '<p class="pr-wsec">Cette semaine<span>' + B.now.length + '</span></p>' + strip(mon) + list(B.now, 'now', 6);
-    if(B.next.length || NW){
-      if(!NW) h += '<p class="pr-wsec">Semaine prochaine · ' + prFmtDate(nmon) + ' – ' + prFmtDate(nsun) + '<span>' + B.next.length + '</span></p>' + strip(nmon);
-      else {
-        h += '<div class="pr-wsec nw" id="pr-nw"><p>' + piIc('📅') + ' Ta semaine prochaine · ' + prFmtDate(nmon) + ' – ' + prFmtDate(nsun) + ' · ' + NW.km + ' km<span>' + B.next.length + '</span></p>';
-        h += '<div class="pr-nw-l">' + NW.sessions.map(function(x){ return '<span' + (x.changed ? ' class="chg"' : '') + '>' + prEsc(prFmtDate(x.date, { weekday: 'short' })) + ' · ' + prEsc(x.title) + (x.km ? ' · ' + x.km + ' km' : '') + '</span>'; }).join('') + '</div>'
-          + (CV && CV.fresh && CV.agree ? '<p class="pr-mini">✓ Relue par le Coach : d\'accord</p>' : '')
-          + strip(nmon) + '<button type="button" class="pr-btn sec pr-nw-b" onclick="prValidateWeek()">✓ Valider la semaine' + (B.next.length ? ' (ses ' + B.next.length + ' changement' + (B.next.length > 1 ? 's' : '') + ' cochés)' : '') + '</button></div>';
-      }
-      h += list(B.next, 'next', 6);
-    }
-    if(B.later.length) h += '<p class="pr-wsec">Plus tard<span>' + B.later.length + '</span></p>' + list(B.later, 'later', 3);
+    const M = {}, adds = {}, B = { now: 0, next: 0, later: 0 };
+    R.items.forEach(function(p, i){ const d = p.date || ''; B[d && d < nmon ? 'now' : d && d <= nsun ? 'next' : 'later']++;
+      if(p.key && p.field !== 'add') (M[p.key] = M[p.key] || []).push([p, i]); else if(d) (adds[d] = adds[d] || []).push([p, i]); });
+    (R.held || []).forEach(function(p){ const d = p.date || ''; B[d && d < nmon ? 'now' : d && d <= nsun ? 'next' : 'later']++; });
+    if(!R.tab) R.tab = NW ? 'next' : B.now ? 'now' : B.next ? 'next' : B.later ? 'later' : 'now';
+    _prShown = {};
+    const T = [['now', 'En cours'], ['next', 'Prochaine'], ['later', 'Plus tard']];
+    h += '<div class="pr-tabs" role="tablist">' + T.map(function(t){ return '<button type="button" role="tab" aria-selected="' + (R.tab === t[0]) + '" onclick="_prTab(\'' + t[0] + '\')">' + t[1] + (B[t[0]] ? '<span>' + B[t[0]] + '</span>' : '') + '</button>'; }).join('') + '</div>';
+    const panel = function(k, html){ return '<div class="pr-panel" data-tab="' + k + '"' + (R.tab === k ? '' : ' hidden') + '>' + html + '</div>'; };
+    // cette semaine : tous les jours, ce qui ne bouge pas en gris
+    h += panel('now', _prDaysHtml(mon, prAddDays(mon, 6), M, adds, today));
+    // semaine prochaine : le week-end, à valider (carte #pr-nw)
+    let nx = '';
+    if(NW) nx += '<div class="pr-wsec nw" id="pr-nw"><p>' + piIc('📅') + ' Ta semaine prochaine · ' + prFmtDate(nmon) + ' – ' + prFmtDate(nsun) + ' · ' + NW.km + ' km</p>'
+      + (CV && CV.fresh && CV.agree ? '<p class="pr-mini">✓ Relue par le Coach : d\'accord</p>' : '')
+      + '<button type="button" class="pr-btn sec pr-nw-b" onclick="prValidateWeek()">✓ Valider la semaine' + (B.next ? ' (ses ' + B.next + ' changement' + (B.next > 1 ? 's' : '') + ' cochés)' : '') + '</button></div>';
+    h += panel('next', nx + _prDaysHtml(nmon, nsun, M, adds, today));
+    // plus tard : seulement les séances qui changent, semaine par semaine
+    let lt = '';
+    if(B.later){ const last = R.items.reduce(function(m, p){ return p.date && p.date > m ? p.date : m; }, prAddDays(nsun, 1));
+      for(let w0 = prAddDays(nsun, 1), k = 0; w0 <= last && k < 60; w0 = prAddDays(w0, 7), k++){ const w1 = prAddDays(w0, 6), body = _prDaysHtml(w0, w1, M, adds, today, true);
+        if(!/pr-dr/.test(body)) continue; lt += '<p class="pr-wsec">' + prFmtDate(w0) + ' – ' + prFmtDate(w1) + '</p>' + body; } }
+    const rest = R.items.map(function(p, i){ return [p, i]; }).filter(function(x){ return !_prShown[x[1]]; });
+    if(rest.length) lt += '<p class="pr-wsec">Autres changements</p>' + rest.map(function(x){ return '<div class="pr-dc chg ' + paDir(x[0]) + '"><b>' + prEsc(x[0].title || (x[0].after && x[0].after.t) || 'Séance') + '</b>' + _prItem(x[0], x[1]) + '</div>'; }).join('');
+    _prShown = null;
+    h += panel('later', lt || '<p class="pr-mini" style="text-align:center;padding:12px 0;">Rien à changer plus tard</p>');
     (R.held || []).forEach(function(p, i){
       const title = typeof normalizeSessionTitle === 'function' ? normalizeSessionTitle(p.title, p.type, p.before) || p.title : p.title;
       h += '<div class="pr-held"><div class="pr-held-t"><b>⏳ ' + prEsc(title) + '</b><small>' + (p.date ? prFmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' : '') + 'en attente (récup)</small></div>'

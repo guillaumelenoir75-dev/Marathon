@@ -986,8 +986,13 @@ test('mise à jour du plan : analyse, application, historique, annulation', asyn
   const order = await page.evaluate(() => [...document.querySelectorAll('#pr-content > *')].filter((e) => e.offsetParent).map((e) => e.className.split(' ')[0]));
   assert.equal(order[0], 'pr-sum', 'où tu en es d\'abord : ' + order.join(','));
   assert.equal(order[1], 'pr-top', 'puis les changements : ' + order.join(','));
-  assert.ok(order.slice(2).filter((c) => c !== 'pr-goal')[0] === 'pr-wsec', 'rangés par semaine : ' + order.join(','));
-  assert.ok(order.includes('pr-chg'));
+  assert.ok(order.slice(2).filter((c) => c !== 'pr-goal')[0] === 'pr-tabs', 'onglets de semaines : ' + order.join(','));
+  assert.ok(order.includes('pr-panel'));
+  assert.equal(await page.locator('#pr-content .pr-panel:not([hidden])').count(), 1, 'une semaine à la fois');
+  // fil des jours : séances qui ne bougent pas en gris, changements en avant ; chaque onglet s'ouvre
+  for (const t of ['now', 'next', 'later']) { await page.click(`#pr-content .pr-tabs button[onclick="_prTab('${t}')"]`); assert.equal(await page.evaluate(() => document.querySelector('#pr-content .pr-panel:not([hidden])').dataset.tab), t); }
+  assert.ok(await page.locator('#pr-content .pr-dc.chg').count() >= 1);
+  if (process.env.SHOTS) { await page.click(`#pr-content .pr-tabs button[onclick="_prTab('now')"]`); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/maj-now.png', fullPage: false }); await page.click(`#pr-content .pr-tabs button[onclick="_prTab('later')"]`); }
   assert.ok(await page.locator('#pr-content .pr-sum .pr-key').count() <= 4, '4 repères au plus');
   assert.ok(await page.locator('#pr-content .pr-sum .pr-alerts p').count() <= 2, '2 alertes au plus');
   assert.equal(await page.locator('#pr-content details.pr-more').count(), 0, 'aucun détail dans la mise à jour : tout est dans « Comprendre ton plan »');
