@@ -16,6 +16,7 @@ function stReportText(o){
   if(o.results && o.results.length){ const V = stVerdict(o.results); L.push('', 'Test : ' + V.t); o.results.forEach(function(r){ L.push(ST_LABEL[r.s] + ' ' + r.t + (r.d ? ' — ' + r.d : '')); }); }
   if(o.sizes) L.push('', 'Données : ' + o.sizes.totalKo + ' Ko · ' + o.sizes.top.map(function(x){ return x.k + ' ' + x.ko + ' Ko'; }).join(', '));
   if(o.usage) L.push('', 'Jamais ouvertes : ' + (o.usage.never.map(function(r){ return r.t; }).join(', ') || 'aucune'));
+  if(o.plan) L.push('', o.plan);
   if(o.errors && o.errors.length){ L.push('', 'Erreurs :'); o.errors.slice(0, 20).forEach(function(e){ L.push('· ' + e.m + (e.w ? ' (' + e.w + ')' : '') + ' ×' + (e.n || 1) + ' · ' + e.at); }); }
   if(o.raw) L.push('', o.raw);
   return L.join('\n');
@@ -124,7 +125,7 @@ async function diagSend(){
   let E = [], B = []; try { E = JSON.parse(localStorage.getItem('pm_errors') || '[]'); B = JSON.parse(localStorage.getItem('pm_boot') || '[]'); } catch(e) {}
   const txt = stReportText({ at: new Date().toLocaleString('fr-FR'), version: typeof _diagVersion === 'function' ? _diagVersion() : '?', ua: navigator.userAgent,
     results: _stLast ? _stLast.results : null, sizes: typeof stateSizes === 'function' ? stateSizes(state) : null,
-    usage: typeof usageReport === 'function' ? usageReport(typeof searchItems === 'function' ? searchItems() : [], usageGet()) : null, errors: E,
+    usage: typeof usageReport === 'function' ? usageReport(typeof searchItems === 'function' ? searchItems() : [], usageGet()) : null, errors: E, plan: typeof usagePlanText === 'function' ? usagePlanText(usageGet()) : null,
     raw: 'Démarrages (ms) : ' + B.map(function(b){ return b.ms; }).join(', ') });
   if(navigator.share){ try { await navigator.share({ title: 'Diagnostic Plan Marathon', text: txt }); return; } catch(e) { if(e && e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(txt); if(typeof showToast === 'function') showToast('Diagnostic copié', '📤'); } catch(e) { if(typeof showToast === 'function') showToast('Copie impossible', '⚠️'); }

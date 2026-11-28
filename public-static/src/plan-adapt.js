@@ -446,7 +446,122 @@ function planNews(a, st){
   const RA = st._race_analysis, s0 = st.plan_start_date;
   const carry = s0 && RA && RA.date && RA.date <= s0 && prDays(RA.date, s0) <= 28 && a.opt.today <= prAddDays(s0, 21) ? (RA.name || 'ta dernière course') : null;   // ce que la prépa reprend de la course d'avant
   return { carry: carry, offer: !!a.libOffer, libOn: typeof slLibOnNow === 'function' ? slLibOnNow(st) : !!st._lib_on, coach: coach, coachOk: !!(CV && CV.fresh && CV.agree), recal: RC, n: P.length, lead: paLead(a), counts: counts, lines: lines, goal: a.goalCheck || null, next: NW ? { from: NW.from, km: NW.km, n: NW.props.length } : null,
-    green: a.greenLight ? a.greenLight.text : null, unseen: !!P.length && typeof prSig === 'function' && prSig(a.proposals) !== st._review_seen };
+    green: a.greenLight ? a.greenLight.text : null, unseen: !!P.length && typeof prSig === 'function' && prSig(a.proposals) !== st._review_seen,
+    small: paSmallNow(st, a.opt.today), calm: paCalm(a, P, coach, a.opt.today), chg: paChgMap(P) };
+}
+// ─── 5. Un seul rendez-vous par semaine : en semaine, la carte se tait (une ligne) sauf urgence ───
+// urgence = douleur, récup basse, le Coach propose autre chose, ou un changement dans les 2 prochains jours ; le samedi et le dimanche, la carte complète
+function paCalm(a, P, coach, today){
+  if(!today) return false;
+  const wd = new Date(today + 'T12:00:00').getDay(); if(wd === 0 || wd === 6) return false;
+  if(coach || a.goalCheck) return false;
+  const L = paLead(a); if(L.ic === '🩹' || L.ic === '😮‍💨') return false;
+  const soon = prAddDays(today, 1);
+  return !P.some(function(p){ return p.date && p.date <= soon; });
+}
+// ─── 4. Le changement affiché sur la séance : pastille courte « ↑ 3'58/km (−5 s) » ───
+function paChip(p){
+  const dir = paDir(p), f = p.field, A = p.after || {};
+  const day = function(d){ return typeof prFmtDate === 'function' ? prFmtDate(d, { weekday: 'long' }) : d; };
+  let t;
+  if(p.kind === 'pick') t = p.sub === 'pro' ? (p.advice ? 'Pro conseillée' : 'Version pro') : (p.advice ? 'Classique conseillée' : 'Version classique');
+  else if(p.kind === 'lib') t = p.sub === 'refresh' ? 'Allures recalées' : p.sub === 'step' ? (p.delta > 0 ? 'Un cran plus dur' : 'Un cran plus facile') : 'Séance changée';
+  else if(p.kind === 'test') t = 'Test 5 km';
+  else if(f === 'date') t = 'Déplacée au ' + day(p.after);
+  else if(f === 'km'){ const d = Math.round((+p.after - +p.before) * 10) / 10; t = String(p.after).replace('.', ',') + ' km (' + (d > 0 ? '+' : '−') + String(Math.abs(d)).replace('.', ',') + ')'; }
+  else if(f === 'skip') t = 'Retirée';
+  else if(f === 'session') t = p.kind === 'ladder' ? (p.delta > 0 ? 'Un cran plus dur' : 'Un cran plus facile') : p.kind === 'whoop' || p.kind === 'pain' ? 'Allégée' : 'Séance changée';
+  else if(f === 'detail' && p.fam === 'long') t = 'Allure course dans la longue';
+  else {
+    const d = paPaceDelta(p), pa = p.pa || ((String(p.after || '').match(PR_PACE_RE) || [''])[0]).replace(/\s*\/\s*km$/, '');
+    t = d && pa ? pa + '/km (' + (d < 0 ? '−' : '+') + Math.abs(d) + ' s)' : 'Consigne revue';
+  }
+  return { dir: dir, t: t };
+}
+function paChgMap(P){ const M = {}; (P || []).forEach(function(p){ if(p.key && !M[p.key]) M[p.key] = paChip(p); }); return M; }
+// pastilles posées par l'accueil et le Plan (<span class="pa-chg" data-k>) remplies d'après la dernière analyse ; toucher = MAJ le plan
+function paChgFill(){
+  if(typeof document === 'undefined') return;
+  const M = (_hpCache && _hpCache.n && _hpCache.n.chg) || {};
+  if(Object.keys(M).length) _hpCss();
+  document.querySelectorAll('.pa-chg[data-k]').forEach(function(el){
+    const c = M[el.dataset.k];
+    if(!c){ el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false; el.className = 'pa-chg ' + c.dir; el.setAttribute('role', 'button'); el.title = 'Changement proposé : voir et valider';
+    el.setAttribute('onclick', 'event.stopPropagation();openPlanReview()');
+    el.textContent = (PA_DIR[c.dir] || PA_DIR.other)[0] + ' ' + c.t;
+  });
+}
+// ─── 3. Petits recalages faits pour toi : allure ±5 s/km, ±1 km — appliqués chaque jour (pilote en « auto »), annulables ───
+const PA_SMALL_FROM = '2026-11-28', PA_SMALL_PACE = 5, PA_SMALL_KM = 1;
+function paIsSmall(p){
+  if(!p || !p.key || !p.date || p.held || p.revert || p.pair || p.src === 'coach' || p.type === 'race') return false;
+  if(['test', 'ladder', 'pick', 'lib', 'habit', 'whoop', 'pain'].indexOf(p.kind) >= 0) return false;
+  if(p.field === 'km'){ const d = Math.abs(+p.after - +p.before); return d > 0 && d <= PA_SMALL_KM; }
+  if(p.field === 'detail' && p.fam !== 'long'){ const d = Math.abs(paPaceDelta(p)); return d > 0 && d <= PA_SMALL_PACE; }
+  return false;
+}
+// petits recalages des 4 prochaines semaines ; jamais ce que tu as annulé, ni une séance ajustée il y a moins de 7 jours
+function paSmallSel(a, today, st){
+  st = st || state;
+  const no = {}, since = prAddDays(today, -6), end = prAddDays(today, 27);
+  (st._plan_reviews || []).forEach(function(h){ if(h.undone || h.date >= since) (h.changes || []).forEach(function(c){ no[c.ref + '|' + c.field] = 1; }); });
+  return ((a && a.proposals) || []).filter(function(p){ return paIsSmall(p) && p.date >= today && p.date <= end && !no[p.key + '|' + p.field] && !(typeof prRevertOf === 'function' && prRevertOf(p)); });
+}
+function paSmallAuto(){
+  try {
+    if(typeof state === 'undefined' || !state || !state._plan_engine || (typeof _prepView !== 'undefined' && _prepView) || (typeof _adminPreviewUid !== 'undefined' && _adminPreviewUid) || !window._prPrefetchDone) return null;
+    const today = prTodayIso(); if(today < PA_SMALL_FROM || state._small_day === today) return null;
+    if((typeof apMode === 'function' ? apMode() : 'auto') !== 'auto') return null;
+    const a = prAnalyze(), sel = paSmallSel(a, today), at = new Date().toISOString();
+    state._small_day = today;
+    if(!sel.length){ save(); return null; }
+    const r = prApplyChanges(sel, { kind: 'small', vdot: a.fit && a.fit.vdot, at: at });
+    if(r.n){
+      const nm = function(p){ return typeof normalizeSessionTitle === 'function' ? normalizeSessionTitle(p.title, p.type, typeof p.before === 'string' ? p.before : '') || p.title : p.title; };
+      state._small_auto = { at: at, date: today, n: r.n, list: sel.slice(0, 6).map(function(p){ return { title: nm(p), date: p.date, t: paChip(p).t }; }) };
+    }
+    save();
+    return r.n ? state._small_auto : null;
+  } catch(e) { if(typeof diagSilent === 'function') diagSilent(e, 'plan-adapt:paSmallAuto'); return null; }
+}
+function paSmallNow(st, today){ const S = st._small_auto; return S && !S.undone && S.n && S.date && prDays(S.date, today) <= 6 ? S : null; }
+function paSmallUndo(){
+  const S = state._small_auto; if(!S) return;
+  const i = (state._plan_reviews || []).findIndex(function(h){ return h.at === S.at && h.kind === 'small'; });
+  if(i >= 0 && typeof prUndoReview === 'function') prUndoReview(i);
+  state._small_auto = Object.assign({}, S, { undone: true }); save();
+  if(typeof renderHome === 'function') try { renderHome(); } catch(e) { diagSilent(e, 'plan-adapt:paSmallUndo'); }
+}
+// ─── 2. Valider depuis l'accueil : les changements proposés (ceux que MAJ le plan coche d'office), « Annuler » juste après ───
+function planCardApply(){
+  try {
+    const a = prAnalyze(), at = new Date().toISOString(), NW = a.nextWeek;
+    const sel = (a.proposals || []).filter(function(p){ return !p.held && !(typeof prRevertOf === 'function' && prRevertOf(p)); });
+    const r = sel.length ? prApplyChanges(sel, { kind: 'home', vdot: a.fit && a.fit.vdot, at: at }) : { n: 0 };
+    if(NW && state._week_ok !== NW.from) state._week_ok = NW.from;
+    if(typeof prSig === 'function') state._review_seen = prSig(a.proposals);
+    save();
+    if(typeof rendered !== 'undefined'){ rendered.plan = false; rendered.stats = false; }
+    if(typeof renderHome === 'function') try { renderHome(); } catch(e) { diagSilent(e, 'plan-adapt:planCardApply'); }
+    _hpSnack(r.n ? r.n + ' séance' + (r.n > 1 ? 's' : '') + ' mise' + (r.n > 1 ? 's' : '') + ' à jour' : 'Semaine validée', r.n ? at : null);
+    return r.n;
+  } catch(e) { if(typeof diagSilent === 'function') diagSilent(e, 'plan-adapt:planCardApply'); return 0; }
+}
+function _hpSnack(text, at){
+  if(typeof document === 'undefined') return;
+  if(typeof _prSnackCss === 'function') _prSnackCss();
+  const old = document.getElementById('pr-snack'); if(old) old.remove();
+  const el = document.createElement('div'); el.id = 'pr-snack'; el.className = 'pr-snack';
+  el.innerHTML = '<span class="pr-snack-t"><b>✓ ' + text + '</b></span>' + (at ? '<button type="button" onclick="planCardUndo(\'' + at + '\')">Annuler</button>' : '');
+  document.body.appendChild(el);
+  setTimeout(function(){ if(el.parentNode) el.remove(); }, 8000);
+}
+function planCardUndo(at){
+  const i = (state._plan_reviews || []).findIndex(function(h){ return h.at === at && !h.undone; });
+  if(i >= 0 && typeof prUndoReview === 'function') prUndoReview(i);
+  const el = document.getElementById('pr-snack'); if(el) el.remove();
+  if(typeof renderHome === 'function') try { renderHome(); } catch(e) { diagSilent(e, 'plan-adapt:planCardUndo'); }
 }
 // carte « Ton plan » de l'accueil (#home-plan-card) : calcul gardé tant que les données ne changent pas
 // ─── Icônes au trait des écrans du plan (à la place des émojis : même famille, couleur du texte) ───
@@ -484,28 +599,34 @@ function planCardRender(){
   if(typeof document === 'undefined') return;
   const el = document.getElementById('home-plan-card'); if(!el) return;
   const sec = document.getElementById('ph-sec-plan');
-  const hide = function(){ el.innerHTML = ''; el.style.display = 'none'; if(sec) sec.style.display = 'none'; };
+  const hide = function(){ el.innerHTML = ''; el.style.display = 'none'; if(sec) sec.style.display = 'none'; _hpCache = null; paChgFill(); };
   if(!state || !state._plan_engine || (typeof _prepView !== 'undefined' && _prepView) || (typeof _adminPreviewUid !== 'undefined' && _adminPreviewUid) || !window._prPrefetchDone || typeof prAnalyze !== 'function') return hide();
   let N;
   try {
     const today = prTodayIso(), R = state._plan_reviews || [], last = R[R.length - 1] || {};
-    const key = [today, prDataSig(), R.length, last.at || last.date || '', last.undone ? 1 : 0, state.target_time || '', state._week_ok || '', (state._goal_check || {}).at || '', state._review_seen || '', JSON.stringify(state._hist_recal || null), (state._coach_review || {}).at || '', (state._coach_review || {}).applied ? 1 : 0, state._lib_on || '', JSON.stringify(state._lib_offer || null), Object.keys(state).length].join('|');
+    const key = [today, prDataSig(), R.length, last.at || last.date || '', last.undone ? 1 : 0, state.target_time || '', state._week_ok || '', (state._goal_check || {}).at || '', state._review_seen || '', JSON.stringify(state._hist_recal || null), JSON.stringify(state._small_auto || null), (state._coach_review || {}).at || '', (state._coach_review || {}).applied ? 1 : 0, state._lib_on || '', JSON.stringify(state._lib_offer || null), Object.keys(state).length].join('|');
     if(_hpCache && _hpCache.key === key && Date.now() - _hpCache.t < 300000) N = _hpCache.n;
     else { N = planNews(prAnalyze(), state); _hpCache = { key: key, t: Date.now(), n: N };
       try { document.querySelectorAll('.sl-vchip[data-k]').forEach(function(el){ let x = null; try { x = JSON.parse(state[el.dataset.k]); } catch(e) { return; } const h = slChipHtml(x, el.dataset.k); if(h) el.outerHTML = h; }); } catch(e) { diagSilent(e, 'plan-adapt:chips'); } }
   } catch(e) { diagSilent(e, 'plan-adapt:planCardRender'); return hide(); }
-  _hpCss();
+  _hpCss(); paChgFill();
   el.style.display = ''; if(sec) sec.style.display = '';
   const esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   const D = function(d){ return d ? prFmtDate(d, { weekday: 'short', day: 'numeric' }).replace('.', '') : ''; };
   const evo = typeof openPlanEvolution === 'function';
   const carry = N.carry && typeof openPlanEvolution === 'function' ? '<div class="hp-rc"><span>' + piIc('🧬') + ' Ta prépa reprend ' + esc(N.carry) + '</span><button type="button" onclick="openPlanEvolution()">Voir</button></div>' : '';
-  const recal = carry + (N.recal ? '<div class="hp-rc"><span>' + piIc('🧬') + ' Recalé sur tout ton historique · ' + N.recal.n + ' séance' + (N.recal.n > 1 ? 's' : '') + '</span><button type="button" onclick="paHistUndo()">Annuler</button></div>' : '');
+  const recal = carry + (N.recal ? '<div class="hp-rc"><span>' + piIc('🧬') + ' Recalé sur tout ton historique · ' + N.recal.n + ' séance' + (N.recal.n > 1 ? 's' : '') + '</span><button type="button" onclick="paHistUndo()">Annuler</button></div>' : '')
+    + (N.small ? '<div class="hp-sm"><span>✓ ' + N.small.n + ' petit' + (N.small.n > 1 ? 's' : '') + ' ajustement' + (N.small.n > 1 ? 's' : '') + ' fait' + (N.small.n > 1 ? 's' : '') + ' pour toi<small>' + esc(N.small.list.slice(0, 2).map(function(x){ return D(x.date) + ' ' + x.title + ' : ' + x.t; }).join(' · ')) + '</small></span><button type="button" onclick="paSmallUndo()">Annuler</button></div>' : '');
   const coachRow = N.coach ? '<button type="button" class="hp-r coach" onclick="openPlanReview()"><i aria-hidden="true">' + piIc('🤖') + '</i><span class="hp-x"><b>Le Coach propose autre chose</b><small>' + esc(N.coach.first ? D(N.coach.first.date) + ' · ' + N.coach.first.title + ' : ' + N.coach.first.t : (N.coach.text || N.coach.n + ' changement' + (N.coach.n > 1 ? 's' : ''))) + '</small></span></button>' : '';
   // la carte dit l'essentiel : la raison, 3 lignes au plus (objectif, Coach, puis les changements les plus proches), un bouton
   if(!N.n && !N.goal && !N.next && !N.coach){
     if(recal){ el.innerHTML = '<section class="hp">' + recal + '<button type="button" class="hp-h" style="margin-top:8px" onclick="' + (evo ? 'openPlanEvolution()' : 'openPlanReview()') + '"><span class="hp-ic ok">✓</span><span class="hp-t"><b>Ton plan est à jour</b><small>' + esc(N.green || N.lead.t) + '</small></span><span class="hp-go">›</span></button></section>'; return; }
     el.innerHTML = '<button type="button" class="hp hp-ok" onclick="' + (evo ? 'openPlanEvolution()' : 'openPlanReview()') + '"><span class="hp-ic ok">✓</span><span class="hp-t"><b>Ton plan est à jour</b><small>' + esc(N.green || N.lead.t) + '</small></span><span class="hp-go">›</span></button>';
+    return;
+  }
+  // en semaine, sans urgence : une ligne, le rendez-vous est le week-end (« Ta semaine prochaine »)
+  if(N.calm){
+    el.innerHTML = '<section class="hp hp-calm" aria-label="Ton plan">' + recal + '<button type="button" class="hp-h" onclick="openPlanReview()"><span class="hp-ic">' + piIc('📅') + '</span><span class="hp-t"><b>Ton plan</b><small>' + (N.n ? N.n + ' ajustement' + (N.n > 1 ? 's' : '') + ' prêt' + (N.n > 1 ? 's' : '') + ' · rien d\'urgent aujourd\'hui' : esc(N.lead.t)) + '</small></span><span class="hp-go">›</span></button></section>';
     return;
   }
   const rows = [];
@@ -519,7 +640,8 @@ function planCardRender(){
     + '<button type="button" class="hp-h" onclick="openPlanReview()"><span class="hp-ic">' + piIc(N.lead.ic) + '</span><span class="hp-t"><b>' + (N.n ? 'Ton plan s\'adapte' : 'Ton plan') + (N.unseen ? ' <em class="hp-new">Nouveau</em>' : '') + '</b><small>' + esc(N.lead.t) + '</small></span></button>'
     + '<div class="hp-l">' + rows.join('') + '</div>'
     + (N.green ? '<p class="hp-g">' + piIc('🟢') + ' ' + esc(N.green) + '</p>' : '')
-    + '<div class="hp-a"><button type="button" class="hp-b pri" onclick="openPlanReview()">' + (N.n ? 'Voir les ' + N.n + ' changement' + (N.n > 1 ? 's' : '') : 'Voir et valider') + '</button>' + (evo ? '<button type="button" class="hp-b" onclick="openPlanEvolution()">Comprendre</button>' : '') + '</div></section>';
+    + '<div class="hp-a">' + (N.n || N.next ? '<button type="button" class="hp-b pri" onclick="planCardApply()">✓ ' + (N.n ? 'Valider ' + (N.n > 1 ? 'les ' + N.n : 'le changement') : 'Valider ma semaine') + '</button>' : '')
+    + '<button type="button" class="hp-b' + (N.n || N.next ? '' : ' pri') + '" onclick="openPlanReview()">Voir</button>' + (evo ? '<button type="button" class="hp-b" onclick="openPlanEvolution()">Comprendre</button>' : '') + '</div></section>';
 }
 function _hpCss(){
   if(document.getElementById('hp-css')) return;
@@ -540,7 +662,10 @@ function _hpCss(){
     + '.hp-x{flex:1;min-width:0;display:flex;flex-direction:column;}.hp-x b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hp-x small{font-size:12px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
     + '.hp-g{margin:8px 0 0;font-size:12.5px;color:#065F46;background:#ECFDF5;border-radius:10px;padding:7px 10px;}'
     + '.hp-rc{display:flex;align-items:center;gap:8px;background:#F5F3FF;color:#5B21B6;border-radius:12px;padding:7px 10px;margin-bottom:10px;font-size:12.5px;font-weight:700;}.hp-rc span{flex:1;min-width:0;}.hp-rc button{border:0;background:#fff;color:#5B21B6;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}'
-    + '.hp-a{display:flex;gap:8px;margin-top:10px;}.hp-b{flex:1;border:1px solid #DCE5F3;background:#F5F8FD;color:#1B4FD8;border-radius:12px;padding:10px 6px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;}.hp-b.pri{background:#1B4FD8;border-color:#1B4FD8;color:#fff;}';
+    + '.hp-sm{display:flex;align-items:center;gap:8px;background:#ECFDF5;color:#065F46;border-radius:12px;padding:7px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;}.hp-sm span{flex:1;min-width:0;display:flex;flex-direction:column;}.hp-sm small{font-weight:600;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hp-sm button{border:0;background:#fff;color:#065F46;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}'
+    + '.hp-calm .hp-sm,.hp-calm .hp-rc{margin-bottom:8px;}'
+    + '.pa-chg{display:inline-block;margin:3px 0 0;font-size:11.5px;font-weight:800;border-radius:8px;padding:2px 7px;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;}.pa-chg[hidden]{display:none;}.pa-chg.up{background:#ECFDF5;color:#047857;}.pa-chg.down{background:#FFFBEB;color:#B45309;}.pa-chg.move{background:#EEF3FC;color:#1B4FD8;}.pa-chg.lib{background:#F5F3FF;color:#6D28D9;}.pa-chg.other{background:#F1F5F9;color:#334155;}'
+    + '.hp-a{display:flex;gap:8px;margin-top:10px;}.hp-a .hp-b.pri{flex:1.5;}.hp-b{flex:1;border:1px solid #DCE5F3;background:#F5F8FD;color:#1B4FD8;border-radius:12px;padding:10px 6px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;}.hp-b.pri{background:#1B4FD8;border-color:#1B4FD8;color:#fff;}';
   document.head.appendChild(s);
 }
 

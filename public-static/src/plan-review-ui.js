@@ -17,7 +17,7 @@ const PR_CSS = '.pr-head{flex-shrink:0;background:linear-gradient(135deg,#0C447C
   + '.pr-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;border:1px solid transparent;border-radius:12px;padding:12px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;}'
   + '.pr-btn.pri{background:#1B4FD8;color:#fff;}.pr-btn.sec{background:#EEF3FC;color:#1B4FD8;border-color:#D3DFF5;}.pr-btn.ok{background:#15803D;color:#fff;}.pr-btn:disabled{opacity:.55;cursor:default;}'
   + '.pr-link{background:none;border:none;color:#1B4FD8;font-weight:800;font-size:12.5px;cursor:pointer;padding:0;font-family:inherit;}'
-  + '.pr-foot{flex-shrink:0;background:#fff;border-top:1px solid #E2E8F0;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);}'
+  + '.pr-foot{flex-shrink:0;background:#fff;border-top:1px solid #E2E8F0;padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);}.pr-foot2{display:flex;gap:8px;}.pr-foot2 .pr-later{flex:0 0 auto;width:auto;padding:12px 16px;}.pr-foot2 #pr-apply{flex:1;}'
   + '.pr-rec-top{display:flex;justify-content:space-between;align-items:center;}.pr-rec-top b{font-size:15px;color:#0C447C;}'
   + '.pr-rec-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;}.pr-card label{font-size:11.5px;font-weight:700;color:#5B6675;display:flex;flex-direction:column;gap:3px;}'
   + '.pr-card input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #D6DFEC;border-radius:9px;font-size:15px;font-family:inherit;background:#fff;}'
@@ -215,7 +215,7 @@ function openPlanReview(opts){
   ov.innerHTML = '<div class="modal-box" style="max-height:94vh;"><div class="pr-head"><div><p class="pr-eb">Plan</p><p class="pr-title">' + piIc('🔄', 'pr-tic') + ' Mise à jour du plan</p><p class="pr-sub">' + prEsc(a.race.name || 'Prépa en cours') + (a.race.objectif && a.race.objectif !== 'non défini' ? ' · objectif ' + prEsc(a.race.objectif) : '') + '</p></div>'
     + '<button class="pr-x" onclick="closePlanReview()" aria-label="Fermer">×</button></div>'
     + '<div class="modal-scroll-body pr-body"><div id="pr-content" style="padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px;"></div></div>'
-    + '<div class="pr-foot"><button type="button" id="pr-apply" class="pr-btn ok" onclick="applyPlanReview()"></button></div></div>';
+    + '<div class="pr-foot pr-foot2"><button type="button" class="pr-btn sec pr-later" onclick="closePlanReview()">Plus tard</button><button type="button" id="pr-apply" class="pr-btn ok" onclick="applyPlanReview()"></button></div></div>';
   ov.addEventListener('click', function(e){ if(e.target === ov) closePlanReview(); });
   mc.appendChild(ov);
   const box = document.getElementById('pr-content'); if(box) box.innerHTML = '<div class="pr-load"><div class="pr-load-h"><b>Analyse de ton plan…</b><span>0 %</span></div><div class="pr-bar indet"><i></i></div></div>';
@@ -551,8 +551,10 @@ function _prDetailsParts(a){
 function _prFold(id, ico, title, sub, body, open){ return '<details class="pr-more" id="pr-more-' + id + '"' + (open ? ' open' : '') + '><summary><span class="pr-more-i">' + piIc(ico) + '</span><span class="pr-more-t"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="pr-more-c" aria-hidden="true">›</span></summary><div class="pr-more-b">' + body + '</div></details>'; }
 function _prFoot(){
   const b = document.getElementById('pr-apply'); if(!b || !_prReview) return;
-  const n = _prReview.items.filter(function(x){ return x.on; }).length;
-  b.disabled = !n; b.textContent = n ? '✓ Appliquer ' + n + ' changement' + (n > 1 ? 's' : '') + ' au plan' : (_prReview.items.length ? 'Aucun changement retenu' : 'Rien à appliquer');
+  const n = _prReview.items.filter(function(x){ return x.on; }).length, NW = _prReview.a.nextWeek, wk = !n && NW && state._week_ok !== NW.from;
+  // barre du bas toujours visible : « Plus tard » + le geste du moment (appliquer, ou valider la semaine prochaine quand il n'y a rien à changer)
+  b.disabled = !n && !wk; b.textContent = n ? '✓ Valider · ' + n + ' changement' + (n > 1 ? 's' : '') : wk ? '✓ Valider ma semaine' : (_prReview.items.length ? 'Aucun changement retenu' : 'Rien à appliquer');
+  b.setAttribute('onclick', wk ? 'prValidateWeek()' : 'applyPlanReview()');
 }
 // Coach IA : relecture complète du plan (fonction planReview)
 async function askCoachPlanReview(force){

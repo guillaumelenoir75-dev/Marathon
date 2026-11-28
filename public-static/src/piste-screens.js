@@ -89,7 +89,7 @@ function psPlanRender(){
     h += psDayCard(L, L.days[_psPlan.day], today);
     h += '<button type="button" class="ps-rf" onclick="showScreen(\'renfo\')"><span><b>Renforcement de la semaine</b><small>Exercices et séance guidée</small></span><i aria-hidden="true">›</i></button>';   // l'onglet Renfo est retiré en piste
     h += '<p class="ps-sec">Toutes les semaines</p>';
-    el.innerHTML = h;
+    el.innerHTML = h; if(typeof paChgFill === 'function') paChgFill();
     const on = el.querySelector('.ps-wk.on'); if(on && on.scrollIntoView && !_psPlan.scrolled){ _psPlan.scrolled = true; try { on.parentNode.scrollLeft = on.offsetLeft - 16; } catch(e) {} }
     return true;
   } catch(e) { diagSilent(e, 'piste-screens:psPlanRender'); el.style.display = 'none'; return false; }
@@ -103,7 +103,7 @@ function psDayCard(L, D, today){
     const meta = x.done ? '✓ Faite · ' + _psKm(x.km) + ' km' + (x.perfPace ? ' · ' + _psE(x.perfPace) + ' /km' : '')
       : [x.kmPlan ? _psKm(x.kmPlan) + ' km' : '', x.pace && x.detail.indexOf(x.pace) < 0 ? x.pace : '', x.time ? x.time.replace(/^0(\d)/, '$1') : ''].filter(Boolean).map(_psE).join(' · ');
     h += (i ? '<hr class="ps-hr">' : '') + '<span class="ps-tag k-' + x.kind + '">' + PS_TAG[x.kind] + (x.skip ? ' · retirée' : '') + '</span><b class="ps-ct">' + _psE(when + ' · ' + x.title) + '</b>'
-      + (x.detail ? '<span class="ps-cd">' + _psE(x.detail) + '</span>' : '') + (meta ? '<span class="ps-cm">' + meta + '</span>' : '') + '<div class="ps-btns">';
+      + (x.detail ? '<span class="ps-cd">' + _psE(x.detail) + '</span>' : '') + (meta ? '<span class="ps-cm">' + meta + '</span>' : '') + (!x.done && !x.skip ? '<span class="pa-chg" data-k="' + x.key + '" hidden></span>' : '') + '<div class="ps-btns">';
     if(x.done) h += '<button type="button" class="ps-b pri" onclick="openSessionPiste(\'' + x.key + '\')">Voir la séance</button>';
     else if(!ro && !x.skip){
       if(D.date <= today && x.w === (typeof getEffectiveCW === 'function' ? getEffectiveCW() : x.w)) h += '<button type="button" class="ps-b pri" onclick="toggleDoneExtra(' + x.w + ',' + x.ei + ')">✓ Valider</button>';

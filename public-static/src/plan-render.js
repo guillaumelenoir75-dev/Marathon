@@ -847,7 +847,7 @@ function renderAthletePlan(el){
           </div>
           <div style="flex:1;min-width:0;">
             <div style="margin-bottom:4px;">${_typePill}</div>
-            <div style="font-size:14px;font-weight:700;color:${done?'#2E6B10':skip?'#C0392B':'var(--text)'};">${title}</div>
+            <div style="font-size:14px;font-weight:700;color:${done?'#2E6B10':skip?'#C0392B':'var(--text)'};">${title}</div>${!done&&!skip?`<span class="pa-chg" data-k="extra_w${ws}_s${eid}" hidden></span>`:''}
             ${detail?`<div style="font-size:12px;color:${done?'#5a8f2e':typeC};font-weight:600;margin-top:1px;line-height:1.35;">${detail}</div>`:''}
             ${durHtml}
             <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap;">
@@ -1026,6 +1026,7 @@ function renderPlan(){
   openWeeks.add(getAthleteCW());
   renderAthletePlan(el);
   if(typeof psPlanRender === 'function') psPlanRender();   // thème Piste de nuit : la semaine en couloirs (piste-screens.js)
+  if(typeof paChgFill === 'function') paChgFill();         // changements proposés posés sur leurs séances (plan-adapt.js)
 }
 
 function confirmModifyPlan(){

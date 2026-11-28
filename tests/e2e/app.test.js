@@ -837,18 +837,46 @@ test('bilan de la prépa terminée et recette appliquée à la mise à jour du p
 });
 
 test('accueil : carte « Ton plan » avec les propositions en clair, ouvre MAJ le plan ; aussi en Piste de nuit', async () => {
-  let o = await open('2026-10-29T09:00:00+01:00', savedDb), page = o.page;
+  // en semaine, sans urgence : une ligne (le rendez-vous est le week-end)
+  let o = await open('2026-10-27T09:00:00+01:00', savedDb), page = o.page;
+  await page.evaluate(() => showScreen('home'));
+  await page.waitForSelector('#home-plan-card .hp', { timeout: 8000 });
+  const W = await page.evaluate(() => ({ calm: !!document.querySelector('#home-plan-card .hp-calm'), t: document.getElementById('home-plan-card').textContent, N: _hpCache && _hpCache.n }));
+  if (W.calm) { assert.match(W.t, /rien d'urgent aujourd'hui|à ton niveau/); assert.doesNotMatch(W.t, /Nouveau/); assert.equal(await page.locator('#home-plan-card .hp-r').count(), 0); }
+  else assert.ok(W.N.coach || W.N.goal || W.N.lines.some((x) => x.date <= '2026-10-28') || /Douleur|Récup basse/.test(W.N.lead.t), 'carte complète en semaine seulement si urgence');
+  // pastilles : chaque séance concernée de l'accueil porte son changement
+  const chips = await page.evaluate(() => [...document.querySelectorAll('#sc-home .pa-chg:not([hidden])')].map((e) => ({ k: e.dataset.k, t: e.textContent })));
+  const keys = await page.evaluate(() => Object.keys(_hpCache.n.chg));
+  chips.forEach((c) => { assert.ok(keys.includes(c.k)); assert.match(c.t, /^[↑↓⇄✦•] /); });
+  if (process.env.SHOTS) { await page.locator('#home-sessions').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.locator('#home-sessions').screenshot({ path: process.env.SHOTS + '/home-chips.png' }); await page.locator('#home-plan-card').screenshot({ path: process.env.SHOTS + '/home-calm.png' }); console.log('CHIPS', JSON.stringify(chips), W.calm); }
+  await o.ctx.close();
+  o = await open('2026-10-31T09:00:00+01:00', savedDb); page = o.page;   // samedi : la carte complète
   await page.evaluate(() => showScreen('home'));
   await page.waitForSelector('#home-plan-card .hp', { timeout: 8000 });
   const t = await page.evaluate(() => document.getElementById('home-plan-card').textContent);
-  assert.match(t, /Ton plan s'adapte/); assert.match(t, /Nouveau/); assert.match(t, /Voir les \d+ changements?|Voir et valider/); assert.ok(await page.locator('#home-plan-card .hp-r').count() <= 3, '3 lignes au plus');
+  assert.match(t, /Ton plan s'adapte/); assert.match(t, /Nouveau/); assert.match(t, /Valider (les \d+|le changement|ma semaine)/); assert.ok(await page.locator('#home-plan-card .hp-r').count() <= 3, '3 lignes au plus');
   assert.ok(await page.locator('#home-plan-card .hp-r').count() >= 1, 'les changements en une ligne');
   if (process.env.SHOTS) { await page.locator('#home-plan-card').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await page.locator('#home-plan-card').screenshot({ path: process.env.SHOTS + '/home-plan.png' }); }
-  await page.click('#home-plan-card .hp-b.pri');
+  // « Voir » : MAJ le plan, barre du bas « Plus tard » + « Valider · N »
+  await page.click('#home-plan-card .hp-a .hp-b:not(.pri)');
   await page.waitForFunction(() => typeof _prReview !== 'undefined' && _prReview && document.querySelector('#pr-content .pr-lead'), null, { timeout: 15000 });
+  assert.match(await page.evaluate(() => document.getElementById('pr-apply').textContent), /Valider · \d+ changements?|Valider ma semaine/);
+  assert.equal(await page.locator('#plan-review .pr-later').count(), 1);
   if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOTS + '/maj-groupes.png' }); }
-  await page.evaluate(() => closePlanReview()); await page.waitForTimeout(300);
+  await page.click('#plan-review .pr-later'); await page.waitForTimeout(300);
+  assert.equal(await page.locator('#plan-review').count(), 0, 'Plus tard ferme');
   assert.doesNotMatch(await page.evaluate(() => document.getElementById('home-plan-card').textContent), /Nouveau/, 'vu une fois ouvert');
+  // « Valider » depuis l'accueil, puis « Annuler » dans le bandeau
+  const before = await page.evaluate(() => (state._plan_reviews || []).length);
+  await page.click('#home-plan-card .hp-b.pri');
+  await page.waitForSelector('#pr-snack', { timeout: 5000 });
+  const S = await page.evaluate(() => ({ t: document.getElementById('pr-snack').textContent, h: state._plan_reviews.slice(-1)[0], n: state._plan_reviews.length }));
+  assert.match(S.t, /mises? à jour|Semaine validée/);
+  if (S.n > before) {
+    assert.equal(S.h.kind, 'home');
+    await page.click('#pr-snack button'); await page.waitForTimeout(300);
+    assert.ok(await page.evaluate(() => !!state._plan_reviews.slice(-1)[0].undone), 'annulé depuis le bandeau');
+  }
   assert.deepEqual(o.errors, []);
   await o.ctx.close();
   o = await open('2026-10-29T09:00:00+01:00', savedDb, { init: () => { localStorage.setItem('pm_theme', 'piste'); } }); page = o.page;
