@@ -57,6 +57,8 @@ const PR_CSS = '.pr-head{flex-shrink:0;background:linear-gradient(135deg,#0C447C
   + '.pr-chg-h{display:flex;align-items:center;gap:10px;}.pr-dot{flex-shrink:0;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;}'
   + '.pr-chg-t{flex:1;min-width:0;}.pr-chg-t b{display:block;font-size:14px;font-weight:850;color:#0F172A;line-height:1.25;}.pr-chg-t small{display:block;font-size:11.5px;font-weight:700;color:#64748B;margin-top:1px;}'
   + '.pr-tick{flex-shrink:0;width:30px;height:30px;border-radius:50%;border:2px solid #C3CEE0;background:#fff;cursor:pointer;position:relative;padding:0;}.pr-tick[aria-pressed=true]{background:#1B4FD8;border-color:#1B4FD8;}'
+  + '.pr-btn.ok.no{background:#B42318;}.pr-chg.off .pr-tick::before{content:"Refusé";position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#B42318;white-space:nowrap;}'
+  + '.pr-refd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#64748B;background:#F5F8FD;border-radius:12px;padding:8px 11px;}'
   + '.pr-tick[aria-pressed=true]::after{content:"";position:absolute;left:9px;top:4px;width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg);}'
   + '.pr-swap{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-variant-numeric:tabular-nums;}.pr-p{font-size:15px;font-weight:800;border-radius:9px;padding:5px 9px;white-space:nowrap;}.pr-p.old{background:#F1F5F9;color:#94A3B8;text-decoration:line-through;font-size:13px;}.pr-p.new{background:#1B4FD8;color:#fff;}'
   + '.pr-arr{font-weight:900;color:#1B4FD8;}.pr-u{font-size:12px;font-weight:700;color:#64748B;margin-left:-2px;}.pr-d{display:inline-block;font-size:11.5px;font-weight:900;border-radius:999px;padding:2px 8px;margin-right:6px;white-space:nowrap;}.pr-d.fast{background:#DCFCE7;color:#15803D;}.pr-d.slow{background:#FFEDD5;color:#C2410C;}'
@@ -471,6 +473,9 @@ function _prRender(){
     if(!nI && !nH) h += _prTraceHtml(a);
   } else h += '<div class="pr-card pr-uptodate"><span class="pr-big ok">✓</span><div><b>Ton plan est à jour</b><span>Rien à changer pour l\'instant</span></div></div>' + _prTraceHtml(a);
 
+  // changements que tu as refusés : plus reproposés ; une ligne pour les remettre
+  const nRef = (a.refused || []).length;
+  if(nRef) h += '<div class="pr-refd"><span>✕ ' + nRef + ' changement' + (nRef > 1 ? 's' : '') + ' refusé' + (nRef > 1 ? 's' : '') + ' · plus proposé' + (nRef > 1 ? 's' : '') + '</span><button type="button" class="pr-link" onclick="prUnrefuseNow()">Les remettre</button></div>';
   // ── 3. En parler au Coach (admin) et comprendre (un seul écran pour tout le détail)
   if(R.coach) h += '<details class="pr-more" id="pr-more-coach"><summary><span class="pr-more-i">🤖</span><span class="pr-more-t"><b>Avis du Coach</b><small>lire</small></span><span class="pr-more-c" aria-hidden="true">›</span></summary><div class="pr-more-b"><p class="pr-coach-t">' + prEsc(R.coach) + '</p></div></details>';
   if(admin && typeof openPlanChat === 'function') h += '<button type="button" class="pr-btn pr-chat-b pr-chat-w" onclick="openPlanChat(_prReview && _prReview.items.length ? \'À propos des ajustements proposés par la mise à jour : \' : \'\')">' + piIc('💬') + ' En parler au Coach</button>';
@@ -551,9 +556,12 @@ function _prDetailsParts(a){
 function _prFold(id, ico, title, sub, body, open){ return '<details class="pr-more" id="pr-more-' + id + '"' + (open ? ' open' : '') + '><summary><span class="pr-more-i">' + piIc(ico) + '</span><span class="pr-more-t"><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span><span class="pr-more-c" aria-hidden="true">›</span></summary><div class="pr-more-b">' + body + '</div></details>'; }
 function _prFoot(){
   const b = document.getElementById('pr-apply'); if(!b || !_prReview) return;
-  const n = _prReview.items.filter(function(x){ return x.on; }).length, NW = _prReview.a.nextWeek, wk = !n && NW && state._week_ok !== NW.from;
-  // barre du bas toujours visible : « Plus tard » + le geste du moment (appliquer, ou valider la semaine prochaine quand il n'y a rien à changer)
-  b.disabled = !n && !wk; b.textContent = n ? '✓ Valider · ' + n + ' changement' + (n > 1 ? 's' : '') : wk ? '✓ Valider ma semaine' : (_prReview.items.length ? 'Aucun changement retenu' : 'Rien à appliquer');
+  const n = _prReview.items.filter(function(x){ return x.on; }).length, m = _prReview.items.length - n, NW = _prReview.a.nextWeek, wk = !n && !m && NW && state._week_ok !== NW.from;
+  // barre du bas toujours visible : « Plus tard » + le geste du moment — valider ce qui est coché, refuser ce qui est décoché
+  // (refusé = plus reproposé pour cette séance), ou valider la semaine prochaine quand il n'y a rien à changer
+  b.disabled = !n && !m && !wk;
+  b.textContent = n ? '✓ Valider ' + n + (m ? ' · refuser ' + m : ' changement' + (n > 1 ? 's' : '')) : m ? '✕ Refuser ' + (m > 1 ? 'les ' + m + ' changements' : 'le changement') : wk ? '✓ Valider ma semaine' : 'Rien à appliquer';
+  b.classList.toggle('no', !n && !!m);
   b.setAttribute('onclick', wk ? 'prValidateWeek()' : 'applyPlanReview()');
 }
 // Coach IA : relecture complète du plan (fonction planReview)
@@ -604,8 +612,9 @@ async function askCoachPlanReview(force){
 // Application des propositions cochées (séances à venir uniquement)
 function applyPlanReview(){
   if(!_prReview) return;
-  const sel = _prReview.items.filter(function(x){ return x.on; }); if(!sel.length) return;
-  const r = prApplyChanges(sel, { coach: sel.some(function(p){ return p.src === 'coach'; }), vdot: _prReview.a.fit.vdot || null });
+  const sel = _prReview.items.filter(function(x){ return x.on; }), no = _prReview.items.filter(function(x){ return !x.on; }); if(!sel.length && !no.length) return;
+  const nr = prRefuse(no);                                                   // décochés = refusés : plus reproposés pour ces séances
+  const r = sel.length ? prApplyChanges(sel, { coach: sel.some(function(p){ return p.src === 'coach'; }), vdot: _prReview.a.fit.vdot || null }) : { n: 0 };
   const NW = _prReview.a.nextWeek;                                         // semaine prochaine montrée : validée avec ses changements
   if(NW && state._week_ok !== NW.from && sel.some(function(p){ return p.date && p.date >= NW.from && p.date <= NW.to; })) state._week_ok = NW.from;
   if(state._coach_review && sel.some(function(p){ return p.src === 'coach'; })) state._coach_review.applied = true;
@@ -614,15 +623,21 @@ function applyPlanReview(){
   const k = r.n;
   closePlanReview();
   try { renderHome(); } catch(e) { diagSilent(e, 'plan-review:applyPlanReview'); }
-  if(typeof showToast === 'function') showToast(k + ' séance' + (k > 1 ? 's' : '') + ' mise' + (k > 1 ? 's' : '') + ' à jour');
+  if(typeof showToast === 'function') showToast(k ? k + ' séance' + (k > 1 ? 's' : '') + ' mise' + (k > 1 ? 's' : '') + ' à jour' + (nr ? ' · ' + nr + ' refusé' + (nr > 1 ? 's' : '') : '') : nr + ' changement' + (nr > 1 ? 's' : '') + ' refusé' + (nr > 1 ? 's' : ''), k ? '✓' : '✕');
 }
 
+function prUnrefuseNow(){
+  prUnrefuse();
+  if(_prReview){ _prReview.a = prAnalyze(); _prReview.items = _prReview.a.proposals.map(function(p){ return Object.assign({ on: true }, p); }); _prReview.held = _prReview.a.held.slice(); _prRender(); }
+  if(typeof showToast === 'function') showToast('Changements de nouveau proposés', '↩');
+}
 // « Valider la semaine » : ajustements de la semaine prochaine appliqués (ceux cochés), semaine marquée vue
 function prValidateWeek(){
   if(!_prReview || !_prReview.a.nextWeek) return;
   const NW = _prReview.a.nextWeek;
   const sel = _prReview.items.filter(function(x){ return x.on && x.date && x.date >= NW.from && x.date <= NW.to; });
   const r = sel.length ? prApplyChanges(sel, { kind: 'week', vdot: _prReview.a.fit.vdot || null, at: new Date().toISOString() }) : { n: 0 };
+  prRefuse(_prReview.items.filter(function(x){ return !x.on && x.date && x.date >= NW.from && x.date <= NW.to; }));   // décochés de la semaine = refusés
   state._week_ok = NW.from;
   save();
   if(typeof rendered !== 'undefined'){ rendered.plan = false; rendered.stats = false; }

@@ -34,7 +34,8 @@ const lazyGroups = {
   pisteui: ['piste-ui.js'],                                   // Piste de nuit › détail de la forme du jour
   admin: ['plan-admin.js'],                                  // Compte › Administration, vue Coach sur un athlète, FC max, export
   sdui: ['session-lib-ui.js'],
-  vma: ['vma-ui.js'],                                         // Ma VMA (test demi-Cooper)                                // détail d'une séance, ton profil, la bibliothèque, ta prépa version pro
+  vma: ['vma-ui.js'],
+  settings: ['settings-ui.js'],                               // Compte › Validation automatique, Pilote automatique                                         // Ma VMA (test demi-Cooper)                                // détail d'une séance, ton profil, la bibliothèque, ta prépa version pro
 };
 
 // Conservés aussi en fichier séparé : chargés seuls par la page publique /parcours

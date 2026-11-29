@@ -223,66 +223,6 @@ function selectShoeMax(v){
   const btn=document.getElementById('sm-'+v);
   if(btn){ btn.style.background='#EEF2FD'; btn.style.color='#1B4FD8'; btn.style.borderColor='#1B4FD8'; }
 }
-function openShoeHistory(shoeName){
-  const sh=getShoes().find(s=>s.name===shoeName);
-  if(!sh) return;
-  const sessions=[];
-  const _cw=getEffectiveCW();
-  for(let ws=1;ws<_cw;ws++){
-    getOrderedWeekSessions(ws).forEach(({s,ei})=>{
-      if(s.shoe!==shoeName||s.km===0||!state[`extra_w${ws}_s${ei}_done`]) return;
-      const kmReal=state[`extra_w${ws}_s${ei}_km`]!=null?state[`extra_w${ws}_s${ei}_km`]:s.km;
-      sessions.push({title:sessionTitle(s),km:kmReal,ws});
-    });
-  }
-  // Semaine en cours : séances déjà cochées
-  getOrderedWeekSessions(_cw).forEach(({s,ei})=>{
-    if(s.shoe!==shoeName||s.km===0) return;
-    const done=state[`extra_w${_cw}_s${ei}_done`]||state[`extra_w${_cw}_s${ei}_km`]!=null;
-    if(!done) return;
-    const kmReal=state[`extra_w${_cw}_s${ei}_km`]!=null?state[`extra_w${_cw}_s${ei}_km`]:s.km;
-    sessions.push({title:sessionTitle(s),km:kmReal,ws:_cw});
-  });
-
-  const mc=document.getElementById('modal-container');
-  const overlay=document.createElement('div');
-  overlay.className='modal-overlay';
-
-  // Grouper par mois
-  const byMonth={};
-  sessions.forEach(s=>{
-    const month=weeks[s.ws-1].month;
-    if(!byMonth[month]) byMonth[month]=[];
-    byMonth[month].push(s);
-  });
-
-  const rows=sessions.length===0
-    ?`<p style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">Aucune séance réalisée pour l'instant</p>`
-    :Object.entries(byMonth).map(([month,seances])=>`
-      <div style="font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:0.08em;padding:10px 0 4px;border-bottom:1px solid var(--border);">${month}</div>
-      ${seances.map((s,i)=>`
-        <div style="display:grid;grid-template-columns:40px 1fr 45px;align-items:center;gap:8px;padding:9px 0;${i<seances.length-1?'border-bottom:1px solid var(--border)':''}">
-          <span style="font-size:11px;font-weight:600;color:var(--muted);">S${s.ws}</span>
-          <span style="font-size:13px;color:var(--text);font-weight:500;">${s.title}</span>
-          <span style="font-size:13px;font-weight:700;color:var(--text);text-align:right;">${s.km} km</span>
-        </div>`).join('')}
-    `).join('');
-  const totalKm=Math.round(sessions.reduce((a,s)=>a+s.km,0)*10)/10;
-  overlay.innerHTML=`<div class="modal-box" style="max-height:85vh;overflow-y:auto;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span style="width:12px;height:12px;border-radius:50%;background:${sh.color};display:inline-block;"></span>
-        <p style="font-size:16px;font-weight:600;color:var(--text);">${shoeName}</p>
-      </div>
-      <button onclick="closeModal()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:24px;line-height:1;">×</button>
-    </div>
-    <p style="font-size:12px;color:var(--muted);margin-bottom:16px;">${sessions.length} séance${sessions.length>1?'s':''} · ${totalKm} km total</p>
-    <div>${rows}</div>
-  </div>`;
-  overlay.onclick=e=>{if(e.target===overlay)closeModal();};
-  _lockBodyScroll();
-  mc.appendChild(overlay);
-}
 
 function openEditShoeModal(name){
   const arr=getShoes();

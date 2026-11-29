@@ -579,6 +579,11 @@ function prAnalyze(mode){   // mode.auto : pilote de nuit (jamais de rattrapage 
   const pairs = {}; merged.forEach(function(p){ if(p.pair) pairs[p.pair] = (pairs[p.pair] || 0) + 1; });
   for(let i = merged.length - 1; i >= 0; i--){ const p = merged[i]; if(p.pair && pairs[p.pair] !== 2) merged.splice(i, 1); }
   merged.sort(function(x, y){ return (x.date || '').localeCompare(y.date || '') || x.w - y.w; });
+  // changements refusés (MAJ le plan) : plus reproposés pour cette séance dans ce sens ; un échange refusé = les deux séances
+  const REF = prRefusedMap(state, today), refPair = {};
+  merged.forEach(function(p){ if(REF[prRefSig(p)] && p.pair) refPair[p.pair] = 1; });
+  a.refused = merged.filter(function(p){ return REF[prRefSig(p)] || (p.pair && refPair[p.pair]); });
+  for(let i = merged.length - 1; i >= 0; i--){ const p = merged[i]; if(REF[prRefSig(p)] || (p.pair && refPair[p.pair])) merged.splice(i, 1); }
   a.proposals = merged.filter(function(p){ return !p.held; }); a.held = merged.filter(function(p){ return p.held; });
   a.warnings = prChecks(state, fit, opt); a.planVdot = prPlanVdot(state); a.planVdotNow = prPlanVdotNow(state);
   if(opt2){
@@ -589,6 +594,17 @@ function prAnalyze(mode){   // mode.auto : pilote de nuit (jamais de rattrapage 
   }
   return a;
 }
+// ─── Changements refusés : séance + champ + sens (une allure qui ralentit de 4 puis 5 s/km reste refusée) ───
+function prRefSig(p){ return p.key + '|' + (p.field === 'session' ? 'session' : p.field) + '|' + (typeof paDir === 'function' ? paDir(p) : ''); }
+function prRefusedMap(st, today){ const R = (st || state)._plan_refused || {}, o = {}; Object.keys(R).forEach(function(k){ if(R[k] && (!R[k].until || R[k].until >= today)) o[k] = R[k]; }); return o; }
+function prRefuse(list){
+  if(!list || !list.length) return 0;
+  const today = prTodayIso(), R = {}, old = state._plan_refused || {};
+  Object.keys(old).forEach(function(k){ if(old[k] && (!old[k].until || old[k].until >= today)) R[k] = old[k]; });   // refus passés retirés
+  list.forEach(function(p){ if(!p || !p.key || p.src === 'coach') return; R[prRefSig(p)] = { at: today, until: p.date || null, title: p.title || '', t: typeof paLine === 'function' ? paLine(p).t : '' }; });
+  state._plan_refused = R; return list.length;
+}
+function prUnrefuse(){ state._plan_refused = {}; save(); }
 // « données nouvelles » pour le Coach : séances réalisées (km, allure, FC, blocs), records, résultat de course.
 // Les changements de plan appliqués n'en font pas partie : redemander l'avis juste après n'apporte rien de neuf.
 function prDataSig(st){
@@ -702,6 +718,7 @@ async function prCoachBody(a, R, force){
     signaux_foulee: a.stride ? { niveau: a.stride.status, efficacite_pct: a.stride.eiPct, cadence: a.stride.cad, constats: a.stride.items } : null,
     zones_fc: { plafond_ef: typeof hrEfMax === 'function' ? hrEfMax() : 148, recalees: !!(state._hr_zones && state._hr_zones.applied), fc_seuil: (state._hr_zones || {}).lthr || null },
     test_vma: typeof vmaCoach === 'function' ? vmaCoach(state, a.opt.today) : null,
+    refuses_par_athlete: (a.refused || []).slice(0, 12).map(function(p){ return { ref: p.key, date: p.date, seance: p.title, changement: typeof paLine === 'function' ? paLine(p).t : p.field }; }),
     recette: a.recette ? { progression_max_pct: Math.round((a.recette.progression - 1) * 100), raison: a.recette.progWhy, affutage: a.recette.taper, allures: a.recette.calib, base_km_sem: a.recette.base, sortie_longue_max: a.recette.longest, tiree_de: a.recette.from } : null,
     dernier_bilan: (function(){ const IX = (typeof _prepIndex !== 'undefined' && _prepIndex) || {}; const L = Object.keys(IX).map(function(k){ return IX[k]; }).filter(function(p){ return p && p.debrief; }).sort(function(x, y){ return String(y.date || '').localeCompare(String(x.date || '')); })[0]; return L ? { prepa: L.title, date: L.date, resultat: L.result || null, lecons: L.debrief.lessons } : null; })(),
     derniere_course: state._race_analysis ? (function(A){ return { course: A.name || A.cat, date: A.date, temps: A.time, objectif: A.target ? prTime(A.target.sec) : null, niveau_la_veille: A.pred ? prTime(A.pred) : null, verdict: A.verdict.t, depart_pct_vs_prevu: A.start ? Math.round(A.start.pct * 10) / 10 : null, seconde_moitie_pct: A.halves ? A.halves.pct : null, coup_de_mou_km: A.fade ? A.fade.km : null, derive_cardio_pct: A.drift ? A.drift.pct : null, meteo_pct: A.heat ? A.heat.pct : null, lecons: A.lessons }; })(state._race_analysis) : null,

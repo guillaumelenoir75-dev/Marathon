@@ -862,7 +862,7 @@ test('accueil : carte « Ton plan » avec les propositions en clair, ouvre MAJ l
   // « Voir » : MAJ le plan, barre du bas « Plus tard » + « Valider · N »
   await page.click('#home-plan-card .hp-a .hp-b:not(.pri)');
   await page.waitForFunction(() => typeof _prReview !== 'undefined' && _prReview && document.querySelector('#pr-content .pr-lead'), null, { timeout: 15000 });
-  assert.match(await page.evaluate(() => document.getElementById('pr-apply').textContent), /Valider · \d+ changements?|Valider ma semaine/);
+  assert.match(await page.evaluate(() => document.getElementById('pr-apply').textContent), /Valider \d+ changements?|Valider ma semaine/);
   assert.equal(await page.locator('#plan-review .pr-later').count(), 1);
   if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOTS + '/maj-groupes.png' }); }
   await page.click('#plan-review .pr-later'); await page.waitForTimeout(300);
@@ -2867,4 +2867,32 @@ test('test VMA demi-Cooper : posé une fois à la meilleure place de la semaine 
   assert.equal(await page.evaluate(() => vmaTests(state).length), 2);
   assert.deepEqual(o.errors, []);
   await o.ctx.close();
+});
+
+test('MAJ le plan : refuser un changement (décoché → « refuser 1 »), plus reproposé ni sur l\'accueil ; « Les remettre »', async () => {
+  assert.ok(savedDb, 'dépend du premier test');
+  const { ctx, page, errors } = await open('2026-10-31T09:00:00+01:00', savedDb);
+  await openReview(page);
+  const n = await page.evaluate(() => _prReview.items.length);
+  assert.ok(n >= 2, n + ' changements');
+  const k = await page.evaluate(() => { const it = _prReview.items.find((x) => !x.pair); return it.key + '|' + it.field; });
+  // décocher un changement : la barre dit « refuser 1 » et l'étiquette « Refusé » apparaît
+  await page.evaluate((key) => { const i = _prReview.items.findIndex((x) => x.key + '|' + x.field === key); document.querySelector('#pr-it-' + i + ' .pr-tick').click(); }, k);
+  assert.match(await page.textContent('#pr-apply'), /Valider \d+ · refuser 1/);
+  if (process.env.SHOTS) { await page.evaluate((key) => { const i = _prReview.items.findIndex((x) => x.key + '|' + x.field === key); document.getElementById('pr-it-' + i).scrollIntoView({ block: 'center' }); }, k); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/maj-refus.png' }); }
+  // tout décocher : un seul bouton « Refuser les N changements »
+  await page.evaluate(() => { _prReview.items.forEach((x) => { x.on = false; }); _prFoot(); });
+  assert.match(await page.textContent('#pr-apply'), /Refuser les \d+ changements|Refuser le changement/);
+  await page.evaluate(() => { _prReview.items.forEach((x, i) => { x.on = i > 0 || !!x.pair; }); const it = _prReview.items.find((x) => !x.pair); _prReview.items.forEach((x) => { if(x === it) x.on = false; }); _prFoot(); });
+  await page.click('#pr-apply'); await page.waitForTimeout(800);
+  const R = await page.evaluate((key) => { const a = prAnalyze(); return { refused: Object.keys(state._plan_refused || {}), still: a.proposals.some((p) => p.key + '|' + p.field === key), n: a.refused.length, chip: (_hpCache && _hpCache.n && _hpCache.n.chg) || {} }; }, k);
+  assert.equal(R.refused.length, 1); assert.equal(R.still, false, 'plus reproposé'); assert.equal(R.n, 1);
+  assert.equal(R.chip[k.split('|')[0]], undefined, 'plus de pastille sur la séance');
+  // rouvrir : la ligne des refus, « Les remettre »
+  await openReview(page);
+  assert.match(await page.textContent('#pr-content .pr-refd'), /1 changement refusé/);
+  await page.click('#pr-content .pr-refd button'); await page.waitForTimeout(400);
+  assert.equal(await page.evaluate((key) => _prReview.items.some((p) => p.key + '|' + p.field === key), k), true, 'remis');
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });
