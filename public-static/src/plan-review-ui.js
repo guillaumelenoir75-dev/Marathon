@@ -848,3 +848,35 @@ function paCarry(a, today){
   const H = a.hist; if(H && H.pred && H.pred.n) items.push({ ic: '📚', t: 'Ton historique', v: H.pred.n + ' course' + (H.pred.n > 1 ? 's' : '') + ' rejouée' + (H.pred.n > 1 ? 's' : '') + ' pour caler les temps prévus' });
   return { name: name, date: RA ? RA.date : L.date, time: time, lessons: RA ? (RA.lessons || []).slice(0, 3) : [], items: items };
 }
+// ─── Ton objectif en probabilité (carte « Ton plan », carte « Ta course » en piste, recherche) ───
+function openGoalProb(){
+  const old = document.getElementById('gp-ov'); if(old) old.remove();
+  _prCss();
+  const a = prAnalyze(), G = goalProb(a, state), today = prTodayIso(), esc = prEsc, R = a.race || {};
+  let h;
+  if(!G) h = '<div class="pr-card"><p class="pr-mini">Il faut une course objectif datée, un temps visé et un niveau connu pour calculer tes chances.</p></div>';
+  else {
+    const c = G.p >= 60 ? '#047857' : G.p >= 35 ? '#B45309' : '#B42318', ang = Math.PI * (1 - G.p / 100), x = 100 + 80 * Math.cos(ang), y = 100 - 80 * Math.sin(ang);
+    const H = state._goal_prob || {}, ks = Object.keys(H).sort().slice(-60), pr = gpTrend(today);
+    const spark = ks.length >= 3 ? (function(){ const W = 280, Hh = 56, xs = function(i){ return 8 + i * (W - 16) / (ks.length - 1); }, ys = function(v){ return Hh - 8 - v / 100 * (Hh - 16); };
+      return '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" aria-label="Évolution de tes chances"><line x1="8" x2="' + (W - 8) + '" y1="' + ys(50) + '" y2="' + ys(50) + '" stroke="#CBD5E1" stroke-dasharray="3 3"/><polyline fill="none" stroke="' + c + '" stroke-width="2.5" points="' + ks.map(function(k, i){ return xs(i) + ',' + ys(H[k]); }).join(' ') + '"/></svg>'; })() : '';
+    h = '<div class="pr-card gp-top"><svg viewBox="0 0 200 112" width="220" role="img" aria-label="' + G.p + ' %"><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#E2E8F0" stroke-width="16" stroke-linecap="round"/>'
+      + '<path d="M20 100 A80 80 0 0 1 ' + x.toFixed(1) + ' ' + y.toFixed(1) + '" fill="none" stroke="' + c + '" stroke-width="16" stroke-linecap="round"/><text x="100" y="92" text-anchor="middle" font-size="34" font-weight="800" fill="#0F172A">' + G.p + ' %</text></svg>'
+      + '<b>de chances de passer sous ' + esc(prTime(G.goal)) + '</b><p class="pr-mini">' + esc(R.name || 'Ta course') + ' · J-' + G.days + ' · prévu ' + esc(prTime(G.time)) + ' (8 fois sur 10 entre ' + esc(prTime(G.lo)) + ' et ' + esc(prTime(G.hi)) + ')'
+      + (pr != null ? ' · ' + (G.p === pr ? 'stable' : (G.p > pr ? '+' : '−') + Math.abs(G.p - pr) + ' %') + ' en 7 jours' : '') + '</p>' + spark + '</div>'
+      + '<div class="pr-card"><p class="pr-h">Et pour un autre temps</p><table class="gp-t">' + G.table.map(function(r){ return '<tr' + (r.sec === G.goal ? ' class="on"' : '') + '><td>Sous ' + esc(prTime(r.sec)) + '</td><td><i style="width:' + r.p + '%"></i></td><td>' + r.p + ' %</td></tr>'; }).join('') + '</table></div>'
+      + '<div class="pr-card"><p class="pr-h">Ce qui compte</p><ul class="gp-l"><li><span>Niveau prévu le jour J</span><b>' + String(G.mu).replace('.', ',') + ' · il faut ' + String(G.need).replace('.', ',') + '</b></li>'
+      + G.factors.map(function(f){ return '<li><span>' + esc(f.t) + '</span><b class="' + (f.d > 0 ? 'up' : f.d < 0 ? 'dn' : '') + '">' + (f.d ? (f.d > 0 ? '+' : '−') + String(Math.abs(f.d)).replace('.', ',') + ' pt' : '—') + '</b></li>'; }).join('') + '</ul></div>'
+      + (G.levers.length ? '<div class="pr-card"><p class="pr-h">Ce qui la ferait bouger</p><ul class="gp-l">' + G.levers.map(function(l){ return '<li><span>' + esc(l.t) + '</span><b class="' + (l.p > 0 ? 'up' : 'dn') + '">' + (l.p > 0 ? '+' : '−') + Math.abs(l.p) + ' %</b></li>'; }).join('') + '</ul></div>' : '')
+      + '<p class="pr-mini">Calcul : ton niveau projeté au jour J, corrigé de ce que tu fais vraiment, avec une marge qui se resserre à l\'approche de la course et après un test ou une course.</p>';
+  }
+  const ov = document.createElement('div'); ov.className = 'modal-overlay'; ov.id = 'gp-ov'; ov.style.setProperty('--_overlay-bg', 'rgba(0,0,0,0.45)');
+  ov.innerHTML = '<div class="modal-box" style="max-height:92vh;"><div class="pr-head"><div><p class="pr-eb">Objectif</p><p class="pr-title">' + piIc('🎯', 'pr-tic') + ' Tes chances</p></div><button class="pr-x" onclick="document.getElementById(\'gp-ov\').remove()" aria-label="Fermer">×</button></div>'
+    + '<div class="modal-scroll-body pr-body"><div style="padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px;">' + h + '</div></div></div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
+  if(!document.getElementById('gp-css')){ const s = document.createElement('style'); s.id = 'gp-css';
+    s.textContent = '.gp-top{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;}.gp-top b{font-size:15px;}.gp-t{width:100%;border-collapse:collapse;font-size:13px;}.gp-t td{padding:5px 0;}.gp-t td:nth-child(2){width:50%;padding:0 8px;}.gp-t td:nth-child(2) i{display:block;height:8px;border-radius:4px;background:#93C5FD;}.gp-t tr.on td{font-weight:800;}.gp-t tr.on td:nth-child(2) i{background:#1B4FD8;}.gp-t td:last-child{text-align:right;font-variant-numeric:tabular-nums;}'
+      + '.gp-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}.gp-l li{display:flex;justify-content:space-between;gap:10px;font-size:13px;}.gp-l b{white-space:nowrap;}.gp-l b.up{color:#047857;}.gp-l b.dn{color:#B42318;}';
+    document.head.appendChild(s); }
+  document.getElementById('modal-container').appendChild(ov);
+}

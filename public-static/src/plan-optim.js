@@ -555,6 +555,46 @@ function prTrajectory(a){
   }
   return out;
 }
+// ─── Probabilité de faire ton objectif : niveau prévu le jour J (trajectoire) ± incertitude, corrigé de ce que tu fais vraiment ───
+// μ = niveau projeté (prTrajectory) + régularité des 4 dernières semaines + séances à allure course + ce que tu encaisses ;
+// σ = 0,7 + 0,06 / semaine restante (≤ +1,2), resserré par un repère récent (course, test VMA), élargi si la tendance est supposée.
+// P = Φ((μ − niveau nécessaire) / σ) ; leviers = la même probabilité si… (plan tenu, séances ratées, repère récent)
+function gpPhi(z){ const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; }
+function goalProb(a, st){
+  st = st || state; const T = a && a.trajectory, R = T && T.race, m = a && a.opt && PR_RACE_M[a.opt.raceCat];
+  if(!R || !T.need || !m || !(R.days > 0)) return null;
+  const today = a.opt.today, F = [], add = function(k, t, d){ F.push({ k: k, t: t, d: Math.round(d * 100) / 100 }); };
+  // régularité : km faits / km prévus des 4 dernières semaines (séances retirées comprises ; celle d'hier pas encore validée ne compte pas)
+  let pl = 0, dn = 0; prSessions(st).forEach(function(s){ if(!s.date || s.date >= today || prDays(s.date, today) > 28 || s.type === 'race' || (!s.done && prDays(s.date, today) < 2)) return; pl += s.kmPlan || 0; if(s.done) dn += s.km || 0; });
+  const reg = pl >= 15 ? Math.min(1, dn / pl) : null, regPen = reg != null && reg < 0.9 ? Math.min(1.2, (0.9 - reg) * 3) : 0;
+  if(reg != null) add('reg', Math.round(reg * 100) + ' % du plan fait sur 4 semaines', -regPen);
+  // spécifique : séances à allure course faites (6 semaines), qui comptent à 10 semaines de la course
+  const nr = (typeof prAllDone === 'function' && st === state ? prAllDone(today) : prSessions(st)).filter(function(s){ return s.done && s.date && prDays(s.date, today) <= 42 && prDays(s.date, today) >= 0 && s.type !== 'race' && prIntent(s) === 'race'; }).length;
+  let spec = 0; if(R.days <= 70){ spec = nr >= 3 ? 0.2 : nr ? 0 : -0.3; add('spec', nr ? nr + ' séance' + (nr > 1 ? 's' : '') + ' à allure course en 6 semaines' : 'Pas encore de séance à allure course', spec); }
+  const ab = a.absorb && a.absorb.verdict, abd = ab === 'hard' ? -0.2 : ab === 'easy' ? 0.15 : 0; if(abd) add('abs', ab === 'hard' ? 'Séances récentes dures' : 'Séances récentes faciles', abd);
+  if(T.histBias) add('hist', 'Recalé sur tes courses passées', T.histBias);
+  const mu = R.v - regPen + spec + abd, w = R.days / 7;
+  const fresh = (a.fit.sources || []).some(function(x){ return x.kind === 'course' && x.date && prDays(x.date, today) <= (x.cat === 'VMA' ? 42 : 56); });
+  const sig = 0.7 + Math.min(1.2, 0.06 * w) - (fresh ? 0.15 : 0) + (T.assumed ? 0.2 : 0);
+  const P = function(v, need, sg){ return Math.round(100 * gpPhi((v - need) / (sg || sig))); };
+  const p = P(mu, T.need), goal = a.opt.goalSec, step = m <= 10000 ? 30 : 60;
+  const tab = [-step, 0, step, 2 * step].map(function(d){ const g = goal + d; return { sec: g, p: P(mu, vdotFromRace(m, g)) }; });
+  const lev = [];
+  if(regPen) lev.push({ t: 'Tenir ton plan d\'ici le jour J', p: P(mu + regPen, T.need) - p });
+  lev.push({ t: 'Rater une séance clé sur deux', p: P(mu - 0.5, T.need) - p });
+  if(!fresh) lev.push({ t: 'Un test ou une course de préparation réussis', p: P(mu + 0.2, T.need, sig - 0.15) - p });
+  if(R.days <= 70 && nr < 3) lev.push({ t: '3 séances à allure course bien tenues', p: P(mu - spec + 0.2, T.need) - p });
+  return { p: p, goal: goal, need: Math.round(T.need * 10) / 10, mu: Math.round(mu * 10) / 10, sig: Math.round(sig * 100) / 100, days: R.days, time: raceTimeFromVdot(mu, m),
+    lo: raceTimeFromVdot(mu + 1.28 * sig, m), hi: raceTimeFromVdot(mu - 1.28 * sig, m), factors: F, levers: lev.filter(function(x){ return Math.abs(x.p) >= 1; }), table: tab, reg: reg };
+}
+// un relevé par jour (120 au plus) : tendance de la probabilité
+function gpStore(G){
+  if(!G || typeof state === 'undefined' || !state || (typeof _prepView !== 'undefined' && _prepView) || (typeof _adminPreviewUid !== 'undefined' && _adminPreviewUid)) return;
+  const t = prTodayIso(), H = state._goal_prob || {}; if(H[t] === G.p) return;
+  H[t] = G.p; const k = Object.keys(H).sort(); while(k.length > 120) delete H[k.shift()];
+  state._goal_prob = H; save();
+}
+function gpTrend(today){ const H = (typeof state !== 'undefined' && state && state._goal_prob) || {}, k = Object.keys(H).filter(function(d){ return d <= prAddDays(today, -7); }).sort(); return k.length ? H[k[k.length - 1]] : null; }
 // ─── 10. Bilan des allures proposées : tenues ou non, calibrage du calcul ───
 function prCalib(st){
   const byKey = {}; prSessions(st).forEach(function(s){ byKey[s.key] = s; });

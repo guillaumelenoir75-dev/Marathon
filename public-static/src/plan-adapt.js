@@ -448,7 +448,7 @@ function planNews(a, st){
   const carry = s0 && RA && RA.date && RA.date <= s0 && prDays(RA.date, s0) <= 28 && a.opt.today <= prAddDays(s0, 21) ? (RA.name || 'ta dernière course') : null;   // ce que la prépa reprend de la course d'avant
   return { carry: carry, offer: !!a.libOffer, libOn: typeof slLibOnNow === 'function' ? slLibOnNow(st) : !!st._lib_on, coach: coach, coachOk: !!(CV && CV.fresh && CV.agree), recal: RC, n: P.length, lead: paLead(a), counts: counts, lines: lines, goal: a.goalCheck || null, next: NW ? { from: NW.from, km: NW.km, n: NW.props.length } : null,
     green: a.greenLight ? a.greenLight.text : null, unseen: !!P.length && typeof prSig === 'function' && prSig(a.proposals) !== st._review_seen,
-    small: paSmallNow(st, a.opt.today), calm: paCalm(a, P, coach, a.opt.today), chg: paChgMap(P) };
+    gp: typeof goalProb === 'function' ? goalProb(a, st) : null, small: paSmallNow(st, a.opt.today), calm: paCalm(a, P, coach, a.opt.today), chg: paChgMap(P) };
 }
 // ─── 5. Un seul rendez-vous par semaine : en semaine, la carte se tait (une ligne) sauf urgence ───
 // urgence = douleur, récup basse, le Coach propose autre chose, ou un changement dans les 2 prochains jours ; le samedi et le dimanche, la carte complète
@@ -460,6 +460,9 @@ function paCalm(a, P, coach, today){
   const soon = prAddDays(today, 1);
   return !P.some(function(p){ return p.date && p.date <= soon; });
 }
+// probabilité posée dans la carte « Ta course » de l'accueil Piste de nuit (#ph-gp)
+function gpFill(G){ if(typeof document === 'undefined') return; const el = document.getElementById('ph-gp'); if(!el) return;
+  el.innerHTML = G ? '<button type="button" class="ph-why" onclick="openGoalProb()">' + G.p + ' % de chances de passer sous ' + prTime(G.goal) + ' ›</button>' : ''; }
 // ─── 4. Le changement affiché sur la séance : pastille courte « ↑ 3'58/km (−5 s) » ───
 function paChip(p){
   const dir = paDir(p), f = p.field, A = p.after || {};
@@ -612,12 +615,15 @@ function planCardRender(){
       try { document.querySelectorAll('.sl-vchip[data-k]').forEach(function(el){ let x = null; try { x = JSON.parse(state[el.dataset.k]); } catch(e) { return; } const h = slChipHtml(x, el.dataset.k); if(h) el.outerHTML = h; }); } catch(e) { diagSilent(e, 'plan-adapt:chips'); } }
   } catch(e) { diagSilent(e, 'plan-adapt:planCardRender'); return hide(); }
   _hpCss(); paChgFill();
+  if(N.gp){ gpStore(N.gp); gpFill(N.gp); }
   el.style.display = ''; if(sec) sec.style.display = '';
   const esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   const D = function(d){ return d ? prFmtDate(d, { weekday: 'short', day: 'numeric' }).replace('.', '') : ''; };
   const evo = typeof openPlanEvolution === 'function';
   const carry = N.carry && typeof openPlanEvolution === 'function' ? '<div class="hp-rc"><span>' + piIc('🧬') + ' Ta prépa reprend ' + esc(N.carry) + '</span><button type="button" onclick="openPlanEvolution()">Voir</button></div>' : '';
-  const recal = carry + (N.recal ? '<div class="hp-rc"><span>' + piIc('🧬') + ' Recalé sur tout ton historique · ' + N.recal.n + ' séance' + (N.recal.n > 1 ? 's' : '') + '</span><button type="button" onclick="paHistUndo()">Annuler</button></div>' : '')
+  const G = N.gp, pr = G ? gpTrend(prTodayIso()) : null;
+  const gpRow = G ? '<button type="button" class="hp-gp" onclick="openGoalProb()"><span class="hp-gpv ' + (G.p >= 60 ? 'ok' : G.p >= 35 ? 'mid' : 'low') + '">' + G.p + ' %</span><span class="hp-x"><b>de chances de passer sous ' + esc(prTime(G.goal)) + '</b><small>' + (pr != null && pr !== G.p ? (G.p > pr ? '+' : '−') + Math.abs(G.p - pr) + ' % en 7 jours · ' : '') + 'prévu ' + esc(prTime(G.time)) + '</small></span><span class="hp-go">›</span></button>' : '';
+  const recal = gpRow + carry + (N.recal ? '<div class="hp-rc"><span>' + piIc('🧬') + ' Recalé sur tout ton historique · ' + N.recal.n + ' séance' + (N.recal.n > 1 ? 's' : '') + '</span><button type="button" onclick="paHistUndo()">Annuler</button></div>' : '')
     + (N.small ? '<div class="hp-sm"><span>✓ ' + N.small.n + ' petit' + (N.small.n > 1 ? 's' : '') + ' ajustement' + (N.small.n > 1 ? 's' : '') + ' fait' + (N.small.n > 1 ? 's' : '') + ' pour toi<small>' + esc(N.small.list.slice(0, 2).map(function(x){ return D(x.date) + ' ' + x.title + ' : ' + x.t; }).join(' · ')) + '</small></span><button type="button" onclick="paSmallUndo()">Annuler</button></div>' : '');
   const coachRow = N.coach ? '<button type="button" class="hp-r coach" onclick="openPlanReview()"><i aria-hidden="true">' + piIc('🤖') + '</i><span class="hp-x"><b>Le Coach propose autre chose</b><small>' + esc(N.coach.first ? D(N.coach.first.date) + ' · ' + N.coach.first.title + ' : ' + N.coach.first.t : (N.coach.text || N.coach.n + ' changement' + (N.coach.n > 1 ? 's' : ''))) + '</small></span></button>' : '';
   // la carte dit l'essentiel : la raison, 3 lignes au plus (objectif, Coach, puis les changements les plus proches), un bouton
@@ -667,6 +673,7 @@ function _hpCss(){
     + '.hp-sm{display:flex;align-items:center;gap:8px;background:#ECFDF5;color:#065F46;border-radius:12px;padding:7px 10px;margin-bottom:10px;font-size:12.5px;font-weight:800;}.hp-sm span{flex:1;min-width:0;display:flex;flex-direction:column;}.hp-sm small{font-weight:600;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hp-sm button{border:0;background:#fff;color:#065F46;border-radius:9px;padding:4px 9px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}'
     + '.hp-calm .hp-sm,.hp-calm .hp-rc{margin-bottom:8px;}'
     + '.pa-chg{display:inline-block;margin:3px 0 0;font-size:11.5px;font-weight:800;border-radius:8px;padding:2px 7px;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;}.pa-chg[hidden]{display:none;}.pa-chg.up{background:#ECFDF5;color:#047857;}.pa-chg.down{background:#FFFBEB;color:#B45309;}.pa-chg.move{background:#EEF3FC;color:#1B4FD8;}.pa-chg.lib{background:#F5F3FF;color:#6D28D9;}.pa-chg.other{background:#F1F5F9;color:#334155;}'
+    + '.hp-gp{display:flex;align-items:center;gap:10px;width:100%;background:#F5F8FD;border:0;border-radius:12px;padding:8px 10px;margin-bottom:10px;font:inherit;color:inherit;text-align:left;cursor:pointer;}.hp-gpv{flex:0 0 auto;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;}.hp-gpv.ok{color:#047857;}.hp-gpv.mid{color:#B45309;}.hp-gpv.low{color:#B42318;}.hp-calm .hp-gp{margin-bottom:8px;}'
     + '.hp-a{display:flex;gap:8px;margin-top:10px;}.hp-a .hp-b.pri{flex:1.5;}.hp-b{flex:1;border:1px solid #DCE5F3;background:#F5F8FD;color:#1B4FD8;border-radius:12px;padding:10px 6px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;}.hp-b.pri{background:#1B4FD8;border-color:#1B4FD8;color:#fff;}';
   document.head.appendChild(s);
 }

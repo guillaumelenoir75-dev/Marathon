@@ -144,64 +144,7 @@ function _doDeleteShoe(){
   renderHome();
   showToast('Paire supprimée','🗑️');
 }
-function _shoeModalHtml({title, namePlaceholder='ex: Nike Pegasus 41', nameVal='', color='#1438A8', maxVal=600, saveBtn, colors=['#1438A8','#E8530A','#3B6D11','#534AB7','#D4537E','#C4960A','#888780','#0C447C']}){
-  const colorBtns=colors.map(c=>`<button type="button" onclick="selectShoeColor('${c}')" id="sc-${c.replace('#','')}"
-    style="width:36px;height:36px;border-radius:50%;background:${c};border:3px solid ${c===color?'#fff':'transparent'};cursor:pointer;transition:all 0.15s;box-shadow:${c===color?'0 0 0 2px '+c:'none'};flex-shrink:0;"
-    ></button>`).join('');
-  const maxOptions=[400,500,600,700,800,1000];
-  const maxBtns=maxOptions.map(v=>`<button type="button" onclick="selectShoeMax(${v})" id="sm-${v}"
-    style="flex:1;padding:8px 4px;border-radius:10px;border:1.5px solid ${v===maxVal?'#1B4FD8':'var(--border)'};background:${v===maxVal?'#EEF2FD':'var(--bg2)'};color:${v===maxVal?'#1B4FD8':'var(--muted)'};font-size:12px;font-weight:700;cursor:pointer;">
-    ${v}</button>`).join('');
-  return `<div class="modal-box" style="max-height:90vh;overflow-y:auto;">
-    <div style="background:linear-gradient(135deg,#0C447C,#1B4FD8);padding:20px 20px 16px;border-radius:var(--radius) var(--radius) 0 0;flex-shrink:0;">
-      <div style="width:36px;height:4px;border-radius:4px;background:rgba(255,255,255,0.3);margin:0 auto 14px;"></div>
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-        <div>
-          <p style="font-size:10px;font-weight:800;opacity:0.7;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;color:#fff;">👟 Chaussures</p>
-          <p style="font-size:20px;font-weight:900;letter-spacing:-0.02em;color:#fff;">${title}</p>
-        </div>
-        <button onclick="closeModal()" style="background:rgba(255,255,255,0.2);border:none;cursor:pointer;color:#fff;font-size:18px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">×</button>
-      </div>
-      <div id="shoe-preview-strip" style="margin-top:14px;height:6px;border-radius:4px;background:rgba(255,255,255,0.2);overflow:hidden;">
-        <div id="shoe-preview-bar" style="height:100%;width:100%;background:${color};border-radius:4px;transition:background 0.2s;"></div>
-      </div>
-    </div>
-    <div style="padding:16px;display:flex;flex-direction:column;gap:14px;">
-      <div>
-        <p style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;">Nom</p>
-        <input type="text" id="new-shoe-name" placeholder="${namePlaceholder}" value="${nameVal}"
-          style="background:var(--bg2);border:2px solid var(--border);border-radius:12px;padding:12px 14px;font-size:16px;font-weight:600;color:var(--text);width:100%;outline:none;box-sizing:border-box;"
-          oninput="document.getElementById('shoe-preview-bar')&&(document.getElementById('shoe-preview-bar').style.background=document.getElementById('new-shoe-color').value)">
-      </div>
-      <div>
-        <p style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.05em;">Couleur</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;" id="shoe-color-picker">${colorBtns}</div>
-        <input type="hidden" id="new-shoe-color" value="${color}">
-      </div>
-      <div>
-        <p style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;">Durée de vie (km)</p>
-        <p style="font-size:11px;color:var(--muted);margin-bottom:8px;">Distance maximale recommandée par le fabricant</p>
-        <div style="display:flex;gap:6px;" id="shoe-max-picker">${maxBtns}</div>
-        <input type="hidden" id="new-shoe-max" value="${maxVal}">
-      </div>
-      <p id="shoe-add-error" style="display:none;color:var(--error,#DC2626);font-size:12px;text-align:center;margin:0;"></p>
-      <button onclick="${saveBtn}" style="width:100%;padding:14px;background:#1B4FD8;border:none;border-radius:14px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;letter-spacing:-0.01em;">${title}</button>
-    </div>
-  </div>`;
-}
 
-function openAddShoeModal(){
-  const mc=document.getElementById('modal-container');
-  const overlay=document.createElement('div');
-  overlay.className='modal-overlay';
-  overlay.style.setProperty('--_overlay-bg','rgba(0,0,0,0.4)');
-  overlay.innerHTML=_shoeModalHtml({title:'Nouvelle paire', saveBtn:'saveNewShoe()'});
-  overlay.onclick=e=>{if(e.target===overlay)closeModal();};
-  _lockBodyScroll();
-  mc.appendChild(overlay);
-  _initSwipeToDismiss(overlay, overlay.querySelector('.modal-box'));
-  selectShoeColor('#1438A8');
-}
 
 function selectShoeColor(c){
   document.getElementById('new-shoe-color').value=c;
@@ -224,31 +167,6 @@ function selectShoeMax(v){
   if(btn){ btn.style.background='#EEF2FD'; btn.style.color='#1B4FD8'; btn.style.borderColor='#1B4FD8'; }
 }
 
-function openEditShoeModal(name){
-  const arr=getShoes();
-  const sh=arr.find(s=>s.name===name);
-  if(!sh) return;
-  const mc=document.getElementById('modal-container');
-  const overlay=document.createElement('div');
-  overlay.className='modal-overlay';
-  overlay.style.setProperty('--_overlay-bg','rgba(0,0,0,0.4)');
-  overlay.innerHTML=_shoeModalHtml({
-    title:'Modifier la paire',
-    nameVal:sh.name,
-    color:sh.color,
-    maxVal:sh.max,
-    saveBtn:`saveEditShoe('${name}')`
-  });
-  // Remplacer le hidden id="new-shoe-name" par id="edit-shoe-name" pour saveEditShoe
-  const nameInput=overlay.querySelector('#new-shoe-name');
-  if(nameInput) nameInput.id='edit-shoe-name';
-  overlay.onclick=e=>{if(e.target===overlay)closeModal();};
-  _lockBodyScroll();
-  mc.appendChild(overlay);
-  _initSwipeToDismiss(overlay, overlay.querySelector('.modal-box'));
-  selectShoeColor(sh.color);
-  selectShoeMax(sh.max);
-}
 
 function saveEditShoe(oldName){
   const newName=document.getElementById('edit-shoe-name').value.trim();

@@ -305,6 +305,10 @@ function openImprevu(){ return _lazyCall('settings', 'openImprevu', openImprevu,
 function openBadges(){ return _lazyCall('settings', 'openBadges', openBadges, arguments); }
 function openEditEFModal(){ return _lazyCall('settings', 'openEditEFModal', openEditEFModal, arguments); }
 function openRacePlan(){ return _lazyCall('settings', 'openRacePlan', openRacePlan, arguments); }
+function openAddShoeModal(){ return _lazyCall('settings', 'openAddShoeModal', openAddShoeModal, arguments); }
+function openEditShoeModal(){ return _lazyCall('settings', 'openEditShoeModal', openEditShoeModal, arguments); }
+function showCalendarUrl(){ return _lazyCall('settings', 'showCalendarUrl', showCalendarUrl, arguments); }
+function openLivePastRace(){ return _lazyCall('settings', 'openLivePastRace', openLivePastRace, arguments); }
 function phFormOpen(){ return _lazyCall('pisteui', 'phFormOpen', phFormOpen, arguments); }
 function openMarathonPredModal(){ return _lazyCall('predict', 'openMarathonPredModal', openMarathonPredModal, arguments); }
 function openDistancePredModal(){ return _lazyCall('predict', 'openDistancePredModal', openDistancePredModal, arguments); }
@@ -330,6 +334,7 @@ function openLibCatalog(){ return _lazyCall('sdui', 'openLibCatalog', openLibCat
 function openLibPreview(){ return _lazyCall('sdui', 'openLibPreview', openLibPreview, arguments); }
 function openVma(){ return _lazyCall('vma', 'openVma', openVma, arguments); }
 function openVmaResult(){ return _lazyCall('vma', 'openVmaResult', openVmaResult, arguments); }
+function openGoalProb(){ return _lazyCall('review', 'openGoalProb', openGoalProb, arguments); }
 function openRecordsModal(){ return _lazyCall('review', 'openRecordsModal', openRecordsModal, arguments); }
 function openWeekShare(){ return _lazyCall('share', 'openWeekShare', openWeekShare, arguments); }
 function openSessionShare(){ return _lazyCall('share', 'openSessionShare', openSessionShare, arguments); }

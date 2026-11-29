@@ -283,7 +283,8 @@ function phRender(){
     else co.innerHTML = '<section class="ph-cc" aria-label="Ta course"><button type="button" class="ph-cr" onclick="phGoal()" aria-label="' + _phEsc(V.big + ', ' + V.race + (V.when ? ', ' + V.when : '')) + '">'
       + '<b class="ph-big">' + _phEsc(V.big) + '</b><span class="ph-ci"><span class="ph-race">' + _phEsc(V.race) + '</span>' + (V.when ? '<span class="ph-when">' + _phEsc(V.when) + '</span>' : '') + '</span></button>'
       + '<div class="ph-pg"><span class="ph-pgb" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + V.pct + '" aria-label="' + _phEsc(V.prog) + '"><i style="width:' + V.pct + '%"></i></span><span class="ph-pgt">' + _phEsc(V.prog) + '</span></div>'
-      + (V.line ? '<p class="ph-pl">' + V.line + (V.why ? ' <button type="button" class="ph-why" onclick="phGoal()">Pourquoi ?</button>' : '') + '</p>' : '') + '</section>';
+      + (V.line ? '<p class="ph-pl">' + V.line + (V.why ? ' <button type="button" class="ph-why" onclick="phGoal()">Pourquoi ?</button>' : '') + '</p>' : '') + '<p class="ph-pl" id="ph-gp"></p></section>';
+    if(typeof _hpCache !== 'undefined' && _hpCache && _hpCache.n && typeof gpFill === 'function') gpFill(_hpCache.n.gp);
     return true;
   } catch(e) { diagSilent(e, 'piste-home:phRender'); return false; }
 }
