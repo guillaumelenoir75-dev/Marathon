@@ -347,6 +347,7 @@ function avFeelSave(){
 }
 // blocs saisis dans « Mon ressenti » : remplacent ceux lus dans les tours Strava (marqués saisis à la main)
 function _avFeelBlocs(k, p){
+  const vm = typeof vmaFormRead === 'function' ? vmaFormRead() : null; if(vm) p.vma = vm;   // test VMA : distance en 6 min (vma.js)
   const box = document.getElementById('val-blocs-container');
   if(typeof prBlocsFromForm !== 'function' || !box || box.dataset.touched !== '1') return;   // rien de tapé : les blocs lus dans les tours Strava restent tels quels
   let x = {}; try { x = JSON.parse(state[k] || '{}'); } catch(e) {}

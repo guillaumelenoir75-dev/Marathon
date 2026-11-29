@@ -187,6 +187,7 @@ function prFitness(st, opt){
     : st === state && typeof prAllDone === 'function' ? prAllDone(today) : prSessions(st).filter(function(s){ return s.done; });
   // séances test (5 km à fond) réalisées : comptent comme une course
   doneAll.forEach(function(s){ if(s.done && /^Test\b/i.test(s.title) && s.date && typeof prTestTime === 'function'){ const t = prTestTime(s); if(t) addRace('5 km', prTime(t), s.date, 'Test 5 km'); } });
+  if(typeof vmaFitSources === 'function') src.push.apply(src, vmaFitSources(st, today, doneAll));   // test VMA (demi-Cooper), ramené à l'endurance
   // blocs de qualité récents
   const sess = doneAll, recent = [];
   sess.forEach(function(s){
@@ -567,7 +568,7 @@ function prAnalyze(mode){   // mode.auto : pilote de nuit (jamais de rattrapage 
   let advice = [];
   if(opt2 && typeof slAdvice === 'function'){ try { a.advice = slAdvice(state, a); slAdviceStore(state, a, a.advice); advice = slAdviceProposals(state, a, a.advice); } catch(e) { diagSilent(e, 'plan-review:slAdvice'); } }
   // une proposition par séance et par champ : douleur > WHOOP > séance test > palier > volume / allure
-  const extra = opt2 ? (typeof prPainProposals === 'function' ? prPainProposals(state, a, a.internal) : []).concat(prWhoopProposals(state, a, a.whoop)).concat([prTestProposal(state, a)].filter(Boolean)).concat(lib).concat(ladder).concat(advice).concat(habit).concat(a.volume ? a.volume.proposals : []) : [];
+  const extra = opt2 ? (typeof prPainProposals === 'function' ? prPainProposals(state, a, a.internal) : []).concat(prWhoopProposals(state, a, a.whoop)).concat((function(){ const v = typeof vmaTestProposal === 'function' ? vmaTestProposal(state, a) : null; return v ? [v] : [prTestProposal(state, a)].filter(Boolean); })()).concat(lib).concat(ladder).concat(advice).concat(habit).concat(a.volume ? a.volume.proposals : []) : [];
   const seen = {}, merged = [];
   extra.concat(all).forEach(function(p){
     const k = p.key + '|' + (p.field === 'session' ? 'session' : p.field), ks = p.key + '|session';
@@ -700,6 +701,7 @@ async function prCoachBody(a, R, force){
     charge: a.load ? { km_7j: a.load.k7, moyenne_28j_km_sem: a.load.chronic, ratio: a.load.acwr ? Math.round(a.load.acwr * 100) / 100 : null } : null,
     signaux_foulee: a.stride ? { niveau: a.stride.status, efficacite_pct: a.stride.eiPct, cadence: a.stride.cad, constats: a.stride.items } : null,
     zones_fc: { plafond_ef: typeof hrEfMax === 'function' ? hrEfMax() : 148, recalees: !!(state._hr_zones && state._hr_zones.applied), fc_seuil: (state._hr_zones || {}).lthr || null },
+    test_vma: typeof vmaCoach === 'function' ? vmaCoach(state, a.opt.today) : null,
     recette: a.recette ? { progression_max_pct: Math.round((a.recette.progression - 1) * 100), raison: a.recette.progWhy, affutage: a.recette.taper, allures: a.recette.calib, base_km_sem: a.recette.base, sortie_longue_max: a.recette.longest, tiree_de: a.recette.from } : null,
     dernier_bilan: (function(){ const IX = (typeof _prepIndex !== 'undefined' && _prepIndex) || {}; const L = Object.keys(IX).map(function(k){ return IX[k]; }).filter(function(p){ return p && p.debrief; }).sort(function(x, y){ return String(y.date || '').localeCompare(String(x.date || '')); })[0]; return L ? { prepa: L.title, date: L.date, resultat: L.result || null, lecons: L.debrief.lessons } : null; })(),
     derniere_course: state._race_analysis ? (function(A){ return { course: A.name || A.cat, date: A.date, temps: A.time, objectif: A.target ? prTime(A.target.sec) : null, niveau_la_veille: A.pred ? prTime(A.pred) : null, verdict: A.verdict.t, depart_pct_vs_prevu: A.start ? Math.round(A.start.pct * 10) / 10 : null, seconde_moitie_pct: A.halves ? A.halves.pct : null, coup_de_mou_km: A.fade ? A.fade.km : null, derive_cardio_pct: A.drift ? A.drift.pct : null, meteo_pct: A.heat ? A.heat.pct : null, lecons: A.lessons }; })(state._race_analysis) : null,

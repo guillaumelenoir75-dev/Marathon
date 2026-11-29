@@ -17,7 +17,7 @@ const MOCK = path.join(__dirname, 'firebase-mock.js');
 // admin sur l'ancien plan Seine-Eure (premier lancement de l'ancienne version, séances au format du programme) : point de départ des parcours
 const SEINE = fs.readFileSync(path.join(__dirname, 'fixtures', 'seine-eure.json'), 'utf8');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-let server, base, browser, savedDb = null;
+let server, base, browser, savedDb = null, semiDb = null;
 
 test.before(async () => {
   assert.ok(fs.existsSync(path.join(DIST, 'index.html')), 'lancer « npm run build » avant les tests de bout en bout');
@@ -263,6 +263,7 @@ test('suivi en direct de la Novemb\'Run : préparé depuis l\'app avec le tracé
     Object.assign(D5.live, { status: 'finished', startedAt: new Date('2026-11-22T10:00:00+01:00').getTime(), finishedAt: new Date('2026-11-22T10:43:20+01:00').getTime() });
     const o5 = await open('2026-11-22T15:00:00+01:00', JSON.stringify(D5), { init: () => { localStorage.setItem('pm_theme', 'piste'); } });
     await o5.page.waitForFunction(() => { const U = window.__DB.users.ADMINUID; return !U.prep_next && U.state.plan_start_date === '2026-11-23'; }, null, { timeout: 10000 });
+    semiDb = await db(o5.page);   // prépa du semi ouverte : reprise par le test VMA (demi-Cooper)
     const B = await o5.page.evaluate(() => { const U = window.__DB.users.ADMINUID, id = Object.keys(U.prep_index).find((k) => U.prep_index[k].date === '2026-11-22'), P = U.prep_index[id] || {};
       const snap = (U.preps || {})[id] || {}; return { id, res: P.result, replay: P.replay, raceDone: Object.keys(snap).some((k) => /_done$/.test(k) && /^extra/.test(k) && JSON.parse(snap[k.replace(/_done$/, '')]).type === 'race'),
         cw: wsCurrentWeek(), mode: wsModeFor(wsCurrentWeek()), n: wsWeekList().length, race: (state.onboarding || {}).race_name || '' }; });
@@ -745,12 +746,13 @@ test('Diagnostic : Tester l\'app (base, copie hors ligne, son…), envoi du diag
   await page.evaluate(() => { const b = document.createElement('button'); b.id = 'use-t'; b.setAttribute('onclick', 'openGlossary()'); document.body.appendChild(b); b.click(); b.remove(); document.querySelectorAll('#modal-container > *').forEach((x) => x.remove()); });
   const use = await page.evaluate(() => JSON.parse(localStorage.getItem('pm_use')));
   assert.ok(use.c['screen:stats'][0] >= 1 && use.c.openGlossary[0] === 1, JSON.stringify(use));
-  await page.evaluate(() => usageOpen());
-  assert.ok(await page.isVisible('#use-modal'), 'fenêtre « Fonctions utilisées »');
-  assert.ok(/Jamais ouvertes/.test(await page.textContent('#use-modal')));
-  await page.evaluate(() => document.getElementById('use-modal').remove());
-  // Tester l'app : chargé à la demande, résultat affiché
+  // Tester l'app et « Fonctions utilisées » : chargés à la demande
   assert.equal(await page.evaluate(() => [...document.scripts].filter((s) => /lazy-selftest/.test(s.src)).length), 0, 'rien de chargé au démarrage');
+  await page.evaluate(() => usageOpen()); await page.waitForSelector('#use-modal', { timeout: 8000 });
+  assert.ok(await page.isVisible('#use-modal'), 'fenêtre « Fonctions utilisées »');
+  const UT = await page.textContent('#use-modal');
+  assert.ok(/Jamais ouvertes/.test(UT)); assert.ok(/Écrans du plan/.test(UT) && /MAJ le plan/.test(UT), 'écrans du plan en tête');
+  await page.evaluate(() => document.getElementById('use-modal').remove());
   await page.evaluate(() => { diagOpen(); });
   await page.click('#dg-modal >> text=Tester l\'app');
   await page.waitForSelector('#st-modal .st-sum[data-s]', { timeout: 30000 });
@@ -2822,4 +2824,47 @@ test('Course annulée : résultat, record et analyse retirés ; test 5 km plus r
   assert.equal(T.rec, '20:40', 'test 5 km = nouveau record'); assert.equal(T.out[0].src, 'Test 5 km');
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('test VMA demi-Cooper : posé une fois à la meilleure place de la semaine qui vient, résultat saisi à la validation, niveau et allures, « Ma VMA »', async () => {
+  assert.ok(semiDb, 'dépend du test du suivi en direct (prépa du semi ouverte)');
+  let o = await open('2026-11-29T09:00:00+01:00', semiDb), page = o.page;
+  await page.waitForFunction(() => !!state._vma_ins, null, { timeout: 15000 }).catch(() => {});
+  const S = await page.evaluate(() => { const s = prSessions(state).find((x) => vmaIsTest(x) && !x.done);
+    return s ? { w: s.w, ei: s.ei, key: s.key, date: s.date, type: s.type, d: s.detail, hist: (state._plan_reviews || []).some((h) => h.kind === 'vmatest' && !h.undone), race: prepRace().date } : null; });
+  if (process.env.SHOTS) console.log('VMA', JSON.stringify(S));
+  assert.ok(S, 'test posé');
+  assert.ok(S.date >= '2026-11-30' && S.date <= '2026-12-12', 'dans les 2 semaines qui viennent : ' + S.date);
+  assert.equal(S.hist, true, 'annulable (historique des changements)');
+  assert.match(S.d, /6 min à fond/);
+  const nb = await page.evaluate(() => { const by = {}; prSessions(state).forEach((s) => { if(s.date) (by[s.date] = by[s.date] || []).push(s.type); }); return by; });
+  const next = new Date(S.date + 'T12:00:00Z'); next.setUTCDate(next.getUTCDate() + 1);
+  assert.ok(!(nb[next.toISOString().slice(0, 10)] || []).includes('long'), 'pas la veille de la sortie longue');
+  assert.equal(await page.evaluate(() => prAnalyze().proposals.filter((p) => p.kind === 'vmatest' || p.kind === 'test').length), 0, 'un seul test');
+  // validation : distance en 6 min (pas de blocs), VMA calculée en direct
+  await page.evaluate((x) => openValidationModalExtra(x.w, x.ei), S); await page.waitForSelector('#val-vma-box');
+  assert.equal(await page.locator('#val-blocs-container').count(), 0);
+  await page.fill('#val-vma-m', '1650'); await page.dispatchEvent('#val-vma-m', 'input');
+  assert.match(await page.evaluate(() => document.getElementById('val-vma-out').textContent), /VMA 16,5 km\/h · 3'38\/km/);
+  if (process.env.SHOTS) { await page.evaluate(() => document.getElementById('val-vma-box').scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/vma-saisie.png' }); }
+  await page.fill('#val-vma-hr', '188');
+  await page.evaluate((x) => { avManualOpen(); document.getElementById('val-km').value = '8'; document.getElementById('val-dur').value = '42:00'; document.getElementById('val-date').value = x.date; return saveValidationExtra(x.w, x.ei); }, S);
+  await page.waitForTimeout(600);
+  assert.deepEqual(await page.evaluate((k) => JSON.parse(state[k + '_perf']).vma, S.key), { m: 1650, vma: 16.5, hr: 188 });
+  const d2 = await db(page);
+  assert.deepEqual(o.errors, []);
+  await o.ctx.close();
+  // le soir du test : repère du niveau, envoyé au Coach, « Ma VMA » (allures, conseils, test fait ailleurs)
+  o = await open(S.date + 'T20:00:00+01:00', d2); page = o.page;
+  const F = await page.evaluate(() => { const f = prFitness(state); return { src: f.sources.filter((x) => x.cat === 'VMA').map((x) => x.label), coach: vmaCoach(state) }; });
+  assert.deepEqual(F.src, ['Demi-Cooper 1 650 m']); assert.equal(F.coach.vma_kmh, 16.5);
+  await page.evaluate(() => openVma()); await page.waitForSelector('#vma-ov .vm-t');
+  const T = await page.evaluate(() => document.getElementById('vma-ov').textContent);
+  assert.match(T, /16,5 km\/h/); assert.match(T, /Allure semi/); assert.match(T, /Réussir ton test/);
+  if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/vma-ecran.png' }); }
+  await page.fill('#vm-m', '1600'); await page.fill('#vm-d', '2026-11-20'); await page.click('#vma-ov button:has-text("Ajouter")');
+  await page.waitForFunction(() => (state._vma_manual || []).length === 1);
+  assert.equal(await page.evaluate(() => vmaTests(state).length), 2);
+  assert.deepEqual(o.errors, []);
+  await o.ctx.close();
 });

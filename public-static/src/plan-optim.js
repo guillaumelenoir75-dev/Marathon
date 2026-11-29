@@ -386,6 +386,8 @@ function prTestProposal(st, a){
   let lastB = null;
   (a.fit.sources || []).forEach(function(x){ if(x.kind === 'course' && x.date && x.date <= today && (!lastB || x.date > lastB)) lastB = x.date; });
   (st === state && typeof prAllDone === 'function' ? prAllDone(today) : sess).forEach(function(s){ if(s.done && /^Test\b/i.test(s.title) && s.date && (!lastB || s.date > lastB)) lastB = s.date; });
+  if(typeof vmaIsTest === 'function' && sess.some(function(s){ return !s.done && !s.skip && vmaIsTest(s); })) return null;   // un test VMA est déjà prévu : un test à la fois
+  if(typeof vmaTests === 'function') vmaTests(st, today).forEach(function(t){ if(!lastB || t.date > lastB) lastB = t.date; });
   if(raceDate <= today) return null;
   const W = prWeeks(st, today), due = lastB ? prAddDays(lastB, 35) : today, latest = prAddDays(raceDate, -21), soon = prAddDays(today, 5);
   const cand = sess.filter(function(s){ const o = W[s.w]; return !s.done && !s.skip && (s.type === 'tempo' || s.type === 'frac') && s.date && s.date >= soon && s.date >= due && s.date <= latest && o && o.kind !== 'recov' && o.kind !== 'taper' && !o.race; })

@@ -1425,6 +1425,7 @@ async function saveValidationExtra(w,ei){
   let sExtra={};try{sExtra=JSON.parse(state[k]||'{}');}catch(e){}
   const _br=typeof prBlocsFromForm==='function'?prBlocsFromForm(sExtra):null;
   if(_br){ if(_br.blocsAllure) perf.blocsAllure=_br.blocsAllure; if(_br.blocsTemps) perf.blocsTemps=_br.blocsTemps; }
+  const _vmaR=typeof vmaFormRead==='function'?vmaFormRead():null; if(_vmaR) perf.vma=_vmaR;   // test VMA (vma.js)
   // Strava — même logique que saveValidation
   if(window._stravaActivityData){
     const g=window._stravaActivityData;

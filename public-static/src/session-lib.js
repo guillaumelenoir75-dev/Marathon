@@ -480,7 +480,7 @@ function slPicks(st){ st = st || state; const P = st._lib_pick; return P && P.pr
 // séance qui peut avoir deux versions : à faire, ni course, ni repos, ni test, ni étape de la saison
 function slChoosable(s, today){
   today = today || (typeof prTodayIso === 'function' ? prTodayIso() : '');
-  return !!(s && !s.done && !s.skip && s.date && s.date >= today && ['ef', 'long', 'tempo', 'frac'].indexOf(s.type) >= 0 && !/^Test\b/i.test(s.title || '') && !(s.x && s.x._season));
+  return !!(s && !s.done && !s.skip && s.date && s.date >= today && ['ef', 'long', 'tempo', 'frac'].indexOf(s.type) >= 0 && !/^Test\b/i.test(s.title || '') && !/demi[- ]?cooper/i.test(s.title || '') && !(s.x && s.x._season));
 }
 // version classique d'une séance passée en pro : gardée avec elle (x.lib.cl), sinon retrouvée dans l'historique des changements
 function slClassicOf(st, s){

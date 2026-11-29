@@ -82,7 +82,9 @@ function prBlocsFromForm(sx){
 function prBlocMode0(spec){ return spec && spec.dist && spec.dist !== 1000 ? 't' : 'p'; }
 function prBlocsHtml(s, prev){
   prev = prev || {};
-  const parts = String(s.d || '').split('|'), spec = prBlocSpec(parts[0], parts.slice(1).join('|'), s.type);
+  const parts = String(s.d || '').split('|');
+  if(typeof vmaIsTitle === 'function' && vmaIsTitle(parts[0])) return vmaFormHtml(prev, s);   // test VMA : distance en 6 min (vma.js)
+  const spec = prBlocSpec(parts[0], parts.slice(1).join('|'), s.type);
   if(!spec) return '';
   const pa = prev.blocsAllure || [], pt = prev.blocsTemps || [], n = Math.max(spec.n, pa.length, pt.length);
   const unit = spec.dist ? (spec.dist >= 1000 ? String(spec.dist / 1000).replace('.', ',') + ' km' : spec.dist + ' m') : spec.dur ? (spec.dur % 60 ? _prMs(spec.dur) : spec.dur / 60 + ' min') : '';
@@ -156,6 +158,7 @@ function prBlocsCount(d){
 }
 // pré-remplissage de la fenêtre de validation après l'import Strava
 function prFillBlocsFromStrava(activity){
+  if(typeof vmaFillFromLaps === 'function' && vmaFillFromLaps(activity)) return;   // test VMA : tour de 6 min
   const ctx = window._currentValidationSession; if(!ctx || !ctx.s || !document.getElementById('val-blocs-container')) return;
   const parts = String(ctx.s.d || '').split('|'), bl = prBlocsFromLaps(parts[0], parts.slice(1).join('|'), activity && activity.laps);
   const box = document.getElementById('val-blocs-container'); if(!box) return;

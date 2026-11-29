@@ -207,6 +207,7 @@ function openSessionDetail(key, view){
   }
   if(!s.done && !s.skip && !ro && s.date === today && typeof toggleDoneExtra === 'function') acts.push('<button type="button" class="pri" onclick="document.getElementById(\'sl-ov\').remove();toggleDoneExtra(' + s.w + ',' + s.ei + ')">✓ Valider</button>');
   if(!s.done && !ro && typeof openEditExtraModal === 'function' && s.type !== 'race') acts.push('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openEditExtraModal(' + s.w + ',' + s.ei + ')">Modifier</button>');
+  if(typeof vmaIsTest === 'function' && vmaIsTest(s)) acts.unshift('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openVma()">🎯 Conseils du test et ta VMA</button>');
   if(typeof coachAI === 'function' && coachAI() && typeof openPlanChat === 'function' && !ro) acts.push('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openPlanChat(' + _slEsc(JSON.stringify('Ma séance du ' + day + ' : ' + s.title + '. ')) + ')">En parler au Coach</button>');
   if(acts.length) h += '<div class="sl-acts">' + acts.join('') + '</div>';
   _slSheet('sl-ov', day, s.title, b.title !== s.title ? b.title : (L ? L.n : ''), h);

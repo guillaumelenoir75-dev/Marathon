@@ -46,7 +46,7 @@ const paFmtQ = function(q, unit){ return unit === 'min' ? String(q).replace('.',
 // ─── A. Absorption d'une séance faite ───────────────────────────────────────
 function paAbsorb(s, st, opt){
   st = st || state; opt = opt || {};
-  if(!s || !s.done || !s.perf || s.type === 'race' || s.type === 'rest') return null;
+  if(!s || !s.done || !s.perf || s.type === 'race' || s.type === 'rest' || /demi[- ]?cooper/i.test(s.title || '')) return null;   // test VMA : à fond par définition
   const p = s.perf, fam = paFam(s), parts = [];
   const add = function(k, v, t){ parts.push({ k: k, v: v, t: t }); };
   // allure des blocs (séances de qualité), corrigée de la chaleur
@@ -382,7 +382,7 @@ function paPaceDelta(p){
   return Math.round(mid(m2) - mid(m1));
 }
 function paDir(p){
-  if(p.kind === 'test') return 'other';
+  if(p.kind === 'test' || p.kind === 'vmatest') return 'other';
   if(p.kind === 'pick') return 'lib';
   if(p.kind === 'lib') return p.sub === 'step' ? (p.delta > 0 ? 'up' : 'down') : 'lib';
   if(p.field === 'date') return 'move';
@@ -402,6 +402,7 @@ function paLine(p){
   const day = function(d){ return typeof prFmtDate === 'function' ? prFmtDate(d, { weekday: 'long' }) : d; };
   let t;
   if(p.kind === 'test') t = 'Test 5 km pour mesurer ton niveau';
+  else if(p.kind === 'vmatest') t = 'Test VMA : demi-Cooper (6 min à fond)';
   else if(p.kind === 'pick') t = (p.advice ? (p.sub === 'pro' ? '✦ Pro conseillée : ' : 'Classique conseillée : ') : (p.sub === 'pro' ? 'Version pro : ' : 'Version classique : ')) + (A.t || '');
   else if(p.kind === 'lib') t = p.sub === 'refresh' ? 'Allures recalées sur ton niveau' : (p.sub === 'step' ? (p.delta > 0 ? 'Un cran plus dur : ' : 'Un cran plus facile : ') : 'Devient : ') + (A.t || '');
   else if(f === 'date') t = 'Déplacée au ' + day(p.after);
@@ -467,6 +468,7 @@ function paChip(p){
   if(p.kind === 'pick') t = p.sub === 'pro' ? (p.advice ? 'Pro conseillée' : 'Version pro') : (p.advice ? 'Classique conseillée' : 'Version classique');
   else if(p.kind === 'lib') t = p.sub === 'refresh' ? 'Allures recalées' : p.sub === 'step' ? (p.delta > 0 ? 'Un cran plus dur' : 'Un cran plus facile') : 'Séance changée';
   else if(p.kind === 'test') t = 'Test 5 km';
+  else if(p.kind === 'vmatest') t = 'Test VMA';
   else if(f === 'date') t = 'Déplacée au ' + day(p.after);
   else if(f === 'km'){ const d = Math.round((+p.after - +p.before) * 10) / 10; t = String(p.after).replace('.', ',') + ' km (' + (d > 0 ? '+' : '−') + String(Math.abs(d)).replace('.', ',') + ')'; }
   else if(f === 'skip') t = 'Retirée';
@@ -801,7 +803,7 @@ function paHistRecal(){
     const today = prTodayIso(); if(today < PA_HIST_FROM || state._hist_cal_v === PA_HIST_V || !window._prPrefetchDone) return null;
     const H = paHist(today); if(!H || H.n < 10) return null;
     const a = prAnalyze(), at = new Date().toISOString();
-    const sel = (a.proposals || []).filter(function(p){ return !p.held && !p.revert && p.kind !== 'test' && p.kind !== 'habit' && ['date', 'skip', 'add'].indexOf(p.field) < 0 && p.date && p.date >= today; });
+    const sel = (a.proposals || []).filter(function(p){ return !p.held && !p.revert && p.kind !== 'test' && p.kind !== 'vmatest' && p.kind !== 'habit' && ['date', 'skip', 'add'].indexOf(p.field) < 0 && p.date && p.date >= today; });
     const r = sel.length ? prApplyChanges(sel, { kind: 'hist', vdot: a.fit && a.fit.vdot, at: at }) : { n: 0 };
     state._hist_cal_v = PA_HIST_V;
     state._hist_recal = { at: at, date: today, n: r.n || 0, bias: H.pred ? H.pred.bias : 0, prog: H.vol ? H.vol.prog : null };

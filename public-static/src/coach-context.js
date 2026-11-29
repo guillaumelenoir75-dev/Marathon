@@ -572,6 +572,7 @@ function buildCompactContext(coachMemos, seancesAujourdhui, jourActuel, heureAct
       const t = prTodayIso(), t1 = prAddDays(t, 1);
       const L = prSessions(state).filter(function(x){ return !x.done && !x.skip && (x.date === t || x.date === t1) && x.type !== 'rest'; }).map(function(x){ const D = slDetail(x, state); return D ? { date: x.date, titre: x.title, etapes: slStepsText(D.b), but: D.why, reussie_si: D.ok, duree_min: D.b.min } : null; }).filter(Boolean);
       return L.length ? L : null; } catch(e) { diagSilent(e, 'coach-context:seances_detaillees'); return null; } })(),
+    test_vma: typeof vmaCoach==='function' ? (function(){ try { return vmaCoach(state); } catch(e) { diagSilent(e, 'coach-context:vma'); return null; } })() : null,   // dernier demi-Cooper : VMA et allures en % de VMA (vma.js)
     forme_du_jour: (state._form_today && typeof prTodayIso==='function' && state._form_today.date===prTodayIso()) ? state._form_today : null,   // note du jour de l'accueil (récup, sommeil, FC repos, VFC + ajustements)
     absences_semaine: state['absences_cw'+CW]||null,
     prochaines_semaines: (()=>{

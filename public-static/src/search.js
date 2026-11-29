@@ -26,6 +26,7 @@ const SR_ITEMS = [
   { id: 'level', ic: '🎚️', t: 'Niveau du moment', g: 'Statistiques', k: 'niveau vdot progression evolution', fn: 'openLevelChart', run: function(){ openLevelChart(); } },
   { id: 'paces', ic: '📈', t: 'Évolution de mes allures', g: 'Statistiques › Entraînement', k: 'allure ef progression graphique 5 km 10 km semi marathon tempo seuil vma', fn: 'openPaceChart', run: function(){ openPaceChart(); } },
   { id: 'zones', ic: '🫀', t: 'Zones FC et allures', g: 'Statistiques › Entraînement', k: 'zones cardiaque frequence fc allures z2 endurance', fn: 'statsTab', run: _srStats('train', 'bs-stats-card') },
+  { id: 'vma', ic: '🎯', t: 'Ma VMA (test demi-Cooper)', g: 'Plan', k: 'vma demi cooper test 6 minutes allures vitesse maximale aerobie', fn: 'openVma', run: function(){ openVma(); } },
   { id: 'fcmax', ic: '❤️', t: 'Ma FC max', g: 'Compte', k: 'fc max frequence cardiaque maximale zones', run: function(){ if(typeof isAdmin === 'function' && isAdmin() && typeof openFcMaxEdit === 'function') openFcMaxEdit(); else _srAt('compte', 'athlete-panel')(); } },
   { id: 'fatigue', ic: '🔋', t: 'Forme / fatigue · charge', g: 'Statistiques › Forme', k: 'charge entrainement fraicheur fatigue banister affutage', fn: 'statsTab', run: _srStats('forme', 'fm-card') },
   { id: 'volume', ic: '📊', t: 'Volume par semaine', g: 'Statistiques › Entraînement', k: 'volume km kilometres semaine', fn: 'statsTab', run: _srStats('train') },
