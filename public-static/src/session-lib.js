@@ -188,6 +188,8 @@ function slCtx(st, opt){
   const R = typeof prepRace === 'function' && st === state ? (prepRace() || {}) : {};
   const cat = opt.cat || (typeof predRaceCat === 'function' ? predRaceCat(R) : null) || 'Semi-marathon';
   const P = slPaces(v, ef); if(!P) return null;
+  const VM = typeof vmaFresh === 'function' && st === state ? vmaFresh(st, today) : null;   // VMA mesurée (demi-Cooper) : fractionnés en % de VMA
+  if(VM){ const vp = 3600 / VM.vma, r = function(x){ return [Math.round(x) - 3, Math.round(x) + 3]; }; P.I = r(vp / 0.975); P.V = r(vp); P.R = r(vp / 1.05); }
   const rk = SL_RP[cat] || 'H';
   P.RP = P[rk]; P.RPs = [P[rk][0] + 5, P[rk][1] + 5]; P.RPf = [P[rk][0] - 5, P[rk][1] - 5];
   return { P: P, H: slHr(st), cat: cat, v: Math.round(v * 10) / 10, ef: ef ? Math.round(ef) : null, scale: cat === 'Marathon' ? 2 : 1, rk: rk };
@@ -292,6 +294,11 @@ function slProfile(st, a){
     else if(d <= -1) add('reserve', 'weak', 'Vitesse', 'Ton niveau sur ' + best.long.cat + ' (' + _slV(best.long.v) + ') dépasse celui sur ' + best.short.cat + ' (' + _slV(best.short.v) + ') : du travail de vitesse te donnera de la marge.', 'vitesse');
     else add('reserve', 'ok', 'Vitesse et endurance équilibrées', 'Niveaux proches sur courtes et longues distances.', null);
   }
+  // 1 bis. test VMA comparé à tes courses (vma.js)
+  const VE = typeof vmaEndurance === 'function' && st === state ? vmaEndurance(st, today) : null;
+  if(VE && VE.kind === 'endurance') add('vma', 'weak', 'Endurance spécifique', VE.t, 'specifique');
+  else if(VE && VE.kind === 'vitesse') add('vma', 'weak', 'VMA', VE.t, 'vitesse');
+  else if(VE) add('vma', 'ok', 'VMA et endurance', VE.t, null);
   // 2. base aérobie : allure EF réelle vs l'endurance attendue à ton niveau
   const f = a.fit || (typeof prFitness === 'function' ? prFitness(st, { today: today, races: races }) : null);
   const ef = typeof prObservedEf === 'function' ? prObservedEf(st, today) : null, P = f && f.vdot ? slPaces(f.vdot, null) : null;

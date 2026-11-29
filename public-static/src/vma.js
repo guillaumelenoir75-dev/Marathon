@@ -23,38 +23,85 @@ function vmaFromLaps(laps){
     .map(function(l){ return l.distanceKm * 1000 * 360 / l.duree_sec; }).sort(function(a, b){ return b - a; });
   return L.length ? Math.round(L[0] / 10) * 10 : null;
 }
-// tests réalisés (séances du plan + saisis à la main), du plus récent au plus ancien
+// tests réalisés (séances du plan + saisis à la main), du plus récent au plus ancien ; distance ramenée « au frais » (meq)
 function vmaTests(st, today, done){
   st = st || state; today = today || prTodayIso();
   const out = [], seen = {};
-  const add = function(date, m, hr, src, key){ m = +m; if(!date || !(m >= 800 && m <= 2600) || date > today) return; const k = date + '|' + Math.round(m); if(seen[k]) return; seen[k] = 1;
-    out.push({ date: date, m: m, vma: vmaOf(m), vdot: vmaVdot(m), hr: hr ? +hr : null, src: src, key: key || null }); };
+  const add = function(date, v, src, key, perf){ v = v || {}; const m = +v.m; if(!date || !(m >= 800 && m <= 2600) || date > today) return; const k = date + '|' + Math.round(m); if(seen[k]) return; seen[k] = 1;
+    const wx = perf && perf.meteo && typeof prWxAdjFromMeteo === 'function' ? (prWxAdjFromMeteo(perf.meteo).pct || 0) : 0, meq = wx >= 1 ? Math.round(m * (1 + wx / 100)) : m;
+    out.push({ date: date, m: m, meq: meq, wx: wx >= 1 ? Math.round(wx * 10) / 10 : 0, vma: vmaOf(meq), vdot: vmaVdot(meq), hr: v.hr ? +v.hr : null, ok: !!v.ok, src: src, key: key || null, laps: ((perf || {}).strava || {}).laps || null }); };
   (done || (st === state && typeof prAllDone === 'function' ? prAllDone(today) : prSessions(st).filter(function(s){ return s.done; }))).forEach(function(s){
-    if(s.done && s.perf && s.perf.vma && vmaIsTest(s)) add(s.date, s.perf.vma.m, s.perf.vma.hr, 'plan', s.key); });
-  (st._vma_manual || []).forEach(function(x){ add(x.date, x.m, x.hr, 'manual'); });
+    if(s.done && s.perf && s.perf.vma && vmaIsTest(s)) add(s.date, s.perf.vma, 'plan', s.key, s.perf); });
+  (st._vma_manual || []).forEach(function(x){ add(x.date, x, 'manual'); });
   return out.sort(function(a, b){ return b.date.localeCompare(a.date); });
 }
-// repère du niveau (prFitness) : 6 min à fond transposées à l'endurance (−1,5), vieillit comme une course
-function vmaFitSources(st, today, done){
+// le test est-il fiable ? FC de fin vs FC max (à fond ?), régularité (tours Strava), distance cohérente avec ton niveau (GPS)
+// → {flags [{k, t, v}], pen (points retirés du repère), doubt}
+function vmaCheck(t, st, ref){
+  st = st || state; const F = [], add = function(k, x, v){ F.push({ k: k, t: x, v: v }); }; let pen = 0;
+  const mx = (typeof hrManualMax === 'function' && hrManualMax(st) ? hrManualMax(st).v : 0) || parseInt(st.fc_max) || 0;
+  if(t.hr && mx){ const pc = t.hr / mx;
+    if(t.hr > mx + 2) add('fcmax', 'FC de fin ' + t.hr + ' : au-dessus de ta FC max (' + mx + ')', t.hr);
+    else if(pc < 0.92){ add('sub', 'FC de fin à ' + Math.round(pc * 100) + ' % de ta FC max : pas tout à fait à fond', Math.round(pc * 100)); pen += 1; } }
+  // tours du test (tours de 200 m / 400 m / 1 min…) : 2 tours ou plus qui font ~6 min
+  const L = (t.laps || []).filter(function(l){ return l && l.duree_sec > 0 && l.distanceKm > 0; });
+  for(let i = 0; i < L.length; i++){ let sec = 0; for(let j = i; j < L.length; j++){ sec += L[j].duree_sec; if(sec > 400) break;
+    if(sec >= 330 && j > i){ const P = L.slice(i, j + 1).map(function(l){ return l.duree_sec / l.distanceKm; }), avg = P.reduce(function(x, y){ return x + y; }, 0) / P.length, f = P[0], z = P[P.length - 1];
+      if(f < avg * 0.95 && z > avg * 1.05) add('fade', 'Départ trop rapide : dernier tour ' + Math.round((z / f - 1) * 100) + ' % plus lent que le 1er', Math.round((z / f - 1) * 100));
+      else if(z < f * 0.98) add('neg', 'Finie plus vite que commencée : bien géré', null);
+      i = L.length; break; } } }
+  if(t.wx) add('wx', 'Chaleur ou vent : ' + vmaM(t.m) + ' comptés ' + vmaM(t.meq) + ' au frais', t.meq);
+  if(ref && !t.ok){ const d = t.vdot - VMA_ENDUR - ref;
+    if(d > 4){ add('gps', 'Bien au-dessus de tes courses : GPS ou distance à vérifier', Math.round(d * 10) / 10); pen += 1.5; }
+    else if(d < -4) add('low', 'Bien en dessous de tes courses : fatigue, vent, départ raté ?', Math.round(d * 10) / 10); }
+  return { flags: F, pen: pen, doubt: pen > 0 };
+}
+// repère du niveau (prFitness) : 6 min à fond transposées à l'endurance (−1,5), moins si le test est douteux, vieillit comme une course
+// ref = meilleur niveau de tes courses (sans les tests), pour repérer une distance improbable
+function vmaFitSources(st, today, done, ref){
   return vmaTests(st, today, done).map(function(t){
     const age = prDays(t.date, today); if(age > 540) return null;
-    let v = t.vdot - VMA_ENDUR, note = 'test VMA ' + vmaKmh(t.vma) + ' ramené à l\'endurance';
+    const C = vmaCheck(t, st, ref);
+    let v = t.vdot - VMA_ENDUR - C.pen, note = 'test VMA ' + vmaKmh(t.vma) + ' ramené à l\'endurance' + (C.pen ? ' · test douteux (−' + String(C.pen).replace('.', ',') + ')' : '');
     if(age > 56){ v -= (age - 56) / 112; note += ' · compte moins'; }
     return { kind: 'course', cat: 'VMA', label: 'Demi-Cooper ' + vmaM(t.m), time: '6:00', date: t.date, vdot: v, note: note };
   }).filter(Boolean);
 }
+// dernier test fiable de moins de N jours (70 par défaut) : allures des fractionnés en % de cette VMA
+function vmaFresh(st, today, days){
+  st = st || state; today = today || prTodayIso();
+  const t = vmaTests(st, today)[0]; if(!t || prDays(t.date, today) > (days || 70)) return null;
+  return vmaCheck(t, st).doubt ? null : t;
+}
+// ta VMA comparée à ce que tu cours : niveau du test − niveau de tes courses (~1,5 d'habitude)
+//  ≥ 3,5 → la vitesse est là, l'endurance spécifique manque ; ≤ 0 → la vitesse limite
+function vmaEndurance(st, today){
+  st = st || state; today = today || prTodayIso();
+  const t = vmaTests(st, today)[0]; if(!t || prDays(t.date, today) > 120) return null;
+  const f = typeof prFitness === 'function' ? prFitness(st, { today: today, noVma: true, races: typeof prKnownRaces === 'function' && st === state ? prKnownRaces() : [] }) : null;
+  const R = ((f && f.sources) || []).filter(function(x){ return x.kind === 'course' && x.date && prDays(x.date, today) <= 270; }).sort(function(a, b){ return b.vdot - a.vdot; })[0];
+  const ref = R ? R.vdot : f && f.vdot; if(!ref) return null;
+  const idx = Math.round((t.vdot - ref) * 10) / 10, kind = idx >= 3.5 ? 'endurance' : idx <= 0 ? 'vitesse' : 'ok';
+  return { idx: idx, kind: kind, ref: Math.round(ref * 10) / 10, from: R ? R.label : 'tes séances',
+    t: kind === 'endurance' ? 'Ta VMA dépasse ce que tu cours : l\'endurance spécifique (seuil, allure semi, sorties longues) te fera gagner le plus.'
+      : kind === 'vitesse' ? 'Tu cours déjà au plafond de ta VMA : du travail de VMA te donnera de la marge.' : 'VMA et endurance équilibrées.' };
+}
+// temps de passage pour une distance visée en 6 min
+function vmaSplits(m){ const v = m / 360; return { p200: Math.round(200 / v), p400: Math.round(400 / v), km: prPace(1000 / v) }; }
 // ce que le Coach et MAJ le plan reçoivent
 function vmaCoach(st, today){
   const T = vmaTests(st, today); if(!T.length) return null;
   const t = T[0];
-  return { date: t.date, distance_6min_m: t.m, vma_kmh: t.vma, allure_vma: prPace(3600 / t.vma), niveau_equivalent: Math.round((t.vdot - VMA_ENDUR) * 10) / 10,
+  const C = vmaCheck(t, st), E = vmaEndurance(st, today);
+  return { date: t.date, distance_6min_m: t.m, distance_au_frais_m: t.wx ? t.meq : undefined, vma_kmh: t.vma, allure_vma: prPace(3600 / t.vma), niveau_equivalent: Math.round((t.vdot - VMA_ENDUR - C.pen) * 10) / 10,
+    cible_m: vmaTarget((prFitness(st, { today: today, noVma: true }) || {}).vdot) || undefined, fiabilite: C.flags.map(function(x){ return x.t; }), douteux: C.doubt || undefined, vma_vs_courses: E ? { ecart: E.idx, lecture: E.t } : undefined,
     allures: vmaZones(t.vma).reduce(function(o, z){ o[z.k] = z.slow + ' – ' + z.fast; return o; }, {}), precedent: T[1] ? { date: T[1].date, distance_6min_m: T[1].m, vma_kmh: T[1].vma } : null };
 }
 // séance du test : échauffement complet, 6 min à fond, retour au calme (cible d'après ton niveau)
 function vmaSession(vdot){
   const tg = vmaTarget(vdot);
   return { t: VMA_TITLE, type: 'frac', km: 8,
-    d: '20 min EF · gammes · 3 lignes droites · 3 min trot · 6 min à fond, le plus loin possible, allure régulière' + (tg ? ' (vise ~' + vmaM(tg) + ', ' + prPace(360000 / tg) + '/km)' : '') + ' · 15 min EF' };
+    d: '20 min EF · gammes · 3 lignes droites · 3 min trot · 6 min à fond, le plus loin possible, allure régulière' + (tg ? ' (vise ~' + vmaM(tg) + ', ' + prPace(360000 / tg) + '/km, ' + vmaSplits(tg).p400 + ' s au 400 m)' : '') + ' · 15 min EF' };
 }
 // MAJ le plan : place le test (toutes les ~7 semaines) sur la séance de VMA la mieux placée des 2 semaines à venir :
 // pas le lendemain d'une séance dure, pas la veille d'une sortie longue, hors semaine allégée / affûtage, après la récup d'une course,

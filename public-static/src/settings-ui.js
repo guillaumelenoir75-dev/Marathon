@@ -1,4 +1,4 @@
-// ─── Réglages rares (à la demande, groupe settings) : Compte › « ✅ Validation automatique », « 🤖 Pilote automatique », historique d'une paire ───
+// ─── Réglages rares (à la demande, groupe settings) : Compte › « ✅ Validation automatique », « 🤖 Pilote automatique », historique d'une paire, imprévu, badges, allure EF, plan de course ───
 // Les calculs et le reste des écrans restent dans auto-validate.js et autopilot.js (moteur).
 function avOpenSettings(){
   _avCss();
@@ -92,4 +92,81 @@ function openShoeHistory(shoeName){
   overlay.onclick=e=>{if(e.target===overlay)closeModal();};
   _lockBodyScroll();
   mc.appendChild(overlay);
+}
+function openImprevu(){
+  _pdCss(); const today = prTodayIso();
+  _pdImp = { type: 'indispo', from: today, to: prAddDays(today, 2), changes: [] };
+  const mc = document.getElementById('modal-container'), ov = document.createElement('div');
+  ov.className = 'modal-overlay'; ov.id = 'pd-imprevu'; ov.style.setProperty('--_overlay-bg', 'rgba(0,0,0,0.45)');
+  ov.innerHTML = '<div class="modal-box" style="max-height:94vh;"><div class="pd-head imp"><div><p class="pd-eb">Plan</p><p class="pd-title">Un imprévu ?</p><p class="pd-sub">Le plan s\'adapte : séances clés déplacées, le reste allégé ou retiré</p></div><button class="pd-x" onclick="document.getElementById(\'pd-imprevu\').remove()" aria-label="Fermer">×</button></div>'
+    + '<div class="modal-scroll-body" style="background:#F3F6FC;"><div style="padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px;">'
+    + '<div class="pd-types">' + Object.keys(PD_IMPREVUS).map(function(k){ const t = PD_IMPREVUS[k]; return '<button type="button" class="pd-type' + (k === 'indispo' ? ' on' : '') + '" data-t="' + k + '" onclick="_pdImpSet(\'type\',\'' + k + '\')"><span>' + t[0] + '</span><b>' + t[1] + '</b><small>' + t[2] + '</small></button>'; }).join('') + '</div>'
+    + '<div class="pd-card pd-dates"><label>Du<input type="date" id="pd-from" value="' + _pdImp.from + '" min="' + today + '" onchange="_pdImpSet(\'from\',this.value)"></label><label>Au<input type="date" id="pd-to" value="' + _pdImp.to + '" min="' + today + '" onchange="_pdImpSet(\'to\',this.value)"></label></div>'
+    + '<p class="pd-sec">Ce qui change</p><div id="pd-imp-list" class="pd-card"></div></div></div>'
+    + '<div class="pd-foot"><button type="button" id="pd-imp-apply" class="pd-btn" onclick="applyImprevu()">Appliquer</button></div></div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
+  mc.appendChild(ov);
+  _pdImpRender();
+}
+function openBadges(){
+  _pdCss(); const B = prBadges(), got = state._badges || {};
+  const mc = document.getElementById('modal-container'), ov = document.createElement('div');
+  ov.className = 'modal-overlay'; ov.id = 'pd-badges'; ov.style.setProperty('--_overlay-bg', 'rgba(0,0,0,0.45)');
+  ov.innerHTML = '<div class="modal-box" style="max-height:90vh;"><div class="pd-head bdg"><div><p class="pd-eb">Ta prépa</p><p class="pd-title">🏅 Badges</p><p class="pd-sub">' + B.list.filter(function(b){ return b.on; }).length + ' sur ' + B.list.length + ' · série en cours : ' + B.c.streak + ' séance' + (B.c.streak > 1 ? 's' : '') + '</p></div><button class="pd-x" onclick="document.getElementById(\'pd-badges\').remove()" aria-label="Fermer">×</button></div>'
+    + '<div class="modal-scroll-body" style="background:#F3F6FC;"><div class="pd-bgrid">' + B.list.map(function(b){ return '<div class="pd-b' + (b.on ? ' on' : '') + '"><span>' + b.ico + '</span><b>' + prEsc(b.t) + '</b><small>' + (b.on ? (got[b.id] ? 'le ' + prFmtDate(got[b.id]) : 'obtenu') : 'à débloquer') + '</small></div>'; }).join('') + '</div></div></div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
+  mc.appendChild(ov);
+}
+function openEditEFModal(){
+  if(document.getElementById('ef-edit-overlay')) return;
+  const current = (state.ef_pace && state.ef_pace_auto !== 'true') ? state.ef_pace : (getBestEfPace() || state.ef_pace || "6'40");   // la valeur affichée
+  const overlay = document.createElement('div');
+  overlay.id = 'ef-edit-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;display:flex;align-items:flex-end;padding:0;';
+  overlay.innerHTML = `
+    <div style="width:100%;background:#fff;border-radius:20px 20px 0 0;padding:24px 20px max(20px,env(safe-area-inset-bottom));box-shadow:0 -4px 30px rgba(0,0,0,0.15);">
+      <div style="width:36px;height:4px;background:#E0E0E0;border-radius:2px;margin:0 auto 20px;"></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0C447C,#1565C0);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <div>
+          <p style="font-size:16px;font-weight:800;color:#0C447C;margin:0;">Allure EF</p>
+          <p style="font-size:12px;color:#888;margin:2px 0 0;">Endurance fondamentale — FC ${hrEfMax()-8}-${hrEfMax()} bpm</p>
+        </div>
+      </div>
+      <p style="font-size:13px;color:#666;margin:12px 0 6px;">Saisir l'allure cible (ex : <b>5'45</b> ou <b>6'10</b>)</p>
+      <input id="ef-pace-input" type="text" inputmode="text" placeholder="ex : 5'45" value="${current}"
+        style="width:100%;box-sizing:border-box;font-size:28px;font-weight:800;color:#0C447C;text-align:center;border:2px solid #E0E0E0;border-radius:14px;padding:14px;outline:none;background:#F8FAFF;font-family:inherit;"
+        oninput="this.style.borderColor='#0C447C'">
+      <p id="ef-edit-err" style="color:#E24B4A;font-size:12px;text-align:center;margin:6px 0 0;min-height:18px;"></p>
+      <button onclick="saveEditEF()" style="margin-top:12px;width:100%;padding:16px;background:linear-gradient(135deg,#0C447C,#1565C0);color:#fff;border:none;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(12,68,124,0.35);">Enregistrer</button>
+    </div>`;
+  overlay.onclick = e => { if(e.target === overlay) closeEditEFModal(); };
+  document.getElementById('modal-container').appendChild(overlay);
+  setTimeout(() => { const inp = document.getElementById('ef-pace-input'); if(inp){ inp.focus(); inp.select(); } }, 300);
+  if(typeof _lockBodyScroll === 'function') _lockBodyScroll();
+}
+function openRacePlan(){
+  _pdCss();
+  const I = prRaceInfo(); if(!I){ alert('Ajoute la date et la distance de ta course objectif pour préparer ton plan de course.'); return; }
+  const saved = state._race_plan && state._race_plan.date === I.R.date ? state._race_plan : null;
+  const mode = saved ? saved.mode : I.goal && I.real && I.goal >= I.real * 0.985 ? 'goal' : I.real ? 'real' : 'goal';
+  _pdRace = { I: I, mode: mode, custom: saved && saved.mode === 'custom' ? saved.target : null };
+  const mc = document.getElementById('modal-container'), ov = document.createElement('div');
+  ov.className = 'modal-overlay'; ov.id = 'pd-race'; ov.style.setProperty('--_overlay-bg', 'rgba(0,0,0,0.45)');
+  ov.innerHTML = '<div class="modal-box" style="max-height:94vh;"><div class="pd-head race"><div><p class="pd-eb">Jour de course</p><p class="pd-title">🏁 Plan de course</p><p class="pd-sub">' + prEsc(I.R.name) + ' · ' + prFmtDate(I.R.date, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + prEsc(I.time) + (I.days >= 0 ? ' · J-' + I.days : '') + '</p></div><button class="pd-x" onclick="document.getElementById(\'pd-race\').remove()" aria-label="Fermer">×</button></div>'
+    + '<div class="modal-scroll-body" style="background:#F3F6FC;"><div id="pd-race-c" style="padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px;"></div></div>'
+    + '<div class="pd-foot"><button type="button" class="pd-btn" onclick="saveRacePlan()">Enregistrer mon plan de course</button></div></div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
+  mc.appendChild(ov);
+  _pdRaceRender();
+  if(I.days >= 0 && I.days <= 7){
+    const P = _pdRace;
+    (typeof firebase !== 'undefined' ? firebase.database().ref('live/race').once('value').then(function(s){ return s.val(); }).catch(function(){ return null; }) : Promise.resolve(null)).then(function(r){
+      const p0 = r && r.date === I.R.date && Array.isArray(r.route) && r.route[0];
+      if(p0) return prWxLoadAt(p0[0], p0[1]).then(function(w){ if(w){ P.wx = w; P.wxWhere = r.place || 'au départ'; } });
+      return prWxLoad().then(function(w){ if(w){ P.wx = w; P.wxWhere = 'chez toi (lieu de la course non renseigné)'; } });
+    }).then(function(){ if(_pdRace === P && document.getElementById('pd-race')) _pdRaceRender(); });
+  }
 }

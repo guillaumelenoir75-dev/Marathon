@@ -187,7 +187,8 @@ function prFitness(st, opt){
     : st === state && typeof prAllDone === 'function' ? prAllDone(today) : prSessions(st).filter(function(s){ return s.done; });
   // séances test (5 km à fond) réalisées : comptent comme une course
   doneAll.forEach(function(s){ if(s.done && /^Test\b/i.test(s.title) && s.date && typeof prTestTime === 'function'){ const t = prTestTime(s); if(t) addRace('5 km', prTime(t), s.date, 'Test 5 km'); } });
-  if(typeof vmaFitSources === 'function') src.push.apply(src, vmaFitSources(st, today, doneAll));   // test VMA (demi-Cooper), ramené à l'endurance
+  if(typeof vmaFitSources === 'function' && !opt.noVma){ const rb = src.reduce(function(m, x){ return x.kind === 'course' && (m == null || x.vdot > m) ? x.vdot : m; }, null);
+    src.push.apply(src, vmaFitSources(st, today, doneAll, rb)); }   // test VMA (demi-Cooper), ramené à l'endurance, moins s'il est douteux
   // blocs de qualité récents
   const sess = doneAll, recent = [];
   sess.forEach(function(s){
@@ -351,6 +352,8 @@ function prPaceProposals(st, fit, opt){
   const trace = opt.trace || null, tr = function(s, it, st0, extra){ if(trace && it && it !== 'E' && s.date && prDays(today, s.date) <= 28) trace.push(Object.assign({ key: s.key, title: s.title, date: s.date, intent: it, st: st0, cur: s.pace ? s.pace.text.replace(/\s*\/\s*km$/, '') : null }, extra || {})); };
   // course récente (≤ 3 semaines) = repère sûr, comme le veut Daniels : l'écart est rattrapé en une fois (30 s/km au plus)
   const freshRace = !opt.auto && !!lastRace && prDays(lastRace, today) >= 0 && prDays(lastRace, today) <= 21;
+  // test VMA fiable : récent (≤ 3 semaines) = repère sûr comme une course ; VMA mesurée (≤ 10 semaines) = allure des fractionnés
+  const VT = typeof vmaFresh === 'function' && st === state ? vmaFresh(st, today) : null, freshTest = !opt.auto && !!VT && prDays(VT.date, today) <= 21;
   prSessions(st).forEach(function(s){
     if(s.done || s.skip || (s.date && s.date < today)) return;
     if(s.x && s.x.lib) return;                                                    // séance de la bibliothèque : allures recalées par slProposals
@@ -378,11 +381,12 @@ function prPaceProposals(st, fit, opt){
       nmid = paceAtPct(fit.vdot, pct);
       why = 'ton niveau a évolué (équivalent VDOT ' + fit.vdot.toFixed(1).replace('.', ',') + ' contre ' + vPlan.toFixed(1).replace('.', ',') + ' prévu par le plan) : même intensité, allure ajustée';
       short = { T: 'Seuil', I: 'Fractionné', R: 'Vitesse' }[it] + ' : même effort que prévu, à ton niveau actuel.';
+      if(VT && (it === 'I' || it === 'R')){ nmid = 3600 / VT.vma / (paceAtPct(vPlan, 1) / mid0); why = 'ta VMA mesurée (' + vmaKmh(VT.vma) + ', demi-Cooper) : même % de VMA que prévu'; short = 'Réglé sur ta VMA mesurée (' + vmaKmh(VT.vma) + ').'; }
     }
     if(opt.calib === 'prudent' && nmid < mid && it !== 'E') nmid += 3;          // allures proposées souvent pas tenues : un peu plus prudent
     if(Math.abs(mid - nmid) < 4){ tr(s, it, 'ok', { target: prPace(nmid) }); return; }   // écart < 4 s/km : on laisse
     let capped = false;
-    const capF = freshRace && it !== 'E' ? 30 : opt.calib === 'prudent' ? 5 : opt.calib === 'confiant' ? 12 : 10;
+    const capF = (freshRace || freshTest) && it !== 'E' ? 30 : opt.calib === 'prudent' ? 5 : opt.calib === 'confiant' ? 12 : 10;
     if(nmid < mid - capF){ nmid = mid - capF; capped = true; }                 // progression prudente : 10 s/km au plus par mise à jour (5 si prudent, 12 si confiant)
     const lo = nmid - half, hi = nmid + half;
     const txt = s.pace.range ? prPace(lo) + ' — ' + prPace(hi) + ' /km' : prPace(nmid) + '/km';

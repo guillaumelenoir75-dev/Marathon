@@ -61,3 +61,43 @@ test('résultat saisi : repère du niveau (ramené à l\'endurance), envoyé au 
   app.ctx.state._vma_manual = [{ date: '2026-12-01', m: 1600 }];
   assert.equal(app.vmaTests(app.ctx.state, '2026-12-04').length, 2);
 });
+
+test('fiabilité du test : pas à fond (FC), FC max dépassée, départ trop rapide (tours), GPS improbable, chaleur', () => {
+  const app = loadApp({ now: '2026-12-04T09:00:00+01:00', race: RACE });
+  const st = { fc_max: 190 };
+  const C1 = plain(app.vmaCheck({ m: 1650, meq: 1650, vdot: app.vmaVdot(1650), hr: 168 }, st));
+  assert.deepEqual(C1.flags.map((f) => f.k), ['sub']); assert.equal(C1.pen, 1); assert.equal(C1.doubt, true);
+  assert.deepEqual(plain(app.vmaCheck({ m: 1650, meq: 1650, vdot: app.vmaVdot(1650), hr: 195 }, st)).flags.map((f) => f.k), ['fcmax']);
+  const laps = [{ duree_sec: 600, distanceKm: 2 }, { duree_sec: 80, distanceKm: 0.4 }, { duree_sec: 86, distanceKm: 0.4 }, { duree_sec: 88, distanceKm: 0.4 }, { duree_sec: 92, distanceKm: 0.4 }, { duree_sec: 30, distanceKm: 0.12 }, { duree_sec: 900, distanceKm: 2.5 }];
+  const C2 = plain(app.vmaCheck({ m: 1650, meq: 1650, vdot: app.vmaVdot(1650), hr: 186, laps: laps }, st));
+  assert.ok(C2.flags.some((f) => f.k === 'fade'), JSON.stringify(C2)); assert.equal(C2.doubt, false, 'départ rapide : un conseil, pas un test faux');
+  const C3 = plain(app.vmaCheck({ m: 1900, meq: 1900, vdot: app.vmaVdot(1900), hr: 186 }, st, 46));
+  assert.ok(C3.flags.some((f) => f.k === 'gps')); assert.equal(C3.pen, 1.5);
+  assert.equal(plain(app.vmaCheck({ m: 1900, meq: 1900, vdot: app.vmaVdot(1900), hr: 186, ok: true }, st, 46)).pen, 0, 'distance confirmée');
+  // chaleur : distance ramenée au frais
+  const s2 = synthPlan({ km: [30, 34, 38, 40, 42, 44, 46, 48, 50, 40, 44, 46, 48, 50, 40, 36, 30, 20], start: '2026-11-23' });
+  const k = 'extra_w2_s1', x = JSON.parse(s2[k]); x.d = 'VMA · test demi-Cooper|6 min à fond'; x.type = 'frac'; s2[k] = JSON.stringify(x);
+  s2[k + '_done'] = true; s2[k + '_perf'] = JSON.stringify({ date: x.sched_date, vma: { m: 1600 }, meteo: { temperature: 28, humidite: 70, vent_kmh: 5 } });
+  const app2 = loadApp({ now: '2026-12-04T09:00:00+01:00', state: s2, race: RACE });
+  const T = plain(app2.vmaTests(app2.ctx.state, '2026-12-04'))[0];
+  assert.ok(T.wx > 0 && T.meq > 1600, JSON.stringify(T)); assert.equal(T.vma, app2.vmaOf(T.meq));
+});
+
+test('VMA récente et fiable : fractionnés en % de VMA ; VMA comparée à tes courses (endurance ou vitesse) ; temps de passage', () => {
+  const st = synthPlan({ km: [30, 34, 38, 40, 42, 44, 46, 48, 50, 40, 44, 46, 48, 50, 40, 36, 30, 20], start: '2026-11-23' });
+  st.record_10km = '45:00'; st._records = { '10 km': { date: '2026-11-22' } }; st.fc_max = 190;
+  const k = 'extra_w2_s1', x = JSON.parse(st[k]); x.d = 'VMA · test demi-Cooper|6 min à fond'; x.type = 'frac'; st[k] = JSON.stringify(x);
+  st[k + '_done'] = true; st[k + '_perf'] = JSON.stringify({ date: x.sched_date, vma: { m: 1750, hr: 186 } });
+  const app = loadApp({ now: '2026-12-04T09:00:00+01:00', state: st, race: RACE });
+  const F = plain(app.vmaFresh(app.ctx.state, '2026-12-04')); assert.equal(F.vma, 17.5);
+  const E = plain(app.vmaEndurance(app.ctx.state, '2026-12-04'));
+  assert.equal(E.kind, 'endurance', JSON.stringify(E)); assert.ok(E.idx >= 3.5);
+  const ctx = app.slCtx(app.ctx.state, { today: '2026-12-04' });
+  assert.equal(Math.round((ctx.P.V[0] + ctx.P.V[1]) / 2), Math.round(3600 / 17.5), 'allure VMA de la bibliothèque = VMA mesurée');
+  assert.ok(plain(app.slProfile(app.ctx.state, app.prAnalyze())).focus.includes('specifique'), 'priorité endurance spécifique');
+  assert.deepEqual(plain(app.vmaSplits(1650)), { p200: 44, p400: 87, km: "3'38" });
+  // test douteux (FC basse) : pas de réglage des fractionnés sur cette VMA
+  st[k + '_perf'] = JSON.stringify({ date: x.sched_date, vma: { m: 1750, hr: 150 } }); app.setState(st); app.ctx.prHistoryChanged(); app.ctx.prHistoryChanged();
+  assert.equal(app.vmaFresh(app.ctx.state, '2026-12-04'), null);
+  const C = plain(app.vmaCoach(app.ctx.state, '2026-12-04')); assert.equal(C.douteux, true); assert.ok(C.fiabilite.length >= 1); assert.ok(C.cible_m > 1400);
+});

@@ -1102,7 +1102,7 @@ test('relecture du Coach le week-end, toute seule : pas d\'accord → carte « T
 
 test('imprévu : séance clé déplacée, annulable', async () => {
   const { ctx, page, errors } = await open('2026-10-29T09:00:00+01:00', savedDb);
-  await page.evaluate(() => { showScreen('plan'); openImprevu(); _pdImpSet('from', '2026-11-17'); _pdImpSet('to', '2026-11-17'); });
+  await page.evaluate(async () => { showScreen('plan'); await openImprevu(); _pdImpSet('from', '2026-11-17'); _pdImpSet('to', '2026-11-17'); });
   const ch = await page.evaluate(() => _pdImp.changes.map((c) => c.field));
   assert.ok(ch.length >= 1 && ch.every((f) => f === 'date' || f === 'skip'));
   const before = await page.evaluate(() => JSON.stringify(_pdImp.changes.map((c) => [c.key, state[c.key], state[c.key + '_skip'] || null])));
@@ -2841,6 +2841,10 @@ test('test VMA demi-Cooper : posé une fois à la meilleure place de la semaine 
   const next = new Date(S.date + 'T12:00:00Z'); next.setUTCDate(next.getUTCDate() + 1);
   assert.ok(!(nb[next.toISOString().slice(0, 10)] || []).includes('long'), 'pas la veille de la sortie longue');
   assert.equal(await page.evaluate(() => prAnalyze().proposals.filter((p) => p.kind === 'vmatest' || p.kind === 'test').length), 0, 'un seul test');
+  // avant le test : temps de passage autour de la cible dans « Ma VMA »
+  await page.evaluate(() => openVma()); await page.waitForSelector('#vma-ov .vm-sp');
+  assert.match(await page.textContent('#vma-ov .vm-sp'), /400 m.*\d{2} s/s);
+  await page.evaluate(() => document.getElementById('vma-ov').remove());
   // validation : distance en 6 min (pas de blocs), VMA calculée en direct
   await page.evaluate((x) => openValidationModalExtra(x.w, x.ei), S); await page.waitForSelector('#val-vma-box');
   assert.equal(await page.locator('#val-blocs-container').count(), 0);
@@ -2848,8 +2852,17 @@ test('test VMA demi-Cooper : posé une fois à la meilleure place de la semaine 
   assert.match(await page.evaluate(() => document.getElementById('val-vma-out').textContent), /VMA 16,5 km\/h · 3'38\/km/);
   if (process.env.SHOTS) { await page.evaluate(() => document.getElementById('val-vma-box').scrollIntoView({ block: 'center' })); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/vma-saisie.png' }); }
   await page.fill('#val-vma-hr', '188');
-  await page.evaluate((x) => { avManualOpen(); document.getElementById('val-km').value = '8'; document.getElementById('val-dur').value = '42:00'; document.getElementById('val-date').value = x.date; return saveValidationExtra(x.w, x.ei); }, S);
-  await page.waitForTimeout(600);
+  await page.evaluate((x) => { avManualOpen(); document.getElementById('val-km').value = '8'; document.getElementById('val-dur').value = '42:00'; document.getElementById('val-date').value = '2026-11-29'; return saveValidationExtra(x.w, x.ei); }, S);
+  // résultat juste après la validation : fiabilité, ce que ça change, allures mises à jour en un geste
+  await page.waitForSelector('#vma-res .vm-cmp', { timeout: 8000 });
+  const RT = await page.textContent('#vma-res');
+  assert.match(RT, /16,5 km\/h/); assert.match(RT, /Test fiable|Test à confirmer/); assert.match(RT, /Ce que ça change/); assert.match(RT, /VMA longue/);
+  if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/vma-resultat.png' }); }
+  if (await page.locator('#vma-res button:has-text("Mettre mes allures à jour")').count()) {
+    await page.click('#vma-res button:has-text("Mettre mes allures à jour")'); await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => state._plan_reviews.slice(-1)[0].kind), 'vma', 'allures recalées sur la VMA, annulables');
+    assert.equal(await page.locator('#vma-res').count(), 0);
+  } else await page.evaluate(() => document.getElementById('vma-res').remove());
   assert.deepEqual(await page.evaluate((k) => JSON.parse(state[k + '_perf']).vma, S.key), { m: 1650, vma: 16.5, hr: 188 });
   const d2 = await db(page);
   assert.deepEqual(o.errors, []);

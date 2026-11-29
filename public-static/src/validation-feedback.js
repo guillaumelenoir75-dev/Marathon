@@ -500,6 +500,11 @@ function showCoachFeedback(s, km, pace, hr, amImproved, idx, meteo, whoopData){
     const k = window._lastValidatedKey, S = k && typeof slCheck === 'function' ? prSessions(state).filter(function(x){ return x.key === k; })[0] : null, C = S ? slCheck(S, state) : null;
     if(C) analysisContext.controle_seance = { verdict: C.label, resume: C.line, notes: C.notes, blocs: C.rows.map(function(r){ return { bloc: r.i, allure: prPace(r.v), cible: prPace(r.lo) + '–' + prPace(r.hi), ecart_s: r.d }; }) };
   } catch(e) { diagSilent(e, 'validation-feedback:controle_seance'); } })();
+  // test VMA (demi-Cooper) : résultat, cible, fiabilité, VMA vs courses (vma.js) — le Coach commente le test, pas une allure EF
+  (function(){ try {
+    const k = window._lastValidatedKey, S = k && typeof vmaIsTest === 'function' ? prSessions(state).filter(function(x){ return x.key === k; })[0] : null;
+    if(S && vmaIsTest(S) && typeof vmaCoach === 'function') analysisContext.test_vma = vmaCoach(state);
+  } catch(e) { diagSilent(e, 'validation-feedback:test_vma'); } })();
 
   // Données WHOOP si importées (paramètre direct ou perf sauvegardé)
   let _whoopRaw = whoopData || null;
