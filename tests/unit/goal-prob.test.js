@@ -43,3 +43,12 @@ test('relevé du jour et tendance sur 7 jours ; rien sans objectif', () => {
   app.ctx.state.target_time = ''; app.ctx.prHistoryChanged();
   assert.equal(app.goalProb(app.prAnalyze(), app.ctx.state), null);
 });
+
+test('historique arrivé après coup (prépas, Strava) : temps prévu refait tout de suite, pas gardé', () => {
+  const vm = require('vm');
+  const app = setup(() => true), P1 = app.predRace('Semi-marathon');
+  app.ctx.state.record_10km = '39:30'; app.ctx.prHistoryChanged();
+  assert.equal(app.predRace('Semi-marathon').sec, P1.sec, 'gardé quelques secondes tant que rien n\'est arrivé');
+  vm.runInContext('_prHistGen++', app.ctx);
+  assert.ok(app.predRace('Semi-marathon').sec < P1.sec, 'refait dès que l\'historique change');
+});

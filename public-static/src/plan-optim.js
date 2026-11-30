@@ -7,6 +7,7 @@
 // couru depuis la 1re séance enregistrée, pas seulement sur la prépa en cours : prAllDone(today) / prDoneLog(today).
 // prPrefetch() charge les copies (une fois par prépa, en parallèle) ; _prPrevSnap = dernière prépa terminée (≤ 120 j).
 let _prAllSnaps = {}, _prPrevSnap = null, _prPrevSnapId = null, _prPrefetching = null;
+let _prHistGen = 0;   // + 1 quand des prépas ou l'historique Strava arrivent : les calculs gardés (carte « Ton plan », temps prévu) sont refaits
 // Ancienne prépa Seine-Eure (plan écrit en dur, avant « Nouvelle prépa ») : ses séances sont déjà au format du programme (extra_w*,
 // migration _plan_migrated) — il ne lui manque que le moteur, la date de début, la course et les semaines de décharge / d'affûtage.
 // Appliqué aux copies lues (Mes prépas, historique) et, une fois, à l'état d'un admin resté sur ce plan (firebase.js).
@@ -46,7 +47,7 @@ function prPrefetch(){
     } catch(e) {}
   })().finally(function(){
     window._prPrefetchDone = true; setTimeout(function(){ _prPrefetching = null; }, 0);
-    if(added){ _prAllCache = null; if(typeof prHistoryRefresh === 'function') prHistoryRefresh(); }
+    if(added){ _prAllCache = null; _prHistGen++; if(typeof prHistoryRefresh === 'function') prHistoryRefresh(); }
   });
   return _prPrefetching;
 }
@@ -56,7 +57,7 @@ let _prStravaHist = null;
 async function prStravaHistLoad(force){
   if(_prStravaHist && !force) return _prStravaHist;
   if(typeof _prepRef !== 'function' || !(state && (state._strava_hist || state.strava_token))) return _prStravaHist;
-  try { _prStravaHist = (await _prepRef('strava_history').once('value')).val() || {}; } catch(e) {}
+  try { _prStravaHist = (await _prepRef('strava_history').once('value')).val() || {}; _prHistGen++; } catch(e) {}
   return _prStravaHist;
 }
 // course Strava → séance réalisée (même forme que prSessions) : type déduit (course, sortie longue, séance, footing)
@@ -102,6 +103,7 @@ function prHistoryRefresh(){
     // avant la fin du démarrage (historique chargé pendant l'écran de chargement) : rien à dessiner, l'accueil le fera (firebase.js)
     if(typeof firebaseReady !== 'undefined' && !firebaseReady) return;
     if(typeof prRenderHomeCard === 'function') prRenderHomeCard();
+    if(typeof planCardRender === 'function') planCardRender();   // carte « Ton plan » et chances d'objectif : refaites avec tout l'historique
     const sc = document.getElementById('sc-stats'); if(sc && sc.style.display !== 'none' && typeof bsRenderStatsCard === 'function'){ bsRenderStatsCard(); if(typeof fmRenderStatsCard === 'function') fmRenderStatsCard(); }
   } catch(e) { diagSilent(e, 'plan-optim:prHistoryRefresh'); }
 }
@@ -505,7 +507,7 @@ function predRaceCat(R){
 function predRace(cat, today){
   today = today || prTodayIso();
   const m = PR_RACE_M[cat]; if(!m || typeof prFitness !== 'function') return null;
-  const key = cat + '|' + today;
+  const key = cat + '|' + today + '|' + _prHistGen;
   if(_predCache && _predCache.key === key && Date.now() - _predCache.t < 3000) return _predCache.v;
   let out = null;
   try {
@@ -584,7 +586,7 @@ function goalProb(a, st){
   lev.push({ t: 'Rater une séance clé sur deux', p: P(mu - 0.5, T.need) - p });
   if(!fresh) lev.push({ t: 'Un test ou une course de préparation réussis', p: P(mu + 0.2, T.need, sig - 0.15) - p });
   if(R.days <= 70 && nr < 3) lev.push({ t: '3 séances à allure course bien tenues', p: P(mu - spec + 0.2, T.need) - p });
-  return { p: p, goal: goal, need: Math.round(T.need * 10) / 10, mu: Math.round(mu * 10) / 10, sig: Math.round(sig * 100) / 100, days: R.days, time: raceTimeFromVdot(mu, m),
+  return { p: p, goal: goal, need: Math.round(T.need * 10) / 10, mu: Math.round(mu * 10) / 10, sig: Math.round(sig * 100) / 100, days: R.days, time: raceTimeFromVdot(mu, m), base: R.mid,
     lo: raceTimeFromVdot(mu + 1.28 * sig, m), hi: raceTimeFromVdot(mu - 1.28 * sig, m), factors: F, levers: lev.filter(function(x){ return Math.abs(x.p) >= 1; }), table: tab, reg: reg };
 }
 // un relevé par jour (120 au plus) : tendance de la probabilité
