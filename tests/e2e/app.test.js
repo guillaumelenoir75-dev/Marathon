@@ -2915,18 +2915,18 @@ test('objectif en probabilité : carte « Ton plan », carte « Ta course » en 
   let o = await open('2026-11-30T09:00:00+01:00', semiDb), page = o.page;
   await page.evaluate(() => showScreen('home'));
   await page.waitForSelector('#home-plan-card .hp-gp', { timeout: 10000 });
-  assert.match(await page.textContent('#home-plan-card .hp-gp'), /\d+ %de chances de passer sous 1:\d\d:\d\d/);
+  assert.match(await page.textContent('#home-plan-card .hp-gp'), /\d+ %de chances d'atteindre ton objectif1h\d\d'\d\d · prévu 1h\d\d'\d\d/);
   assert.ok(await page.evaluate(() => Object.keys(state._goal_prob || {}).includes('2026-11-30')), 'relevé du jour gardé');
   await page.click('#home-plan-card .hp-gp'); await page.waitForSelector('#gp-ov .gp-t', { timeout: 8000 });
   const T = await page.textContent('#gp-ov');
-  assert.match(T, /Tes chances/); assert.match(T, /Et pour un autre temps/); assert.match(T, /Ce qui compte/); assert.match(T, /8 fois sur 10 entre/);
+  assert.match(T, /Tes chances/); assert.match(T, /Et avec un autre objectif/); assert.match(T, /le tien/); assert.match(T, /Ce qui compte/); assert.match(T, /8 fois sur 10 entre/);
   assert.equal(await page.locator('#gp-ov .gp-t tr').count(), 4);
   if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/objectif-proba.png' }); }
   assert.deepEqual(o.errors, []);
   await o.ctx.close();
   o = await open('2026-11-30T09:00:00+01:00', semiDb, { init: () => { localStorage.setItem('pm_theme', 'piste'); } }); page = o.page;
   await page.evaluate(() => showScreen('home'));
-  await page.waitForFunction(() => /de chances de passer sous/.test((document.getElementById('ph-gp') || {}).textContent || ''), null, { timeout: 10000 });
+  await page.waitForFunction(() => /de chances d'atteindre ton objectif/.test((document.getElementById('ph-gp') || {}).textContent || ''), null, { timeout: 10000 });
   assert.deepEqual(o.errors, []);
   await o.ctx.close();
 });

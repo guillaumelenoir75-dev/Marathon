@@ -460,9 +460,11 @@ function paCalm(a, P, coach, today){
   const soon = prAddDays(today, 1);
   return !P.some(function(p){ return p.date && p.date <= soon; });
 }
-// probabilité posée dans la carte « Ta course » de l'accueil Piste de nuit (#ph-gp)
+// temps écrit comme l'objectif de l'accueil : « 1h28'30 », « 41'40 »
+function gpT(sec){ const t = prTime(sec); return typeof homeTimeTxt === 'function' ? homeTimeTxt(t) : t; }
+// probabilité posée dans la carte « Ta course » de l'accueil Piste de nuit (#ph-gp) : l'objectif est écrit juste au-dessus
 function gpFill(G){ if(typeof document === 'undefined') return; const el = document.getElementById('ph-gp'); if(!el) return;
-  el.innerHTML = G ? '<button type="button" class="ph-why" onclick="openGoalProb()">' + G.p + ' % de chances de passer sous ' + prTime(G.goal) + ' ›</button>' : ''; }
+  el.innerHTML = G ? '<button type="button" class="ph-why" onclick="openGoalProb()">' + G.p + ' % de chances d\'atteindre ton objectif ›</button>' : ''; }
 // ─── 4. Le changement affiché sur la séance : pastille courte « ↑ 3'58/km (−5 s) » ───
 function paChip(p){
   const dir = paDir(p), f = p.field, A = p.after || {};
@@ -622,7 +624,7 @@ function planCardRender(){
   const evo = typeof openPlanEvolution === 'function';
   const carry = N.carry && typeof openPlanEvolution === 'function' ? '<div class="hp-rc"><span>' + piIc('🧬') + ' Ta prépa reprend ' + esc(N.carry) + '</span><button type="button" onclick="openPlanEvolution()">Voir</button></div>' : '';
   const G = N.gp, pr = G ? gpTrend(prTodayIso()) : null;
-  const gpRow = G ? '<button type="button" class="hp-gp" onclick="openGoalProb()"><span class="hp-gpv ' + (G.p >= 60 ? 'ok' : G.p >= 35 ? 'mid' : 'low') + '">' + G.p + ' %</span><span class="hp-x"><b>de chances de passer sous ' + esc(prTime(G.goal)) + '</b><small>' + (pr != null && pr !== G.p ? (G.p > pr ? '+' : '−') + Math.abs(G.p - pr) + ' % en 7 jours · ' : '') + 'prévu ' + esc(prTime(G.time)) + '</small></span><span class="hp-go">›</span></button>' : '';
+  const gpRow = G ? '<button type="button" class="hp-gp" onclick="openGoalProb()"><span class="hp-gpv ' + (G.p >= 60 ? 'ok' : G.p >= 35 ? 'mid' : 'low') + '">' + G.p + ' %</span><span class="hp-x"><b>de chances d\'atteindre ton objectif</b><small>' + esc(gpT(G.goal)) + ' · prévu ' + esc(gpT(G.time)) + (pr != null && pr !== G.p ? ' · ' + (G.p > pr ? '+' : '−') + Math.abs(G.p - pr) + ' % en 7 jours' : '') + '</small></span><span class="hp-go">›</span></button>' : '';
   const recal = gpRow + carry + (N.recal ? '<div class="hp-rc"><span>' + piIc('🧬') + ' Recalé sur tout ton historique · ' + N.recal.n + ' séance' + (N.recal.n > 1 ? 's' : '') + '</span><button type="button" onclick="paHistUndo()">Annuler</button></div>' : '')
     + (N.small ? '<div class="hp-sm"><span>✓ ' + N.small.n + ' petit' + (N.small.n > 1 ? 's' : '') + ' ajustement' + (N.small.n > 1 ? 's' : '') + ' fait' + (N.small.n > 1 ? 's' : '') + ' pour toi<small>' + esc(N.small.list.slice(0, 2).map(function(x){ return D(x.date) + ' ' + x.title + ' : ' + x.t; }).join(' · ')) + '</small></span><button type="button" onclick="paSmallUndo()">Annuler</button></div>' : '');
   const coachRow = N.coach ? '<button type="button" class="hp-r coach" onclick="openPlanReview()"><i aria-hidden="true">' + piIc('🤖') + '</i><span class="hp-x"><b>Le Coach propose autre chose</b><small>' + esc(N.coach.first ? D(N.coach.first.date) + ' · ' + N.coach.first.title + ' : ' + N.coach.first.t : (N.coach.text || N.coach.n + ' changement' + (N.coach.n > 1 ? 's' : ''))) + '</small></span></button>' : '';
