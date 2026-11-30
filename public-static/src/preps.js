@@ -786,6 +786,7 @@ async function prepDailyTasks(){
     if(!_prepView && typeof paSmallAuto === 'function' && paSmallAuto() && typeof planCardRender === 'function') planCardRender();
     // une fois (demandé) : le test VMA demi-Cooper de la semaine prochaine posé à la meilleure place (vma.js)
     if(!_prepView && typeof vmaAutoInsert === 'function' && vmaAutoInsert() && typeof renderHome === 'function'){ if(typeof rendered !== 'undefined'){ rendered.plan = false; } renderHome(); }
+    if(!_prepView && typeof vmaSplitAuto === 'function' && vmaSplitAuto() && typeof renderHome === 'function'){ if(typeof rendered !== 'undefined'){ rendered.plan = false; } renderHome(); }   // test VMA de jeudi en 3 séances
     // le week-end, le Coach relit la semaine prochaine tout seul (en arrière-plan, compte admin) ; la carte « Ton plan » le dit
     if(!_prepView && typeof prCoachAuto === 'function') prCoachAuto().then(function(r){ if(r && typeof planCardRender === 'function') planCardRender(); }).catch(function(){});
     // allure EF de référence calculée sur tout l'historique : reprise telle quelle par les briefs du Coach (serveur : efRefOf)

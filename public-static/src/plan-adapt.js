@@ -46,7 +46,7 @@ const paFmtQ = function(q, unit){ return unit === 'min' ? String(q).replace('.',
 // ─── A. Absorption d'une séance faite ───────────────────────────────────────
 function paAbsorb(s, st, opt){
   st = st || state; opt = opt || {};
-  if(!s || !s.done || !s.perf || s.type === 'race' || s.type === 'rest' || /demi[- ]?cooper/i.test(s.title || '')) return null;   // test VMA : à fond par définition
+  if(!s || !s.done || !s.perf || s.type === 'race' || s.type === 'rest' || /demi[- ]?cooper|· test VMA/i.test(s.title || '')) return null;   // test VMA : à fond par définition (et son échauffement / retour au calme)
   const p = s.perf, fam = paFam(s), parts = [];
   const add = function(k, v, t){ parts.push({ k: k, v: v, t: t }); };
   // allure des blocs (séances de qualité), corrigée de la chaleur

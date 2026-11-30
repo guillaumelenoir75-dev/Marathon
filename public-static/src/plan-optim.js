@@ -365,7 +365,7 @@ function prVolumePlan(st, a){
 // ─── 5. Dérive cardiaque (splits Strava des footings et sorties longues) ────
 // efficacité = vitesse / FC ; dérive = baisse d'efficacité entre la 1re et la 2e moitié (1er km écarté)
 function prDrift(today){
-  const runs = prDoneLog(today).filter(function(x){ return (x.type === 'ef' || x.type === 'long') && prDays(x.date, today) <= 42 && !(typeof alcRunAffected === 'function' && alcRunAffected(x.date)); }).map(function(x){
+  const runs = prDoneLog(today).filter(function(x){ return (x.type === 'ef' || x.type === 'long') && prDays(x.date, today) <= 42 && !(typeof vmaIsPart === 'function' && vmaIsPart(x.s)) && !(typeof alcRunAffected === 'function' && alcRunAffected(x.date)); }).map(function(x){
     const sp = (((x.s.perf || {}).strava || {}).splits || []).filter(function(p){ return p.allure && p.fc && p.distanceKm >= 0.9; });
     if(sp.length < 6) return null;
     const body = sp.slice(1), h = Math.floor(body.length / 2);

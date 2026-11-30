@@ -64,7 +64,7 @@ const PR_ACC_RE = /acc[ée]l[ée]rations?|lignes?\s+droites?|strides?|[ée]ducat
 const PR_NOACC_RE = /\b(sans|aucune?|pas\s+d['’e]?|ni)\s*(les\s+|d['’]\s*)?(acc[ée]l[ée]ration|ligne|stride|[ée]ducatif|intensit)/i;
 function prTitleFor(title, det, type, oldDet){
   let t = String(title || '').trim(); const d = String(det || '');
-  if(type === 'race' || type === 'rest') return t;
+  if(type === 'race' || type === 'rest' || /^(Échauffement|Retour au calme) · test VMA/i.test(t)) return t;   // parties du test VMA en 3 séances (vma.js)
   const def = type === 'long' ? 'Sortie longue' : type === 'frac' ? 'Fractionné' : type === 'tempo' ? 'Tempo' : 'Footing EF';
   if(PR_ACC_RE.test(t) && (PR_NOACC_RE.test(d) || (oldDet != null && PR_ACC_RE.test(String(oldDet)) && !PR_ACC_RE.test(d.replace(PR_NOACC_RE, ''))))){
     t = t.replace(/\s*(\+|&|avec|et)\s*(quelques\s+|\d+\s*[×x]?\s*)?(acc[ée]l[ée]rations?|lignes?\s+droites?|strides?|[ée]ducatifs?)(\s+(progressives|légères|courtes))?/ig, '').trim();
@@ -158,6 +158,7 @@ function prHrRef(st, done, today){
 function prRunVdot(s, H, useAlc){
   if(!s || !s.done || !(s.type === 'ef' || s.type === 'long') || !s.perf || !s.perf.pace || !H) return null;
   if(useAlc && typeof alcRunAffected === 'function' && alcRunAffected(s.date)) return null;
+  if(typeof vmaIsPart === 'function' && vmaIsPart(s)) return null;               // échauffement / retour au calme du test VMA : lignes droites, FC du test
   const hr = parseInt(s.perf.hr), p = prPaceSec(s.perf.pace); if(!hr || !p || p < 180 || p > 540) return null;
   const min = (s.km || 0) * p / 60; if(min < 20 || min > 110) return null;
   const r = (hr - H.rest) / (H.max - H.rest); if(r < 0.55 || r > 0.92) return null;
@@ -516,7 +517,7 @@ async function prHistory(today){
 // allure EF réelle : médiane des 5 dernières sorties EF / longues à FC ≤ plafond EF (148 ou zones recalées, hrEfMax) (6 dernières semaines,
 // toutes prépas confondues pour la prépa en cours)
 function prObservedEf(st, today){
-  const v = (st === state && typeof prAllDone === 'function' ? prAllDone(today) : prSessions(st)).filter(function(s){ return !(st === state && typeof alcRunAffected === 'function' && alcRunAffected(s.date)) && s.done && (s.type === 'ef' || s.type === 'long') && s.date && prDays(s.date, today) <= 42 && s.perf.pace && parseInt(s.perf.hr) && parseInt(s.perf.hr) <= hrEfMax(st); })
+  const v = (st === state && typeof prAllDone === 'function' ? prAllDone(today) : prSessions(st)).filter(function(s){ return !(st === state && typeof alcRunAffected === 'function' && alcRunAffected(s.date)) && s.done && (s.type === 'ef' || s.type === 'long') && !(typeof vmaIsPart === 'function' && vmaIsPart(s)) && s.date && prDays(s.date, today) <= 42 && s.perf.pace && parseInt(s.perf.hr) && parseInt(s.perf.hr) <= hrEfMax(st); })
     .sort(function(a, b){ return b.date.localeCompare(a.date); }).slice(0, 5)
     .map(function(s){ const E = typeof prEqPace === 'function' ? prEqPace(s.perf, s.km) : null; if(E) return E.eq;   // sur plat, par temps frais
       const m = String(s.perf.pace).match(/(\d{1,2})['’:](\d{2})/); return m ? prParsePace(m[1], m[2]) : null; }).filter(Boolean).sort(function(a, b){ return a - b; });

@@ -107,7 +107,7 @@ function hrZonesReset(){
 // ─── Signaux de la foulée ───────────────────────────────────────────────────
 function prStride(today){
   today = today || prTodayIso();
-  const runs = prDoneLog(today).filter(function(x){ const d = prDays(x.date, today); return (x.type === 'ef' || x.type === 'long') && d >= 0 && d <= 42 && !(typeof alcRunAffected === 'function' && alcRunAffected(x.date)); }).map(function(x){   // lendemain d'alcool : FC faussée
+  const runs = prDoneLog(today).filter(function(x){ const d = prDays(x.date, today); return (x.type === 'ef' || x.type === 'long') && d >= 0 && d <= 42 && !(typeof vmaIsPart === 'function' && vmaIsPart(x.s)) && !(typeof alcRunAffected === 'function' && alcRunAffected(x.date)); }).map(function(x){   // lendemain d'alcool : FC faussée
     const p = prPaceSec(x.s.perf.pace), hr = parseInt(x.s.perf.hr), cad = parseInt(((x.s.perf || {}).strava || {}).cadence) || null;
     if(!p || !hr || hr < 90 || p < 150 || p > 600) return null;
     // allure équivalente plat et frais (dénivelé + chaleur, prEqPace) : à effort égal, côtes et chaleur ralentissent

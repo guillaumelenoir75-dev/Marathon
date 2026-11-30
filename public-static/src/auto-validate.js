@@ -10,7 +10,7 @@
 // réglage Compte › « 🤖 Validation automatique » (avOpenSettings, state._autoval = 'on' | 'off').
 
 const AV_RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
-const AV_MIN_KM = 1, AV_MIN_SEC = 480, AV_SETTLE_MIN = 15, AV_GIVEUP_H = 4;
+const AV_SIX = [300, 450], AV_MIN_KM = 1, AV_MIN_SEC = 480, AV_SETTLE_MIN = 15, AV_GIVEUP_H = 4;
 const AV_WHOOP_OVERLAP = 0.6, AV_WHOOP_START_MIN = 20;
 
 // activité Strava (liste de l'API) → forme compacte utilisée partout ici
@@ -32,11 +32,14 @@ function avPace(sec, km){ if(!(km > 0) || !(sec > 0)) return null; let p = Math.
 function avMatch(st, act, today){
   if(!act) return { reason: 'activité illisible' };
   if(AV_RUN_TYPES.indexOf(act.sp) < 0) return { reason: 'pas une course (' + act.sp + ')' };
-  if(!(act.km >= AV_MIN_KM) || !(act.mv >= AV_MIN_SEC)) return { reason: 'trop courte' };
   const all = prSessions(st);
+  // test VMA en activité à part (test en 3 séances) : ~6 min, rattaché seulement à une séance « demi-Cooper » (et une sortie de 6 min à rien d'autre)
+  const isT = function(s){ return typeof vmaIsTest === 'function' && vmaIsTest(s); }, six = act.mv >= AV_SIX[0] && act.mv <= AV_SIX[1];
+  const sixT = six && all.some(function(s){ return !s.done && !s.skip && isT(s) && s.date && Math.abs(prDays(act.date, s.date)) <= 1; });
+  if(!(act.km >= AV_MIN_KM) || !(act.mv >= AV_MIN_SEC || sixT)) return { reason: 'trop courte' };
   if(all.some(function(s){ return s.perf && String(s.perf.strava_id || '') === act.id; })) return { already: true, reason: 'déjà rattachée' };
   if(all.some(function(s){ return s.done && s.date === act.date && Math.abs((s.km || 0) - act.km) <= 0.3; })) return { already: true, reason: 'déjà validée à la main' };
-  const c = all.filter(function(s){ return !s.done && !s.skip && s.type !== 'rest' && s.date && Math.abs(prDays(act.date, s.date)) <= 1 && s.kmPlan > 0; })
+  const c = all.filter(function(s){ return !s.done && !s.skip && s.type !== 'rest' && s.date && Math.abs(prDays(act.date, s.date)) <= 1 && s.kmPlan > 0 && (sixT ? isT(s) : !isT(s) || six || s.kmPlan >= 4); })
     .map(function(s){ const r = act.km / s.kmPlan, ok = s.type === 'race' ? r >= 0.85 && r <= 1.15 : r >= 0.5 && r <= 1.6;
       return { s: s, ok: ok, score: Math.abs(prDays(act.date, s.date)) * 10 + Math.abs(s.kmPlan - act.km) }; })
     .filter(function(x){ return x.ok; }).sort(function(a, b){ return a.score - b.score; });
@@ -137,8 +140,9 @@ function avFillPick(st, key, acts, date){
   if(!d0) return { s: s, reason: 'date de la séance inconnue' };
   const used = {}; all.forEach(function(x){ if(x.key !== key && x.perf && x.perf.strava_id) used[String(x.perf.strava_id)] = 1; });
   const doneOther = all.filter(function(x){ return x.key !== key && x.done && x.date === d0; });
+  const isT = typeof vmaIsTest === 'function' && vmaIsTest(s) && s.kmPlan < 4;   // test VMA seul (en 3 séances) : la sortie de ~6 min, rien d'autre
   const c = (acts || []).filter(function(a){
-    return a && AV_RUN_TYPES.indexOf(a.sp) >= 0 && a.km >= AV_MIN_KM && a.mv >= AV_MIN_SEC && a.date === d0 && !used[a.id]
+    return a && AV_RUN_TYPES.indexOf(a.sp) >= 0 && a.km >= AV_MIN_KM && (isT ? a.mv >= AV_SIX[0] && a.mv <= AV_SIX[1] : a.mv >= AV_MIN_SEC) && a.date === d0 && !used[a.id]
       && !doneOther.some(function(x){ return Math.abs((x.km || 0) - a.km) <= 0.3; });
   }).map(function(a){ return { a: a, dk: Math.abs((s.kmPlan || a.km) - a.km) }; }).sort(function(x, y){ return x.dk - y.dk; });
   if(!c.length) return { s: s, date: d0, reason: 'aucune sortie Strava le ' + avDayLabel(d0) };

@@ -487,7 +487,7 @@ function slPicks(st){ st = st || state; const P = st._lib_pick; return P && P.pr
 // séance qui peut avoir deux versions : à faire, ni course, ni repos, ni test, ni étape de la saison
 function slChoosable(s, today){
   today = today || (typeof prTodayIso === 'function' ? prTodayIso() : '');
-  return !!(s && !s.done && !s.skip && s.date && s.date >= today && ['ef', 'long', 'tempo', 'frac'].indexOf(s.type) >= 0 && !/^Test\b/i.test(s.title || '') && !/demi[- ]?cooper/i.test(s.title || '') && !(s.x && s.x._season));
+  return !!(s && !s.done && !s.skip && s.date && s.date >= today && ['ef', 'long', 'tempo', 'frac'].indexOf(s.type) >= 0 && !/^Test\b/i.test(s.title || '') && !/demi[- ]?cooper|· test VMA/i.test(s.title || '') && !(s.x && s.x._season));
 }
 // version classique d'une séance passée en pro : gardée avec elle (x.lib.cl), sinon retrouvée dans l'historique des changements
 function slClassicOf(st, s){
@@ -654,7 +654,7 @@ const SL_CHECK_LBL = { ok: 'Réussie', partial: 'Presque', miss: 'À revoir' };
 const _slSec = function(v){ const m = String(v == null ? '' : v).match(/(\d{1,2})['’:](\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
 function slCheck(s, st){
   st = st || state;
-  if(!s || !s.done || !s.perf || s.type === 'race' || s.skip) return null;
+  if(!s || !s.done || !s.perf || s.type === 'race' || s.skip || /· test VMA/i.test(s.title || '')) return null;   // échauffement / retour au calme du test VMA
   const p = s.perf, wx = typeof prWxAdjFromMeteo === 'function' ? (prWxAdjFromMeteo(p.meteo).pct || 0) : 0, k = 1 + wx / 100;
   const fmt = function(x){ return typeof prPace === 'function' ? prPace(x) : Math.floor(x / 60) + "'" + String(Math.round(x % 60)).padStart(2, '0'); };
   const bl = (p.blocsAllure || p._blocsAuto || []).map(_slSec).filter(Boolean);

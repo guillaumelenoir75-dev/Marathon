@@ -2910,6 +2910,21 @@ test('MAJ le plan : refuser un changement (décoché → « refuser 1 »), plus 
   await ctx.close();
 });
 
+test('test VMA de jeudi en 3 séances : échauffement, demi-Cooper seul (saisie de la distance), retour au calme, chacun à valider', async () => {
+  assert.ok(semiDb, 'dépend du test du suivi en direct (prépa du semi ouverte)');
+  const o = await open('2026-11-30T09:00:00+01:00', semiDb), page = o.page;
+  await page.waitForFunction(() => !!state._vma_split, null, { timeout: 15000 });
+  const D = await page.evaluate(() => prSessions(state).filter((s) => s.date === '2026-12-03' && !s.skip).map((s) => ({ t: s.title, k: s.key, w: s.w, ei: s.ei, km: s.kmPlan })));
+  assert.deepEqual(D.map((s) => s.t), ['Échauffement · test VMA', 'VMA · test demi-Cooper', 'Retour au calme · test VMA']);
+  assert.equal(await page.evaluate(() => state._plan_reviews.slice(-1)[0].kind), 'vmasplit');
+  await page.evaluate((x) => openValidationModalExtra(x.w, x.ei), D[0]); await page.waitForSelector('#val-date');
+  assert.equal(await page.locator('#val-vma-box').count(), 0, 'pas de saisie de distance sur l\'échauffement');
+  await page.evaluate(() => document.querySelectorAll('#modal-container > *, .modal-overlay').forEach((e) => e.remove()));
+  await page.evaluate((x) => openValidationModalExtra(x.w, x.ei), D[1]); await page.waitForSelector('#val-vma-box');
+  assert.deepEqual(o.errors, []);
+  await o.ctx.close();
+});
+
 test('objectif en probabilité : carte « Ton plan », carte « Ta course » en piste, détail (temps voisins, ce qui compte, leviers)', async () => {
   assert.ok(semiDb, 'dépend du test du suivi en direct (prépa du semi ouverte)');
   let o = await open('2026-11-30T09:00:00+01:00', semiDb), page = o.page;

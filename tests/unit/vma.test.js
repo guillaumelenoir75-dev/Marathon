@@ -101,3 +101,43 @@ test('VMA récente et fiable : fractionnés en % de VMA ; VMA comparée à tes c
   assert.equal(app.vmaFresh(app.ctx.state, '2026-12-04'), null);
   const C = plain(app.vmaCoach(app.ctx.state, '2026-12-04')); assert.equal(C.douteux, true); assert.ok(C.fiabilite.length >= 1); assert.ok(C.cible_m > 1400);
 });
+
+test('test VMA en 3 séances le jeudi : échauffement, demi-Cooper seul, retour au calme ; validation de chaque partie, analyses d\'endurance sans les parties', () => {
+  const st = synthPlan({ km: [30, 34, 38, 40, 42, 44, 46, 48, 50, 40, 44, 46, 48, 50, 40, 36, 30, 20], start: '2026-11-23' });
+  const app = loadApp({ now: '2026-11-30T09:00:00+01:00', state: st, race: RACE });
+  app.ctx._prPrefetchDone = true; app.ctx.isAdmin = () => true;
+  const p = app.prAnalyze().proposals.find((x) => x.kind === 'vmatest');
+  app.prApplyChanges([p], { kind: 'vmatest', at: 'x' });
+  app.ctx.state[p.key + '_sched'] = JSON.stringify({ time: '18:00' });
+  assert.ok(app.vmaSplitAuto(), 'découpé');
+  assert.equal(app.vmaSplitAuto(), null, 'une fois');
+  const day = app.prSessions(app.ctx.state).filter((s) => s.date === '2026-12-03' && !s.skip);
+  assert.deepEqual(plain(day.map((s) => s.title + ' · ' + s.type + ' · ' + s.kmPlan)), ['Échauffement · test VMA · ef · 5', 'VMA · test demi-Cooper · frac · ' + day[1].kmPlan, 'Retour au calme · test VMA · ef · 2.5']);
+  assert.ok(day[1].kmPlan >= 1.5 && day[1].kmPlan <= 1.8, 'km du test ≈ cible : ' + day[1].kmPlan);
+  assert.equal(day[1].x.sched_time, '18:35'); assert.equal(day[2].x.sched_time, '18:45');
+  assert.match(day[1].detail, /6 min à fond.*activité à part/);
+  assert.equal(app.vmaIsTest(day[1]), true); assert.equal(app.vmaIsPart(day[0]), true); assert.equal(app.vmaIsPart(day[1]), false);
+  assert.equal(app.prTitleFor(day[0].title, day[0].detail, 'ef'), 'Échauffement · test VMA', 'titre gardé');
+  assert.equal(day.some((s) => app.slChoosable(s, '2026-11-30')), false, 'ni version pro');
+  assert.equal(app.ctx.state._plan_reviews.slice(-1)[0].kind, 'vmasplit');
+  // une activité Strava par partie : chacune rattachée à la bonne séance
+  const m = (km, mv) => { const r = app.avMatch(app.ctx.state, { id: 'a' + km, sp: 'Run', km: km, mv: mv, date: '2026-12-03' }, '2026-12-03'); return r.s ? r.s.title : r.reason; };
+  assert.equal(m(1.68, 360), 'VMA · test demi-Cooper');
+  assert.equal(m(5.1, 1750), 'Échauffement · test VMA');
+  assert.equal(m(2.6, 900), 'Retour au calme · test VMA');
+  assert.equal(app.avFillPick(app.ctx.state, day[1].key, [{ id: '1', sp: 'Run', km: 5.1, mv: 1750, date: '2026-12-03' }, { id: '2', sp: 'Run', km: 1.68, mv: 358, date: '2026-12-03' }], '2026-12-03').act.id, '2');
+  assert.equal(app.avFillPick(app.ctx.state, day[0].key, [{ id: '2', sp: 'Run', km: 1.68, mv: 358, date: '2026-12-03' }], '2026-12-03').act, undefined, 'la sortie de 6 min ne va pas à l\'échauffement');
+  assert.equal(app.vmaFromWhole(1.65, 357), 1660, 'sortie entière de ~6 min ramenée à 6 min pile');
+  assert.equal(app.vmaFromWhole(5, 1700), null);
+  // parties faites : écartées des analyses d'endurance
+  app.ctx.state[day[0].key + '_done'] = true; app.ctx.state[day[0].key + '_km'] = '5.1';
+  app.ctx.state[day[0].key + '_perf'] = JSON.stringify({ date: '2026-12-03', pace: '5:20', hr: '140', dur: '27:12', rpe: 3 });
+  const S0 = app.prSessions(app.ctx.state).find((s) => s.key === day[0].key);
+  assert.equal(app.paAbsorb(S0, app.ctx.state), null); assert.equal(app.slCheck(S0, app.ctx.state), null);
+  assert.equal(app.prRunVdot(S0, { max: 190, rest: 50 }), null);
+  // annulable d'un coup
+  app.ctx.state[day[0].key + '_done'] = undefined; delete app.ctx.state[day[0].key + '_done']; delete app.ctx.state[day[0].key + '_km']; delete app.ctx.state[day[0].key + '_perf'];
+  app.prUndoReview(app.ctx.state._plan_reviews.length - 1);
+  const after = app.prSessions(app.ctx.state).filter((s) => s.title.includes('VMA') && !s.skip);
+  assert.deepEqual(plain(after.map((s) => s.title + ' ' + s.date)), ['VMA · test demi-Cooper ' + p.date]);
+});

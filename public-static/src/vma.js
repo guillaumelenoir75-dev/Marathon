@@ -138,10 +138,52 @@ function vmaAutoInsert(){
     return r.n ? p : null;
   } catch(e) { if(typeof diagSilent === 'function') diagSilent(e, 'vma:vmaAutoInsert'); return null; }
 }
+// ─── Test en 3 séances (demandé) : échauffement · demi-Cooper seul · retour au calme, le même jour ───
+// une activité Strava par partie : le test est validé et analysé seul (distance en 6 min, tours, FC de fin) ; l'échauffement
+// (lignes droites) et le retour au calme (FC encore haute) sont écartés des analyses d'endurance (vmaIsPart : allure EF,
+// niveau des sorties, foulée, dérive, absorption, contrôle de séance) mais comptent dans les km
+const VMA_WARM = 'Échauffement · test VMA', VMA_COOL = 'Retour au calme · test VMA', VMA_PART_RE = /^(Échauffement|Retour au calme) · test VMA/i;
+const VMA_SPLIT_FROM = '2026-11-30', VMA_SPLIT_DAY = '2026-12-03';
+function vmaIsPart(s){ return !!s && VMA_PART_RE.test(String(s.title || '')); }
+function vmaHm(t, add){ const m = /^(\d{1,2})[:h](\d{2})/.exec(String(t || '')); if(!m) return null; const x = Math.min(23 * 60 + 59, +m[1] * 60 + +m[2] + add); return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); }
+// changements qui découpent la séance du test s (non faite) : la séance devient l'échauffement, le test et le retour au calme
+// sont créés le même jour (heure + 35 min / + 45 min) ; tout est annulable d'un coup (« Qui a changé ton plan »)
+function vmaSplitChanges(st, s, date, vdot){
+  st = st || state; date = date || s.date;
+  let time = ''; try { time = (JSON.parse(st[s.key + '_sched'] || '{}') || {}).time || ''; } catch(e) {} time = time || (s.x && s.x.sched_time) || '';
+  const mt = /vise ~([\d  ]{3,6}) m/.exec(s.detail || ''), tg = mt ? +mt[1].replace(/\D/g, '') : vmaTarget(vdot) || null;
+  const warm = { t: VMA_WARM, type: 'ef', km: 5, d: '20 min EF · gammes (montées de genoux, talons-fesses, pas chassés) · 3 lignes droites de 80 m · 3 min de trot · arrête ta montre : le test est une activité à part' };
+  const test = { t: VMA_TITLE, type: 'frac', km: tg ? Math.round(tg / 100) / 10 : 1.6, date: date, time: vmaHm(time, 35),
+    d: '6 min à fond, le plus loin possible, allure régulière' + (tg ? ' (vise ~' + vmaM(tg) + ', ' + prPace(360000 / tg) + '/km, ' + vmaSplits(tg).p400 + ' s au 400 m)' : '') + ' · activité à part : lance la montre au départ, arrête-la à 6 min pile' };
+  const cool = { t: VMA_COOL, type: 'ef', km: 2.5, date: date, time: vmaHm(time, 45), d: '15 min EF très facile, nouvelle activité · ne compte pas dans tes allures' };
+  const why = 'Test en 3 séances : le demi-Cooper validé et analysé seul.';
+  const C = [{ key: s.key, w: s.w, date: date, field: 'session', title: s.title, type: s.type, before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: warm, kind: 'vmasplit', reason: why }];
+  if(s.date !== date) C.push({ key: s.key, w: s.w, date: date, field: 'date', title: VMA_WARM, type: 'ef', before: s.date, after: date, kind: 'vmasplit', reason: why });
+  [test, cool].forEach(function(a, i){ C.push({ key: 'new:' + date + ':' + i, date: date, field: 'add', title: a.t, type: a.type, before: null, after: a, kind: 'vmasplit', reason: why }); });
+  return C;
+}
+// une fois (compte admin, demandé) : le test de cette semaine passe en 3 séances, le jeudi
+function vmaSplitAuto(){
+  try {
+    if(typeof state === 'undefined' || !state || state._vma_split || !state._plan_engine || (typeof _prepView !== 'undefined' && _prepView) || (typeof _adminPreviewUid !== 'undefined' && _adminPreviewUid) || !window._prPrefetchDone) return null;
+    const today = prTodayIso(); if(!(typeof isAdmin === 'function' && isAdmin()) || today < VMA_SPLIT_FROM || today > VMA_SPLIT_DAY) return null;
+    const all = prSessions(state);
+    if(all.some(function(x){ return vmaIsPart(x) && x.date === VMA_SPLIT_DAY; })){ state._vma_split = today; save(); return null; }   // déjà découpé
+    const s = all.filter(function(x){ return !x.done && !x.skip && vmaIsTest(x) && x.date && x.date >= today && x.date <= prAddDays(VMA_SPLIT_DAY, 3); })[0];
+    if(!s) return null;                                                          // pas encore posé : nouvel essai au prochain lancement
+    const r = prApplyChanges(vmaSplitChanges(state, s, VMA_SPLIT_DAY, (prFitness(state) || {}).vdot), { kind: 'vmasplit', at: new Date().toISOString() });
+    state._vma_split = today; save();
+    if(r.n && typeof showToast === 'function') showToast('Test VMA de jeudi en 3 séances', '🎯');
+    return r.n ? s : null;
+  } catch(e) { if(typeof diagSilent === 'function') diagSilent(e, 'vma:vmaSplitAuto'); return null; }
+}
+// activité entière d'environ 6 min (le test en activité à part) → distance ramenée à 6 min pile
+function vmaFromWhole(km, sec){ return km >= 0.9 && km <= 2.6 && sec >= 330 && sec <= 400 ? Math.round(km * 1000 * 360 / sec / 10) * 10 : null; }
+function vmaDurSec(d){ const p = String(d || '').split(':').map(Number); if(p.some(isNaN) || p.length < 2) return null; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; }
 // ─── saisie du résultat (fenêtre « Valider la séance » et « Mon ressenti ») ───
 function vmaFormHtml(prev, s){
   prev = prev || {};
-  const v = prev.vma || {}, lap = !v.m ? vmaFromLaps(((prev.strava || {}).laps) || []) : null, m = v.m || lap || '';
+  const v = prev.vma || {}, lap = !v.m ? vmaFromLaps(((prev.strava || {}).laps) || []) || vmaFromWhole(parseFloat(prev.km || (s && s.km)), vmaDurSec(prev.dur)) : null, m = v.m || lap || '';
   const tg = typeof prFitness === 'function' && typeof state !== 'undefined' && state ? vmaTarget((prFitness(state) || {}).vdot) : null;
   const inp = 'background:var(--bg);border:2px solid var(--border);border-radius:12px;padding:10px;font-size:20px;font-weight:800;color:var(--text);width:100%;box-sizing:border-box;outline:none;text-align:center;font-family:inherit;';
   return '<div id="val-vma-box" style="background:var(--bg2);border:1.5px solid #C4141B33;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;">'
@@ -150,7 +192,7 @@ function vmaFormHtml(prev, s){
     + '<input id="val-vma-m" type="number" inputmode="numeric" min="800" max="2600" step="10" placeholder="' + (tg || 1600) + '" value="' + m + '" oninput="vmaFormInput()" style="' + inp + '"></label>'
     + '<label style="font-size:11.5px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:3px;">FC à la fin<input id="val-vma-hr" type="number" inputmode="numeric" min="120" max="225" placeholder="—" value="' + (v.hr || '') + '" style="' + inp + '"></label></div>'
     + '<p id="val-vma-out" style="margin:0;font-size:13px;font-weight:800;color:var(--text);">' + (m ? vmaFormLine(+m) : (tg ? 'Ton niveau vise ~' + vmaM(tg) : '')) + '</p>'
-    + '<p id="val-vma-src" style="margin:0;font-size:11px;color:var(--muted);">' + (lap && !v.m ? 'Lu dans ton tour Strava de 6 min : vérifie.' : 'Distance de ta montre à 6 min pile (tour manuel), ou tour Strava.') + '</p>'
+    + '<p id="val-vma-src" style="margin:0;font-size:11px;color:var(--muted);">' + (lap && !v.m ? 'Lu dans ta sortie Strava de 6 min : vérifie.' : 'Distance de ta montre à 6 min pile (tour manuel), ou tour Strava.') + '</p>'
     + '<button type="button" onclick="openVma()" style="align-self:flex-start;border:0;background:none;padding:0;font:inherit;font-size:12.5px;font-weight:800;color:#C4141B;cursor:pointer;">Conseils et allures ›</button></div>';
 }
 function vmaFormLine(m){ if(!(m >= 800 && m <= 2600)) return ''; const k = vmaOf(m); return '→ VMA ' + vmaKmh(k) + ' · ' + prPace(3600 / k) + '/km · semi ~' + prPace(3600 / (k * 0.865)) + '/km'; }
@@ -165,7 +207,7 @@ function vmaFormRead(){
 // import Strava pendant la validation : distance du tour de 6 min posée si le champ est vide
 function vmaFillFromLaps(activity){
   const i = typeof document !== 'undefined' ? document.getElementById('val-vma-m') : null; if(!i) return false;
-  const m = vmaFromLaps(activity && activity.laps);
-  if(m && !i.value){ i.value = m; vmaFormInput(); const s = document.getElementById('val-vma-src'); if(s) s.textContent = 'Lu dans ton tour Strava de 6 min : vérifie.'; }
+  const m = vmaFromLaps(activity && activity.laps) || (activity ? vmaFromWhole(parseFloat(activity.distanceKm), vmaDurSec(activity.duree)) : null);
+  if(m && !i.value){ i.value = m; vmaFormInput(); const s = document.getElementById('val-vma-src'); if(s) s.textContent = 'Lu dans ta sortie Strava de 6 min : vérifie.'; }
   return true;
 }
