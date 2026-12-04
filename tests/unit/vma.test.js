@@ -141,3 +141,12 @@ test('test VMA en 3 séances le jeudi : échauffement, demi-Cooper seul, retour 
   const after = app.prSessions(app.ctx.state).filter((s) => s.title.includes('VMA') && !s.skip);
   assert.deepEqual(plain(after.map((s) => s.title + ' ' + s.date)), ['VMA · test demi-Cooper ' + p.date]);
 });
+
+test('« Ma VMA » : les tuiles montrent le niveau de tes courses, le test seul en une ligne (coureur endurant)', () => {
+  const app = loadApp({ now: '2026-12-04T18:00:00+01:00', race: RACE });
+  const V = app.vmaVdot(1640) - 1.5, h = app._vmaEqHtml({ m: 1640 }, V, { vdot: 51.4 });
+  assert.match(h, /Ton niveau<b>51,4/);
+  assert.match(h, /Le test seul donnerait 42:\d\d au 10 km et 1:34:\d\d au semi \(niveau 48,1\) : tu cours plus vite que ta VMA ne le laisse prévoir/);
+  assert.match(app._vmaEqHtml({ m: 1640 }, V, { vdot: 48.2 }), /cohérent avec tes courses/);
+  assert.match(app._vmaEqHtml({ m: 1640 }, V, { vdot: 46 }), /ta VMA promet mieux que tes courses/);
+});

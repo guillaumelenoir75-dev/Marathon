@@ -12,8 +12,7 @@ function openVma(){
     const prev = T[1], d = prev ? t.m - prev.m : null, V = t.vdot - VMA_ENDUR;
     h += '<div class="vm-card"><p class="vm-eb">Dernier test · ' + esc(D(t.date)) + '</p><p class="vm-big">' + vmaKmh(t.vma) + '<small> · ' + vmaM(t.m) + ' en 6 min</small></p>'
       + '<p class="vm-s">VMA à ' + prPace(3600 / t.vma) + '/km' + (prev ? ' · ' + (d >= 0 ? '+' : '−') + Math.abs(d) + ' m vs ' + esc(prFmtDate(prev.date, { day: 'numeric', month: 'short' })) : '') + (t.hr ? ' · FC fin ' + t.hr : '') + '</p>'
-      + '<div class="vm-eq"><span>10 km<b>' + prTime(raceTimeFromVdot(V, 10000)) + '</b></span><span>Semi<b>' + prTime(raceTimeFromVdot(V, 21097.5)) + '</b></span><span>Niveau<b>' + String(Math.round(V * 10) / 10).replace('.', ',') + '</b></span></div>'
-      + '<p class="vm-s">Temps possibles si l\'endurance suit (6 min ramenées à l\'endurance, −1,5 point).</p>'
+      + _vmaEqHtml(t, V, fit)
       + (function(){ const E = vmaEndurance(state, today), C = vmaCheck(t, state); return (C.doubt ? '<p class="vm-s">⚠️ ' + esc(C.flags.filter(function(f){ return f.k === 'sub' || f.k === 'gps'; }).map(function(f){ return f.t; }).join(' · ')) + '</p>' : '') + (E ? '<p class="vm-s"><b>' + (E.kind === 'endurance' ? 'À travailler : l\'endurance' : E.kind === 'vitesse' ? 'À travailler : la VMA' : 'Équilibré') + '</b> · ' + esc(E.t) + '</p>' : ''); })()
       + (T.length >= 2 ? _vmaChart(T) : '') + (t.key ? '<button type="button" class="vm-b" onclick="openVmaResult(\'' + t.key + '\')">Voir le résultat et mettre à jour mes allures</button>' : '') + '</div>'
       + '<div class="vm-card"><p class="vm-eb">Tes allures d\'après ta VMA</p><table class="vm-t">' + vmaZones(t.vma).map(function(z){ return '<tr><td>' + esc(z.t) + '<small>' + Math.round(z.lo * 100) + '–' + Math.round(z.hi * 100) + ' %</small></td><td>' + z.slow + ' – ' + z.fast + '</td></tr>'; }).join('') + '</table>'
@@ -125,4 +124,16 @@ function _vmaChart(T){
 function _vmaSplitsHtml(tg){
   if(!tg) return '';
   return '<table class="vm-t vm-sp"><tr><td>Distance</td><td>200 m</td><td>400 m</td><td>1 km</td></tr>' + [tg - 50, tg, tg + 50].map(function(m){ const S = vmaSplits(m); return '<tr' + (m === tg ? ' class="on"' : '') + '><td>' + vmaM(m) + '</td><td>' + S.p200 + ' s</td><td>' + S.p400 + ' s</td><td>' + S.km + '</td></tr>'; }).join('') + '</table>';
+}
+// tuiles du dernier test : ce qui compte vraiment (record 10 km, semi prévu, niveau de tes courses) ; le test seul en une ligne
+// (6 min ramenées à l'endurance, −1,5 point) — un coureur endurant court plus vite que son test ne le laisse prévoir
+function _vmaEqHtml(t, V, fit){
+  const lv = fit && fit.vdot, f = function(v){ return String(Math.round(v * 10) / 10).replace('.', ','); };
+  const b10 = typeof prepBestTime === 'function' ? prepBestTime('10 km') : null, ps = typeof predRace === 'function' ? predRace('Semi-marathon') : null;
+  const tiles = '<div class="vm-eq"><span>' + (b10 ? 'Record 10 km' : '10 km') + '<b>' + prTime(b10 ? b10.sec : raceTimeFromVdot(lv || V, 10000)) + '</b></span>'
+    + '<span>' + (ps && ps.race ? 'Semi prévu' : 'Semi') + '<b>' + prTime(ps ? ps.sec : raceTimeFromVdot(lv || V, 21097.5)) + '</b></span>'
+    + '<span>Ton niveau<b>' + f(lv || V) + '</b></span></div>';
+  const gap = lv ? V - lv : 0;
+  return tiles + '<p class="vm-s">Le test seul donnerait ' + prTime(raceTimeFromVdot(V, 10000)) + ' au 10 km et ' + prTime(raceTimeFromVdot(V, 21097.5)) + ' au semi (niveau ' + f(V) + ')'
+    + (!lv ? '.' : gap < -0.5 ? ' : tu cours plus vite que ta VMA ne le laisse prévoir. Ton niveau reste celui de tes courses.' : gap > 0.5 ? ' : ta VMA promet mieux que tes courses, l\'endurance peut suivre.' : ' : cohérent avec tes courses.') + '</p>';
 }

@@ -2874,6 +2874,7 @@ test('test VMA demi-Cooper : posé une fois à la meilleure place de la semaine 
   await page.evaluate(() => openVma()); await page.waitForSelector('#vma-ov .vm-t');
   const T = await page.evaluate(() => document.getElementById('vma-ov').textContent);
   assert.match(T, /16,5 km\/h/); assert.match(T, /Allure semi/); assert.match(T, /Réussir ton test/);
+  assert.match(T, /Record 10 km/); assert.match(T, /Ton niveau/); assert.match(T, /Le test seul donnerait \d+:\d\d au 10 km/);
   if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/vma-ecran.png' }); }
   await page.fill('#vm-m', '1600'); await page.fill('#vm-d', '2026-11-20'); await page.click('#vma-ov button:has-text("Ajouter")');
   await page.waitForFunction(() => (state._vma_manual || []).length === 1);
