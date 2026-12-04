@@ -189,7 +189,10 @@ function slCtx(st, opt){
   const cat = opt.cat || (typeof predRaceCat === 'function' ? predRaceCat(R) : null) || 'Semi-marathon';
   const P = slPaces(v, ef); if(!P) return null;
   const VM = typeof vmaFresh === 'function' && st === state ? vmaFresh(st, today) : null;   // VMA mesurée (demi-Cooper) : fractionnés en % de VMA
-  if(VM){ const vp = 3600 / VM.vma, r = function(x){ return [Math.round(x) - 3, Math.round(x) + 3]; }; P.I = r(vp / 0.975); P.V = r(vp); P.R = r(vp / 1.05); }
+  if(VM){ const vp = 3600 / VM.vma, r = function(x){ return [Math.round(x) - 3, Math.round(x) + 3]; }; P.I = r(vp / 0.975); P.V = r(vp); P.R = r(vp / 1.05);
+    // VMA = référence unique : seuil, tempo, allures 10 km / semi / marathon et EF en % de la VMA (vma.js)
+    P.T = r(vp / 0.88); P.Tc = r(vp / 0.86); P.K10 = r(vp / 0.91); P.H = r(vp / 0.865); P.M = r(vp / 0.82);
+    if(typeof vmaRange === 'function'){ P.E = vmaRange(VM.vma, 'E'); ef = vmaEfMid(VM.vma); } }
   const rk = SL_RP[cat] || 'H';
   P.RP = P[rk]; P.RPs = [P[rk][0] + 5, P[rk][1] + 5]; P.RPf = [P[rk][0] - 5, P[rk][1] - 5];
   return { P: P, H: slHr(st), cat: cat, v: Math.round(v * 10) / 10, ef: ef ? Math.round(ef) : null, scale: cat === 'Marathon' ? 2 : 1, rk: rk };

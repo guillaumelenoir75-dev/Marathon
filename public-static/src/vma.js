@@ -14,9 +14,17 @@ function vmaTarget(vdot){ if(!vdot) return null; let lo = 900, hi = 2600; for(le
 function vmaM(m){ return String(Math.round(m)).replace(/\B(?=(\d{3})+$)/, ' ') + ' m'; }
 function vmaKmh(v){ return String(Math.round(v * 10) / 10).replace('.', ',') + ' km/h'; }
 // allures d'entraînement en % de VMA (repères classiques ; la VMA longue et courte autour de 100 %)
-const VMA_ZONES = [['ef', 'Endurance (EF)', 0.65, 0.75], ['marathon', 'Allure marathon', 0.80, 0.84], ['semi', 'Allure semi', 0.85, 0.88], ['seuil', 'Seuil (tempo)', 0.86, 0.90],
+const VMA_ZONES = [['ef', 'Endurance (EF)', 0.65, 0.70], ['marathon', 'Allure marathon', 0.80, 0.84], ['semi', 'Allure semi', 0.85, 0.88], ['seuil', 'Seuil (tempo)', 0.86, 0.90],
   ['10k', 'Allure 10 km', 0.90, 0.92], ['vmal', 'VMA longue (800 – 1 000 m)', 0.95, 1.0], ['vmac', 'VMA courte (30/30, 200 – 400 m)', 1.0, 1.08]];
 function vmaZones(kmh){ return VMA_ZONES.map(function(z){ return { k: z[0], t: z[1], lo: z[2], hi: z[3], fast: prPace(3600 / (kmh * z[3])), slow: prPace(3600 / (kmh * z[2])) }; }); }
+// ─── VMA = référence unique des allures (demandé) : tant qu'un test fiable a ≤ 70 jours (vmaFresh), toutes les allures de l'app
+// viennent de la VMA mesurée — zones de Statistiques (bsZonePaces), allure EF (getBestEfPace), séances du plan (prPaceProposals :
+// EF, seuil, fractionné, vitesse), séances de pro (slCtx) ; l'allure course reste celle de l'objectif (dans la plage semi de la VMA)
+const VMA_REF_PCT = { E: [0.65, 0.70], M: [0.80, 0.84], H: [0.85, 0.88], T: [0.86, 0.90], K10: [0.90, 0.92], I: [0.95, 1.0], R: [1.0, 1.08] };
+function vmaRef(st, today){ return typeof vmaFresh === 'function' ? vmaFresh(st || state, today) : null; }
+// plage [rapide, lente] en s/km pour une zone (E, M, H, T, K10, I, R)
+function vmaRange(vma, k){ const z = VMA_REF_PCT[k]; return z && vma ? [Math.round(3600 / (vma * z[1])), Math.round(3600 / (vma * z[0]))] : null; }
+function vmaEfMid(vma){ const r = vmaRange(vma, 'E'); return r ? Math.round((r[0] + r[1]) / 2) : null; }
 // tour Strava de ~6 min le plus rapide → distance ramenée à 6 min pile
 function vmaFromLaps(laps){
   const L = (laps || []).filter(function(l){ return l && l.duree_sec >= 330 && l.duree_sec <= 390 && l.distanceKm >= 0.9 && l.distanceKm <= 2.6; })
@@ -176,6 +184,21 @@ function vmaSplitAuto(){
     if(r.n && typeof showToast === 'function') showToast('Test VMA de jeudi en 3 séances', '🎯');
     return r.n ? s : null;
   } catch(e) { if(typeof diagSilent === 'function') diagSilent(e, 'vma:vmaSplitAuto'); return null; }
+}
+// une fois par test (compte admin, demandé : la VMA devient la référence unique) : toutes les allures des séances à venir recalées
+// sur la VMA mesurée (EF, seuil, fractionné, vitesse, séances de pro), annulable (« Qui a changé ton plan » › « Allures recalées sur ta VMA »)
+function vmaPaceSel(a){ return ((a && a.proposals) || []).filter(function(p){ return !p.held && ((p.field === 'detail' && typeof paPaceDelta === 'function' && paPaceDelta(p)) || (p.kind === 'lib' && p.sub === 'refresh')); }); }
+function vmaAutoApply(){
+  try {
+    if(typeof state === 'undefined' || !state || !state._plan_engine || (typeof _prepView !== 'undefined' && _prepView) || (typeof _adminPreviewUid !== 'undefined' && _adminPreviewUid) || !window._prPrefetchDone) return null;
+    if(!(typeof isAdmin === 'function' && isAdmin())) return null;
+    const today = prTodayIso(), VT = vmaRef(state, today); if(!VT || state._vma_apply === VT.date) return null;
+    const a = prAnalyze(), sel = vmaPaceSel(a);
+    const r = sel.length ? prApplyChanges(sel, { kind: 'vma', vdot: a.fit && a.fit.vdot, at: new Date().toISOString() }) : { n: 0 };
+    state._vma_apply = VT.date; save();
+    if(r.n && typeof showToast === 'function') showToast('Allures recalées sur ta VMA · ' + r.n + ' séance' + (r.n > 1 ? 's' : ''), '🎯');
+    return r;
+  } catch(e) { if(typeof diagSilent === 'function') diagSilent(e, 'vma:vmaAutoApply'); return null; }
 }
 // activité entière d'environ 6 min (le test en activité à part) → distance ramenée à 6 min pile
 function vmaFromWhole(km, sec){ return km >= 0.9 && km <= 2.6 && sec >= 330 && sec <= 400 ? Math.round(km * 1000 * 360 / sec / 10) * 10 : null; }

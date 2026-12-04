@@ -261,7 +261,8 @@ function psStatsRender(){
       const P = function(s){ return prPace(s); }, NM = ['Z1 · Récup', 'Z2 · EF', 'Z3 · Tempo', 'Z4 · Seuil', 'Z5 · VMA'];
       const rows = Z.z.map(function(z, i){ if(!z || i === 0) return ''; const t = z.hi == null ? '> ' + P(z.lo) : z.lo == null ? '< ' + P(z.hi + 1) : P(z.lo) + ' – ' + P(z.hi);
         return '<div class="ps-zr"><span>' + NM[i] + '</span><i class="z' + (i + 1) + '"></i><b>' + t + '</b></div>'; }).join('');
-      if(rows) h += '<div class="ps-box"><div class="ps-bh"><h3>Tes allures par zone</h3>' + (typeof openPaceChart === 'function' ? '<button type="button" class="ps-lnk" onclick="openPaceChart()">Évolution ›</button>' : '') + '</div>' + rows + '</div>';
+      if(rows) h += '<div class="ps-box"><div class="ps-bh"><h3>Tes allures par zone</h3>' + (typeof openPaceChart === 'function' ? '<button type="button" class="ps-lnk" onclick="openPaceChart()">Évolution ›</button>' : '') + '</div>' + rows
+        + (Z.vma ? '<p class="ps-note">D\'après ta VMA de ' + vmaKmh(Z.vma) + ' (demi-Cooper du ' + prFmtDate(Z.vmaDate, { day: 'numeric', month: 'short' }) + ')' + (typeof openVma === 'function' ? ' · <button type="button" class="ps-lnk" onclick="openVma()">Ma VMA ›</button>' : '') + '</p>' : '') + '</div>';
     }
     el.innerHTML = h;
     return true;

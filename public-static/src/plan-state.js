@@ -41,6 +41,9 @@ function getBestEfPace(){
   // une seule allure EF réelle dans toute l'app (en-tête, bandeau, zones de Statistiques, brief du Coach) : médiane des 5 dernières
   // sorties EF / longues à FC ≤ plafond sur 6 semaines, sur plat et au frais, lendemains d'alcool exclus (prObservedEf, plan-review.js)
   try {
+    // VMA mesurée récente et fiable = référence unique : EF au milieu de 65-70 % de la VMA (vma.js)
+    const VT = typeof vmaRef === 'function' && typeof prTodayIso === 'function' ? vmaRef(state, prTodayIso()) : null;
+    if(VT){ const o = vmaEfMid(VT.vma); return Math.floor(o / 60) + "'" + String(Math.round(o % 60)).padStart(2, '0'); }
     if(typeof prObservedEf === 'function' && typeof prTodayIso === 'function'){
       const o = prObservedEf(state, prTodayIso());
       if(o) return Math.floor(o / 60) + "'" + String(Math.round(o % 60)).padStart(2, '0');

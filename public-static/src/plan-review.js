@@ -355,6 +355,8 @@ function prPaceProposals(st, fit, opt){
   const freshRace = !opt.auto && !!lastRace && prDays(lastRace, today) >= 0 && prDays(lastRace, today) <= 21;
   // test VMA fiable : récent (≤ 3 semaines) = repère sûr comme une course ; VMA mesurée (≤ 10 semaines) = allure des fractionnés
   const VT = typeof vmaFresh === 'function' && st === state ? vmaFresh(st, today) : null, freshTest = !opt.auto && !!VT && prDays(VT.date, today) <= 21;
+  // VMA = référence unique : l'EF visée est le milieu de 65-70 % de la VMA (au lieu de l'allure EF observée)
+  const efRef = VT && typeof vmaEfMid === 'function' ? vmaEfMid(VT.vma) : efObs;
   prSessions(st).forEach(function(s){
     if(s.done || s.skip || (s.date && s.date < today)) return;
     if(s.x && s.x.lib) return;                                                    // séance de la bibliothèque : allures recalées par slProposals
@@ -365,11 +367,13 @@ function prPaceProposals(st, fit, opt){
     let nmid, why, short;
     if(it === 'E'){
       // EF : uniquement si ton allure EF réelle (FC ≤ plafond EF, hrEfMax) sort nettement de la plage ; jamais les footings « très facile »
-      if(!efObs || opt.postRace || /très facile|récup/i.test(s.title + ' ' + s.detail)) return;
-      if(efObs >= s.pace.lo - 10 && efObs <= s.pace.hi + 10) return;
-      if(opt.drift && opt.drift.avg >= 5 && efObs < s.pace.lo) return;                   // dérive cardiaque élevée : on n'accélère pas l'EF
-      nmid = efObs + (s.pace.hi - s.pace.lo) / 2 - 5; why = 'ton allure EF réelle (FC ≤ ' + hrEfMax() + ') est ' + prPace(efObs) + '/km';
-      short = 'Ton endurance réelle (FC ≤ ' + hrEfMax() + ') tourne à ' + prPace(efObs) + '/km : la plage est recalée dessus.';
+      if(!efRef || opt.postRace || /très facile|récup/i.test(s.title + ' ' + s.detail)) return;
+      if(efRef >= s.pace.lo - 10 && efRef <= s.pace.hi + 10) return;
+      if(opt.drift && opt.drift.avg >= 5 && efRef < s.pace.lo) return;                   // dérive cardiaque élevée : on n'accélère pas l'EF
+      nmid = efRef + (s.pace.hi - s.pace.lo) / 2 - 5;
+      if(VT){ why = 'ta VMA mesurée (' + vmaKmh(VT.vma) + ') : EF à 65-70 % de ta VMA'; short = 'Calée sur ta VMA (' + vmaKmh(VT.vma) + ') : EF à 65-70 %.'; }
+      else { why = 'ton allure EF réelle (FC ≤ ' + hrEfMax() + ') est ' + prPace(efObs) + '/km';
+        short = 'Ton endurance réelle (FC ≤ ' + hrEfMax() + ') tourne à ' + prPace(efObs) + '/km : la plage est recalée dessus.'; }
     } else if(it === 'race'){
       if(!racePace || s.type === 'race' || (s.date && prDays(today, s.date) > 42)) return;
       nmid = racePace;
@@ -382,7 +386,7 @@ function prPaceProposals(st, fit, opt){
       nmid = paceAtPct(fit.vdot, pct);
       why = 'ton niveau a évolué (équivalent VDOT ' + fit.vdot.toFixed(1).replace('.', ',') + ' contre ' + vPlan.toFixed(1).replace('.', ',') + ' prévu par le plan) : même intensité, allure ajustée';
       short = { T: 'Seuil', I: 'Fractionné', R: 'Vitesse' }[it] + ' : même effort que prévu, à ton niveau actuel.';
-      if(VT && (it === 'I' || it === 'R')){ nmid = 3600 / VT.vma / (paceAtPct(vPlan, 1) / mid0); why = 'ta VMA mesurée (' + vmaKmh(VT.vma) + ', demi-Cooper) : même % de VMA que prévu'; short = 'Réglé sur ta VMA mesurée (' + vmaKmh(VT.vma) + ').'; }
+      if(VT && (it === 'I' || it === 'R' || it === 'T')){ nmid = 3600 / VT.vma / (paceAtPct(vPlan, 1) / mid0); why = 'ta VMA mesurée (' + vmaKmh(VT.vma) + ', demi-Cooper) : même % de VMA que prévu'; short = 'Réglé sur ta VMA mesurée (' + vmaKmh(VT.vma) + ').'; }
     }
     if(opt.calib === 'prudent' && nmid < mid && it !== 'E') nmid += 3;          // allures proposées souvent pas tenues : un peu plus prudent
     if(Math.abs(mid - nmid) < 4){ tr(s, it, 'ok', { target: prPace(nmid) }); return; }   // écart < 4 s/km : on laisse

@@ -16,7 +16,7 @@ function openVma(){
       + (function(){ const E = vmaEndurance(state, today), C = vmaCheck(t, state); return (C.doubt ? '<p class="vm-s">⚠️ ' + esc(C.flags.filter(function(f){ return f.k === 'sub' || f.k === 'gps'; }).map(function(f){ return f.t; }).join(' · ')) + '</p>' : '') + (E ? '<p class="vm-s"><b>' + (E.kind === 'endurance' ? 'À travailler : l\'endurance' : E.kind === 'vitesse' ? 'À travailler : la VMA' : 'Équilibré') + '</b> · ' + esc(E.t) + '</p>' : ''); })()
       + (T.length >= 2 ? _vmaChart(T) : '') + (t.key ? '<button type="button" class="vm-b" onclick="openVmaResult(\'' + t.key + '\')">Voir le résultat et mettre à jour mes allures</button>' : '') + '</div>'
       + '<div class="vm-card"><p class="vm-eb">Tes allures d\'après ta VMA</p><table class="vm-t">' + vmaZones(t.vma).map(function(z){ return '<tr><td>' + esc(z.t) + '<small>' + Math.round(z.lo * 100) + '–' + Math.round(z.hi * 100) + ' %</small></td><td>' + z.slow + ' – ' + z.fast + '</td></tr>'; }).join('') + '</table>'
-      + '<p class="vm-s">Ton plan prend le test dans ton niveau : « MAJ le plan » recale tes allures (10 s/km au plus par mise à jour).</p>'
+      + '<p class="vm-s">Ta VMA est la référence de toutes tes allures pendant 10 semaines : séances du plan, séances de pro et zones de Statistiques.</p>'
       + '<button type="button" class="vm-b pri" onclick="document.getElementById(\'vma-ov\').remove();openPlanReview()">Voir mes allures dans MAJ le plan</button></div>';
   } else if(!next) h += '<div class="vm-card"><p class="vm-s">Aucun test encore. « MAJ le plan » en place un toutes les ~7 semaines, sur ta séance de VMA la mieux placée.</p></div>';
   h += '<details class="vm-card vm-tips"' + (next && !t ? ' open' : '') + '><summary>Réussir ton test</summary><ul>'
@@ -66,7 +66,7 @@ function _vmaCss(){
 // ─── Résultat du test (ouvert juste après la validation) : VMA, fiabilité, ce que ça change, allures mises à jour en un geste ───
 function _vmaLv(today){ const races = typeof prKnownRaces === 'function' ? prKnownRaces() : []; return { b: (prFitness(state, { today: today, noVma: true, races: races }) || {}).vdot, a: (prFitness(state, { today: today, races: races }) || {}).vdot }; }
 // changements d'allure prêts (test récent : écart rattrapé en une fois, fractionnés en % de VMA) ; séances pro recalées
-function vmaPaceChanges(){ const a = prAnalyze(); return (a.proposals || []).filter(function(p){ return !p.held && ((p.field === 'detail' && paPaceDelta(p)) || (p.kind === 'lib' && p.sub === 'refresh')); }); }
+function vmaPaceChanges(){ return vmaPaceSel(prAnalyze()); }
 function openVmaResult(key){
   const old = document.getElementById('vma-res'); if(old) old.remove();
   const today = prTodayIso(), T = vmaTests(state, today), t = T.filter(function(x){ return !key || x.key === key; })[0] || T[0]; if(!t) return;

@@ -2871,6 +2871,9 @@ test('test VMA demi-Cooper : posé une fois à la meilleure place de la semaine 
   o = await open(S.date + 'T20:00:00+01:00', d2); page = o.page;
   const F = await page.evaluate(() => { const f = prFitness(state); return { src: f.sources.filter((x) => x.cat === 'VMA').map((x) => x.label), coach: vmaCoach(state) }; });
   assert.deepEqual(F.src, ['Demi-Cooper 1 650 m']); assert.equal(F.coach.vma_kmh, 16.5);
+  // VMA = référence unique : zones de Statistiques et allure EF d'après la VMA, allures du plan recalées une fois (annulable)
+  await page.waitForFunction(() => !!state._vma_apply, null, { timeout: 10000 });
+  assert.deepEqual(await page.evaluate(() => { const z = bsZonePaces(); return [z.vma, z.z[1].lo, z.z[1].hi, getBestEfPace()]; }), [16.5, 312, 336, "5'24"]);
   await page.evaluate(() => openVma()); await page.waitForSelector('#vma-ov .vm-t');
   const T = await page.evaluate(() => document.getElementById('vma-ov').textContent);
   assert.match(T, /16,5 km\/h/); assert.match(T, /Allure semi/); assert.match(T, /Réussir ton test/);

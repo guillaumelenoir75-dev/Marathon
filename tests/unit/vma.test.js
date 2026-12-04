@@ -150,3 +150,24 @@ test('« Ma VMA » : les tuiles montrent le niveau de tes courses, le test seul 
   assert.match(app._vmaEqHtml({ m: 1640 }, V, { vdot: 48.2 }), /cohérent avec tes courses/);
   assert.match(app._vmaEqHtml({ m: 1640 }, V, { vdot: 46 }), /ta VMA promet mieux que tes courses/);
 });
+
+test('VMA = référence unique des allures : zones de Statistiques, séances du plan (EF, seuil, fractionné), séances de pro, appliqué une fois', () => {
+  const st = synthPlan({ km: [30, 34, 38, 40, 42, 44, 46, 48, 50, 40, 44, 46, 48, 50, 40, 36, 30, 20], start: '2026-11-30' });
+  st._vma_manual = [{ date: '2026-12-04', m: 1640, hr: 186 }];
+  const app = loadApp({ now: '2026-12-04T19:00:00+01:00', state: st, race: RACE });
+  app.ctx._prPrefetchDone = true; app.ctx.isAdmin = () => true;
+  assert.deepEqual(plain(app.vmaRange(16.4, 'E')), [314, 338], 'EF 65-70 % : 5\'14 – 5\'38');
+  assert.equal(app.vmaEfMid(16.4), 326);
+  const Z = plain(app.bsZonePaces('2026-12-04'));
+  assert.equal(Z.vma, 16.4);
+  assert.deepEqual(Z.z.map((z) => [z.lo, z.hi]), [[339, null], [314, 338], [261, 313], [244, 260], [null, 243]]);
+  const ctx = app.slCtx(app.ctx.state, { today: '2026-12-04' });
+  assert.deepEqual(plain(ctx.P.T), [246, 252]); assert.deepEqual(plain(ctx.P.E), [314, 338]);
+  const a = app.prAnalyze(), sel = app.vmaPaceSel(a);
+  const T = sel.filter((p) => p.intent === 'T' || p.intent === 'I' || p.intent === 'R');
+  assert.ok(sel.length > 0, 'des allures à recaler');
+  assert.ok(T.every((p) => /VMA mesurée/.test(p.reason)), T.map((p) => p.reason).join(' | '));
+  const r = app.vmaAutoApply();
+  assert.ok(r && r.n > 0, 'appliqué'); assert.equal(app.ctx.state._plan_reviews.slice(-1)[0].kind, 'vma');
+  assert.equal(app.vmaAutoApply(), null, 'une fois par test');
+});

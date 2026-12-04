@@ -308,6 +308,7 @@ function bsRenderStatsCard(){
     if(zs) h += bsZonesBar(zs, zp);
     else if(zp) h += bsZonesBar([1, 2, 3, 4, 5].map(function(i){ return { z: i, t: '', lo: null, hi: null }; }), zp);
     const src = [];
+    if(zp && zp.vma) src.push('allures d\'après ta VMA ' + vmaKmh(zp.vma) + ' (test du ' + prFmtDate(zp.vmaDate) + ')');
     if(E.lthr) src.push('FC seuil ~' + E.lthr + ' (' + E.thr.length + ' séance' + (E.thr.length > 1 ? 's' : '') + ')');
     if(E.manual) src.push('FC max ' + E.manual.v + ' (saisie' + (E.manual.at ? ' le ' + prFmtDate(E.manual.at) : '') + ')' + (E.obs && E.obs.v !== E.manual.v ? ' · relevée ' + E.obs.v : ''));
     else if(E.fcMax) src.push('FC max ' + E.fcMax.v + ' (' + prFmtDate(E.fcMax.date) + ')' + (E.declared && E.declared !== E.fcMax.v ? ', saisie ' + E.declared : ''));
@@ -507,6 +508,12 @@ function bsZonePaces(today){
     const f = typeof prFitness === 'function' ? prFitness(state, { today: today, races: typeof prKnownRaces === 'function' ? prKnownRaces() : [] }) : null;
     const efObs = typeof prObservedEf === 'function' ? prObservedEf(state, today) : null;
     const v = f && f.vdot, at = function(p){ return Math.round(paceAtPct(v, p)); };
+    // VMA mesurée récente et fiable = référence unique (vma.js) : EF 65-70 %, tempo jusqu'à 84 %, seuil jusqu'à 90 %, VMA au-delà
+    const VT = typeof vmaRef === 'function' ? vmaRef(state, today) : null;
+    if(VT){
+      const E = vmaRange(VT.vma, 'E'), t3 = vmaRange(VT.vma, 'M')[0], t4 = vmaRange(VT.vma, 'T')[0];
+      return { vdot: v || null, efObs: efObs || null, vma: VT.vma, vmaDate: VT.date, z: [{ z: 1, lo: E[1] + 1, hi: null }, { z: 2, lo: E[0], hi: E[1] }, { z: 3, lo: t3, hi: E[0] - 1 }, { z: 4, lo: t4, hi: t3 - 1 }, { z: 5, lo: null, hi: t4 - 1 }] };
+    }
     if(!v && !efObs) return null;
     const z2 = efObs ? { lo: efObs - 10, hi: efObs + 15 } : { lo: at(0.70), hi: at(0.62) };
     // plages continues, comme les FC : chaque zone s'arrête là où commence la plus lente (pas de trou entre l'EF et le tempo,
