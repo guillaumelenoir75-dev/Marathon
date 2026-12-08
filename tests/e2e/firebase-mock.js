@@ -52,7 +52,7 @@
   let noUser = !!window.__NO_USER;
   try { const n = +(sessionStorage.getItem('__auth_lost') || 0); if (window.__AUTH_LOST_LOADS && n < window.__AUTH_LOST_LOADS) { noUser = true; sessionStorage.setItem('__auth_lost', String(n + 1)); } } catch (e) {}
   const user = noUser ? null : { uid: window.__UID || 'ADMINUID', email: window.__EMAIL || 'guillaumelenoir75@gmail.com', getIdToken: () => Promise.resolve('test-token') };
-  const authObj = { currentUser: user, onAuthStateChanged(cb) { setTimeout(() => cb(user), 0); return () => {}; }, signOut: () => Promise.resolve(), signInWithEmailAndPassword: () => Promise.resolve({ user }), setPersistence: () => Promise.resolve() };
+  const authObj = { currentUser: user, onAuthStateChanged(cb) { setTimeout(() => cb(user), 0); return () => {}; }, signOut: () => Promise.resolve(), signInWithEmailAndPassword: () => { window.__AUTH_TRIES = (window.__AUTH_TRIES || 0) + 1; return window.__AUTH_ERR ? Promise.reject(window.__AUTH_ERR) : Promise.resolve({ user }); }, sendPasswordResetEmail: (e) => { window.__AUTH_RESET = e; return Promise.resolve(); }, setPersistence: () => Promise.resolve() };
   const auth = () => authObj; auth.EmailAuthProvider = { credential: () => ({}) }; auth.Auth = { Persistence: { LOCAL: 'local', SESSION: 'session' } };
   const database = () => ({ ref }); database.ServerValue = { TIMESTAMP: 0 };
   window.firebase = { initializeApp: () => ({}), apps: [1], auth, database, messaging: () => ({ getToken: () => Promise.resolve(null), onMessage() {} }) };

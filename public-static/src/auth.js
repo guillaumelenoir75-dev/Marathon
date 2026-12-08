@@ -25,10 +25,21 @@ function showLoginScreen(msg){
       Se connecter
     </button>
     <p id="login-error" style="font-size:12px;color:#e53e3e;margin-top:14px;display:none;"></p>
+    <button type="button" onclick="loginForgot()" style="margin-top:14px;background:none;border:none;color:#1B4FD8;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">Mot de passe oublié ?</button>
   </form>`;
 }
 
-function loginWithEmail(){
+// connexion : message selon la vraie cause (jamais « Erreur de connexion » sans raison), nouvel essai tout seul après une coupure
+// réseau ou une erreur interne (iPhone : base locale de Firebase parfois indisponible juste après l'installation sur l'écran d'accueil)
+function loginErrText(e){
+  const c = (e && e.code) || '';
+  if(/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)) return 'Email ou mot de passe incorrect.';
+  if(/too-many-requests/.test(c)) return 'Trop d\'essais d\'affilée : la connexion est bloquée quelques minutes par sécurité. Attends 10 min, ou touche « Mot de passe oublié ».';
+  if(/network-request-failed|timeout/.test(c)) return 'Le serveur ne répond pas : vérifie ta connexion (Wi-Fi ou 4G) et réessaie.';
+  if(/user-disabled/.test(c)) return 'Ce compte est désactivé.';
+  return 'Erreur de connexion' + (c ? ' (' + c.replace('auth/', '') + ')' : '') + '. Réessaie.';
+}
+function loginWithEmail(retry){
   const email=(document.getElementById('login-email')?.value||'').trim();
   const password=document.getElementById('login-password')?.value||'';
   const errEl=document.getElementById('login-error');
@@ -36,16 +47,23 @@ function loginWithEmail(){
     if(errEl){errEl.textContent='Remplis tous les champs.';errEl.style.display='block';}
     return;
   }
-  const btn=document.querySelector('#loading-overlay button');
+  const btn=document.querySelector('#login-form button[type=submit]');
   if(btn){btn.textContent='Connexion...';btn.disabled=true;}
+  if(errEl && !retry) errEl.style.display='none';
   firebase.auth().signInWithEmailAndPassword(email,password).catch(e=>{
+    const c=(e&&e.code)||'';
+    if(!retry && /network-request-failed|internal-error|timeout/.test(c)){ setTimeout(function(){ loginWithEmail(true); }, 1500); return; }
     if(btn){btn.textContent='Se connecter';btn.disabled=false;}
-    if(errEl){
-      errEl.textContent=(e.code==='auth/invalid-credential'||e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-email')
-        ?'Email ou mot de passe incorrect.':'Erreur de connexion. Réessaie.';
-      errEl.style.display='block';
-    }
+    if(errEl){ errEl.textContent=loginErrText(e); errEl.style.display='block'; }
+    try { if(typeof diagLog === 'function') diagLog('Connexion refusée : ' + (c || 'sans code'), 'auth:loginWithEmail'); } catch(x) {}
   });
+}
+function loginForgot(){
+  const email=(document.getElementById('login-email')?.value||'').trim(), errEl=document.getElementById('login-error');
+  const say=function(t, ok){ if(errEl){ errEl.textContent=t; errEl.style.color=ok?'#047857':'#e53e3e'; errEl.style.display='block'; } };
+  if(!email){ say('Écris ton adresse e-mail au-dessus, puis touche « Mot de passe oublié ».'); return; }
+  firebase.auth().sendPasswordResetEmail(email).then(function(){ say('E-mail envoyé à ' + email + ' : suis le lien pour choisir un nouveau mot de passe (regarde aussi les indésirables).', true); })
+    .catch(function(e){ say(/user-not-found|invalid-email/.test((e&&e.code)||'') ? 'Adresse inconnue : vérifie l\'e-mail.' : loginErrText(e)); });
 }
 
 function hideLoginScreen(){

@@ -340,30 +340,6 @@ function alcBannerStep(container, o){
     + '<button type="button" class="alc-later" onclick="alcClose()">' + (o.laterLabel || 'Plus tard') + '</button></div>';
   _alcRender();
 }
-// bouton temporaire de l'accueil : alcool des 3 dernières nuits (avant ce matin), à combiner avec leurs nuits WHOOP
-const ALC_BACKFILL_UNTIL = '2026-11-15';
-function alcBackfillDays(){ const d = alcDay(); return [1, 2, 3].map(function(k){ return prAddDays(d, -k); }); }
-function alcBackfillMissing(){ return alcBackfillDays().filter(function(d){ return !alcEntry(d); }); }
-function alcBackfill(){
-  const banner = document.getElementById('wakeup-banner'); if(!banner) return;
-  if(typeof _wakeupBannerHtml0 !== 'undefined' && _wakeupBannerHtml0 === null) _wakeupBannerHtml0 = banner.innerHTML;
-  const days = alcBackfillDays().reverse();                       // la plus ancienne d'abord
-  let i = 0;
-  if(typeof wakeFlowSet === 'function') wakeFlowSet(true);
-  banner.style.display = 'flex';
-  const next = function(){
-    if(i >= days.length){
-      if(typeof wakeFlowSet === 'function') wakeFlowSet(false);
-      banner.style.display = 'none';
-      try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'alcohol:alcBackfill'); }
-      if(typeof showToast === 'function') showToast('Alcool des 3 dernières nuits enregistré', '🍷');
-      return;
-    }
-    const d = days[i++];
-    alcBannerStep(banner, { day: d, step: 'Nuit ' + i + ' / ' + days.length, laterLabel: i < days.length ? 'Passer cette nuit' : 'Terminer', done: next });
-  };
-  next();
-}
 // Compte › Préférences (test) : efface le réveil et les réponses de ce matin ; au prochain lancement, « Je suis réveillé » revient
 async function wakeResetMorning(){
   const day = alcDay(), up = {};
@@ -383,12 +359,10 @@ function alcHomeLine(F, chipShown){
     if(typeof _prepView !== 'undefined' && _prepView) return '';
     _alcCss();
     const day = alcDay(), e = alcEntry(day);
-    const miss = prTodayIso() <= ALC_BACKFILL_UNTIL && typeof isAdmin === 'function' && isAdmin() ? alcBackfillMissing() : [];
-    const back = miss.length ? '<button type="button" class="alc-home back" onclick="alcBackfill()"><span>🗓️</span><span><b>Renseigne l\'alcool des 3 dernières nuits</b><small>' + miss.length + ' nuit' + (miss.length > 1 ? 's' : '') + ' à compléter : avec leurs données WHOOP, ton profil se personnalise dès maintenant</small></span><span aria-hidden="true">›</span></button>' : '';
     let sus = '';
     if(e){ const M = alcModel(), S = (M.suspects || []).filter(function(x){ return prDays(x.date, prTodayIso()) <= 10 && x.date !== day; })[0];
       if(S) sus = '<div class="alc-sus"><span>🔎</span><span class="t"><b>' + _alcEve(S.date) + '</b> : réveil type lendemain d\'alcool (FC +' + S.rhrUp + ', VFC ' + S.hrvPct + ' %)</span><button type="button" onclick="alcAsk({day:\'' + S.date + '\'})">Alcool</button><button type="button" class="no" onclick="alcIgnore(\'' + S.date + '\')">Non</button></div>'; }
-    return back + (chipShown ? '' : _alcHomeMain(F, day, e)) + sus;
+    return (chipShown ? '' : _alcHomeMain(F, day, e)) + sus;
   } catch(err) { return ''; }
 }
 function _alcHomeMain(F, day, e){
@@ -551,7 +525,6 @@ function _alcCss(){
     + '.alc-leg{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:10.5px;color:#64748B;}.alc-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px;}.alc-leg i.a{background:#7C3AED;}.alc-leg i.c{background:#C4B5FD;}.alc-leg i.n{background:#CBD5E1;}.alc-leg i.b{height:0;border-top:2px dashed #16A34A;border-radius:0;vertical-align:3px;}'
     + '.alc-row.ev small.g{color:#16A34A;}.alc-row.ev small.o{color:#CA8A04;}.alc-row.ev small.r{color:#DC2626;}'
     + '.alc-line{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:14px;padding:12px 14px;border:1px solid #E2E8F0;border-radius:16px;background:#fff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.06);}.alc-line .ic{font-size:20px;}.alc-line .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}.alc-line b{font-size:14px;font-weight:800;color:#0F172A;}.alc-line small{font-size:12px;font-weight:600;color:#6D28D9;}.alc-line i{font-style:normal;color:#7C3AED;font-size:18px;}.alc-line:focus-visible{outline:2px solid #7C3AED;outline-offset:2px;}'
-    + '.alc-home.back{border-color:#C7D2FE;background:#EEF2FF;color:#1E1B4B;}.alc-home.back small{color:#4338CA;}'
     + '.alc-row{display:grid;grid-template-columns:104px 56px 1fr auto;align-items:center;gap:6px;padding:9px 12px;border:none;border-top:1px solid #F1F5F9;background:none;font:inherit;text-align:left;cursor:pointer;font-size:12.5px;color:#334155;}.alc-row:first-child{border-top:none;}'
     + '.alc-split{display:flex;flex-direction:column;gap:7px;width:100%;padding:11px 13px;border:1.5px solid #DDD6FE;border-radius:16px;background:#FAF8FF;font:inherit;text-align:left;cursor:pointer;color:#2E1065;}.alc-split:focus-visible{outline:2px solid #7C3AED;outline-offset:2px;}'
     + '.alc-sp-h{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;}.alc-sp-h>span:last-child{color:#7C3AED;font-size:17px;line-height:1;}'

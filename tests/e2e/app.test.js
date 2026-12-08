@@ -1678,19 +1678,7 @@ test('alcool : étape plein écran du réveil (même fond), puis l\'accueil avec
   assert.match(chip, /6\/10 hier soir 🍺🍷/); assert.doesNotMatch(chip, /avant-hier/); assert.match(chip, /−\d+ pts · ~\d+ sans alcool/);
   assert.equal(await page.locator('#home-form-card .alc-split').count(), 0);
   assert.ok(await page.locator('#home-form-card .g-alc').count(), 'arc « sans alcool » sur la jauge');
-  // bouton temporaire : 3 dernières nuits, une par une, sur le même écran
-  await page.click('#home-form-card .alc-home.back');
-  await page.waitForSelector('#wakeup-banner .alc-fs-step');
-  assert.match(await page.textContent('#wakeup-banner .alc-fs-step'), /Nuit 1 \/ 3/);
-  await page.click('#wakeup-banner .alc-fs-none');                                       // nuit 1 : rien
-  await page.waitForFunction(() => /Nuit 2 \/ 3/.test(document.querySelector('#wakeup-banner .alc-fs-step').textContent));
-  await page.click('#wakeup-banner .alc-n:nth-child(8)'); await page.click('#alc-go');   // nuit 2 : 8/10
-  await page.waitForFunction(() => /Nuit 3 \/ 3/.test(document.querySelector('#wakeup-banner .alc-fs-step').textContent));
-  await page.click('#wakeup-banner .alc-later');                                          // nuit 3 : passée
-  await page.waitForFunction(() => document.getElementById('wakeup-banner').style.display === 'none');
-  S = JSON.parse(await db(page)).users.ADMINUID.state;
-  assert.equal(S._alcohol['2026-10-26'].l, 0); assert.equal(S._alcohol['2026-10-27'].l, 8); assert.equal(S._alcohol['2026-10-28'], undefined);
-  assert.match(await page.textContent('#home-form-card .alc-home.back'), /1 nuit à compléter/);
+  await page.evaluate(() => { alcSave('2026-10-26', 0); alcSave('2026-10-27', 8); });
   // Statistiques › Forme
   await page.evaluate(() => { showScreen('stats'); statsTab('forme'); }); await page.waitForTimeout(500);
   assert.match(await page.textContent('#alc-stats-card'), /Alcool et récupération/);
@@ -2947,5 +2935,25 @@ test('objectif en probabilité : carte « Ton plan », carte « Ta course » en 
   await page.evaluate(() => showScreen('home'));
   await page.waitForFunction(() => /de chances d'atteindre ton objectif/.test((document.getElementById('ph-gp') || {}).textContent || ''), null, { timeout: 10000 });
   assert.deepEqual(o.errors, []);
+  await o.ctx.close();
+});
+
+test('connexion : la vraie raison d\'un échec (trop d\'essais, réseau), nouvel essai tout seul après une coupure, mot de passe oublié', async () => {
+  const o = await open('2026-12-08T11:00:00+01:00'), page = o.page;
+  await page.evaluate(() => { showLoginScreen(); window.__AUTH_ERR = { code: 'auth/too-many-requests' }; });
+  await page.fill('#login-email', 'athlete@example.com'); await page.fill('#login-password', 'secret1');
+  await page.click('#login-form button[type=submit]');
+  await page.waitForFunction(() => /Trop d'essais/.test(document.getElementById('login-error').textContent));
+  assert.equal(await page.textContent('#login-form button[type=submit]'), 'Se connecter');
+  await page.evaluate(() => { window.__AUTH_ERR = { code: 'auth/network-request-failed' }; window.__AUTH_TRIES = 0; });
+  await page.click('#login-form button[type=submit]');
+  await page.waitForFunction(() => /serveur ne répond pas/.test(document.getElementById('login-error').textContent), null, { timeout: 5000 });
+  assert.equal(await page.evaluate(() => window.__AUTH_TRIES), 2, 'un nouvel essai tout seul');
+  await page.evaluate(() => { window.__AUTH_ERR = { code: 'auth/weird' }; });
+  await page.click('#login-form button[type=submit]');
+  await page.waitForFunction(() => /\(weird\)/.test(document.getElementById('login-error').textContent));
+  await page.click('#login-form button:has-text("Mot de passe oublié")');
+  await page.waitForFunction(() => /E-mail envoyé à athlete@example\.com/.test(document.getElementById('login-error').textContent));
+  assert.equal(await page.evaluate(() => window.__AUTH_RESET), 'athlete@example.com');
   await o.ctx.close();
 });
