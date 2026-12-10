@@ -647,7 +647,7 @@ function prValidateWeek(){
 }
 
 // ─── Comprendre ton plan (plan-adapt.js : paEvolution) ─────────────────
-const PE_KIND = { maj: 'MAJ le plan', autopilot: 'Pilote de nuit', after: 'Après une séance', chat: 'Mon plan (Coach)', coach: 'Coach', adapt: 'Séance écourtée', taper: 'Affûtage', imprevu: 'Imprévu', week: 'Semaine validée', hist: 'Recalé sur ton historique', pick: 'Choix classique / pro', libplan: 'Prépa version pro', lib: 'Séances de pro', vma: 'Allures recalées sur ta VMA', vmatest: 'Test VMA posé', vmasplit: 'Test VMA en 3 séances', small: 'Petits ajustements', home: 'Validé depuis l\'accueil' };
+const PE_KIND = { maj: 'MAJ le plan', autopilot: 'Pilote de nuit', after: 'Après une séance', chat: 'Mon plan (Coach)', coach: 'Coach', adapt: 'Séance écourtée', taper: 'Affûtage', imprevu: 'Imprévu', week: 'Semaine validée', hist: 'Recalé sur ton historique', pick: 'Choix classique / pro', libplan: 'Prépa version pro', lib: 'Séances de pro', vma: 'Allures recalées sur ta VMA', vmatest: 'Test VMA posé', vmasplit: 'Test VMA en 3 séances', swap: 'Séances inversées', small: 'Petits ajustements', home: 'Validé depuis l\'accueil' };
 function openPlanEvolution(){
   if(document.getElementById('pe-ov')) return;
   _prCss();

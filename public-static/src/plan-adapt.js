@@ -829,3 +829,21 @@ function paHistUndo(){
   if(typeof showToast === 'function') showToast('Recalage annulé', '↩');
   if(typeof renderHome === 'function') try { renderHome(); } catch(e) { diagSilent(e, 'plan-adapt:paHistUndo'); }
 }
+
+// échange demandé (une fois, admin) : 5 km rapide du 10 déc. ↔ 5 × 800 m suivant ; chaque séance garde sa date, prend le contenu de l'autre
+const PA_SWAP = { day: '2026-12-10', until: '2026-12-14', a: /\b5\s*(km|000\s*m)/i, b: /5\s*[×x]\s*800/i, to: '2026-12-20' };
+function paSwapOnce(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._swap_v1 || today < PA_SWAP.day || today > PA_SWAP.until) return null;
+  const S = prSessions(st), tx = function(s){ return s.title + ' ' + s.detail; };
+  const A = S.filter(function(s){ return s.date === PA_SWAP.day && !s.skip && PA_SWAP.a.test(tx(s)) && !PA_SWAP.b.test(tx(s)); });
+  const B = S.filter(function(s){ return !s.done && !s.skip && s.date > PA_SWAP.day && s.date <= PA_SWAP.to && PA_SWAP.b.test(tx(s)); });
+  if(A.length !== 1 || B.length !== 1) return null;
+  const a = A[0], b = B[0], o = function(s){ return { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }; };
+  const put = function(s, n){ const x = JSON.parse(st[s.key]); x.d = n.t + (n.d ? '|' + n.d : ''); x.km = n.km; x.type = n.type; delete x.lib; x._modified = true; x._seq = (x._seq || 0) + 1; st[s.key] = JSON.stringify(x); };
+  put(a, o(b)); put(b, o(a));
+  const ch = function(s, n){ return { ref: s.key, field: 'session', title: s.title, type: s.type, date: s.date, before: o(s), after: n, kind: 'swap', reason: 'Séances inversées à ta demande' }; };
+  const h = (st._plan_reviews || []).slice(-5); h.push({ date: today, at: new Date().toISOString(), kind: 'swap', n: 2, changes: [ch(a, o(b)), ch(b, o(a))] });
+  st._plan_reviews = h; st._swap_v1 = today;
+  return { a: a.key, b: b.key, ta: b.title, tb: a.title };
+}

@@ -109,8 +109,8 @@ test('test VMA en 3 séances le jeudi : échauffement, demi-Cooper seul, retour 
   const p = app.prAnalyze().proposals.find((x) => x.kind === 'vmatest');
   app.prApplyChanges([p], { kind: 'vmatest', at: 'x' });
   app.ctx.state[p.key + '_sched'] = JSON.stringify({ time: '18:00' });
-  assert.ok(app.vmaSplitAuto(), 'découpé');
-  assert.equal(app.vmaSplitAuto(), null, 'une fois');
+  const s0 = app.prSessions(app.ctx.state).find((x) => x.key === p.key);
+  assert.ok(app.prApplyChanges(app.vmaSplitChanges(app.ctx.state, s0, '2026-12-03', 48), { kind: 'vmasplit', at: 'y' }).n, 'découpé');
   const day = app.prSessions(app.ctx.state).filter((s) => s.date === '2026-12-03' && !s.skip);
   assert.deepEqual(plain(day.map((s) => s.title + ' · ' + s.type + ' · ' + s.kmPlan)), ['Échauffement · test VMA · ef · 5', 'VMA · test demi-Cooper · frac · ' + day[1].kmPlan, 'Retour au calme · test VMA · ef · 2.5']);
   assert.ok(day[1].kmPlan >= 1.5 && day[1].kmPlan <= 1.8, 'km du test ≈ cible : ' + day[1].kmPlan);

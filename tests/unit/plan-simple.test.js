@@ -94,3 +94,21 @@ test('relevé des écrans du plan dans le diagnostic', () => {
   assert.match(app.usagePlanText(d), /^Écrans du plan : MAJ le plan ×5, Comprendre ton plan ×1, .*Ma saison jamais/);
   assert.match(app.stReportText({ plan: app.usagePlanText(d) }), /Écrans du plan/);
 });
+
+test('séances inversées à la demande : 5 km rapide du 10 déc. ↔ 5 × 800 m de la semaine suivante, une fois, même si la séance du jour est validée', () => {
+  const st = synthPlan({ km: [30, 34, 38, 40, 42, 44, 30, 20], start: '2026-12-07' });
+  const ka = 'extra_w1_s1', kb = 'extra_w2_s1';
+  st[ka] = JSON.stringify(Object.assign(JSON.parse(st[ka]), { sched_date: '2026-12-10', sched_day: 4 }));
+  st[ka] = JSON.stringify(Object.assign(JSON.parse(st[ka]), { d: '10 km dont 5 km rapide|2 km EF · 5 km à 4\'00/km · 3 km EF', km: 10, type: 'tempo' }));
+  st[kb] = JSON.stringify(Object.assign(JSON.parse(st[kb]), { d: 'Fractionné 5 × 800 m|3 km EF · 5 × 800 m à 3\'45/km · 2 km EF', km: 9, type: 'frac' }));
+  st[ka + '_done'] = true; st[ka + '_km'] = '9.1';
+  const app = loadApp({ now: '2026-12-10T19:00:00+01:00', state: st });
+  assert.equal(app.paSwapOnce(app.ctx.state, '2026-12-09'), null, 'pas avant le jour');
+  const r = app.paSwapOnce(app.ctx.state, '2026-12-10');
+  assert.ok(r, 'inversées');
+  const A = JSON.parse(app.ctx.state[ka]), B = JSON.parse(app.ctx.state[kb]);
+  assert.match(A.d, /^Fractionné 5 × 800 m\|/); assert.equal(A.type, 'frac'); assert.equal(A.km, 9); assert.equal(A.sched_date, '2026-12-10');
+  assert.match(B.d, /^10 km dont 5 km rapide\|/); assert.equal(B.type, 'tempo'); assert.equal(B.km, 10);
+  assert.equal(app.ctx.state._plan_reviews.slice(-1)[0].kind, 'swap');
+  assert.equal(app.paSwapOnce(app.ctx.state, '2026-12-11'), null, 'une fois');
+});

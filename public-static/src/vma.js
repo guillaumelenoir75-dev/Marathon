@@ -17,9 +17,7 @@ function vmaKmh(v){ return String(Math.round(v * 10) / 10).replace('.', ',') + '
 const VMA_ZONES = [['ef', 'Endurance (EF)', 0.65, 0.70], ['marathon', 'Allure marathon', 0.80, 0.84], ['semi', 'Allure semi', 0.85, 0.88], ['seuil', 'Seuil (tempo)', 0.86, 0.90],
   ['10k', 'Allure 10 km', 0.90, 0.92], ['vmal', 'VMA longue (800 – 1 000 m)', 0.95, 1.0], ['vmac', 'VMA courte (30/30, 200 – 400 m)', 1.0, 1.08]];
 function vmaZones(kmh){ return VMA_ZONES.map(function(z){ return { k: z[0], t: z[1], lo: z[2], hi: z[3], fast: prPace(3600 / (kmh * z[3])), slow: prPace(3600 / (kmh * z[2])) }; }); }
-// ─── VMA = référence unique des allures (demandé) : tant qu'un test fiable a ≤ 70 jours (vmaFresh), toutes les allures de l'app
-// viennent de la VMA mesurée — zones de Statistiques (bsZonePaces), allure EF (getBestEfPace), séances du plan (prPaceProposals :
-// EF, seuil, fractionné, vitesse), séances de pro (slCtx) ; l'allure course reste celle de l'objectif (dans la plage semi de la VMA)
+// VMA = référence unique des allures tant qu'un test fiable a ≤ 70 jours (zones, EF, plan, séances de pro) ; allure course = objectif
 const VMA_REF_PCT = { E: [0.65, 0.70], M: [0.80, 0.84], H: [0.85, 0.88], T: [0.86, 0.90], K10: [0.90, 0.92], I: [0.95, 1.0], R: [1.0, 1.08] };
 function vmaRef(st, today){ return typeof vmaFresh === 'function' ? vmaFresh(st || state, today) : null; }
 // plage [rapide, lente] en s/km pour une zone (E, M, H, T, K10, I, R)
@@ -133,25 +131,11 @@ function vmaTestProposal(st, a, loose){
     src: 'calcul', kind: 'vmatest', reason: (last ? 'Dernier test VMA il y a ' + Math.round(prDays(last.date, today) / 7) + ' semaines' : 'Aucun test VMA') + ' : un demi-Cooper (6 min à fond) mesure ta VMA et recale toutes tes allures' + (tg ? ' ; vise ~' + vmaM(tg) : '') + '.',
     short: 'Demi-Cooper : 6 min à fond pour mesurer ta VMA' + (tg ? ' (vise ~' + vmaM(tg) + ')' : '') + '.' };
 }
-// une fois (compte admin, demandé) : le test de la semaine prochaine est posé tout de suite, annulable dans « Comprendre ton plan »
-const VMA_INS_FROM = '2026-11-29', VMA_INS_UNTIL = '2026-12-06';
-function vmaAutoInsert(){
-  try {
-    if(typeof state === 'undefined' || !state || state._vma_ins || !state._plan_engine || (typeof _prepView !== 'undefined' && _prepView) || (typeof _adminPreviewUid !== 'undefined' && _adminPreviewUid) || !window._prPrefetchDone) return null;
-    const today = prTodayIso(); if(!(typeof isAdmin === 'function' && isAdmin()) || today < VMA_INS_FROM || today > VMA_INS_UNTIL) return null;
-    const a = prAnalyze(), p = vmaTestProposal(state, a) || vmaTestProposal(state, a, true); if(!p) return null;   // rien de bien placé : nouvel essai demain
-    const r = prApplyChanges([p], { kind: 'vmatest', vdot: a.fit && a.fit.vdot, at: new Date().toISOString() });
-    state._vma_ins = today; save();
-    if(r.n && typeof showToast === 'function') showToast('Test VMA ajouté ' + prFmtDate(p.date, { weekday: 'long', day: 'numeric' }), '🎯');
-    return r.n ? p : null;
-  } catch(e) { if(typeof diagSilent === 'function') diagSilent(e, 'vma:vmaAutoInsert'); return null; }
-}
 // ─── Test en 3 séances (demandé) : échauffement · demi-Cooper seul · retour au calme, le même jour ───
 // une activité Strava par partie : le test est validé et analysé seul (distance en 6 min, tours, FC de fin) ; l'échauffement
 // (lignes droites) et le retour au calme (FC encore haute) sont écartés des analyses d'endurance (vmaIsPart : allure EF,
 // niveau des sorties, foulée, dérive, absorption, contrôle de séance) mais comptent dans les km
 const VMA_WARM = 'Échauffement · test VMA', VMA_COOL = 'Retour au calme · test VMA', VMA_PART_RE = /^(Échauffement|Retour au calme) · test VMA/i;
-const VMA_SPLIT_FROM = '2026-11-30', VMA_SPLIT_DAY = '2026-12-03';
 function vmaIsPart(s){ return !!s && VMA_PART_RE.test(String(s.title || '')); }
 function vmaHm(t, add){ const m = /^(\d{1,2})[:h](\d{2})/.exec(String(t || '')); if(!m) return null; const x = Math.min(23 * 60 + 59, +m[1] * 60 + +m[2] + add); return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); }
 // changements qui découpent la séance du test s (non faite) : la séance devient l'échauffement, le test et le retour au calme
@@ -169,21 +153,6 @@ function vmaSplitChanges(st, s, date, vdot){
   if(s.date !== date) C.push({ key: s.key, w: s.w, date: date, field: 'date', title: VMA_WARM, type: 'ef', before: s.date, after: date, kind: 'vmasplit', reason: why });
   [test, cool].forEach(function(a, i){ C.push({ key: 'new:' + date + ':' + i, date: date, field: 'add', title: a.t, type: a.type, before: null, after: a, kind: 'vmasplit', reason: why }); });
   return C;
-}
-// une fois (compte admin, demandé) : le test de cette semaine passe en 3 séances, le jeudi
-function vmaSplitAuto(){
-  try {
-    if(typeof state === 'undefined' || !state || state._vma_split || !state._plan_engine || (typeof _prepView !== 'undefined' && _prepView) || (typeof _adminPreviewUid !== 'undefined' && _adminPreviewUid) || !window._prPrefetchDone) return null;
-    const today = prTodayIso(); if(!(typeof isAdmin === 'function' && isAdmin()) || today < VMA_SPLIT_FROM || today > VMA_SPLIT_DAY) return null;
-    const all = prSessions(state);
-    if(all.some(function(x){ return vmaIsPart(x) && x.date === VMA_SPLIT_DAY; })){ state._vma_split = today; save(); return null; }   // déjà découpé
-    const s = all.filter(function(x){ return !x.done && !x.skip && vmaIsTest(x) && x.date && x.date >= today && x.date <= prAddDays(VMA_SPLIT_DAY, 3); })[0];
-    if(!s) return null;                                                          // pas encore posé : nouvel essai au prochain lancement
-    const r = prApplyChanges(vmaSplitChanges(state, s, VMA_SPLIT_DAY, (prFitness(state) || {}).vdot), { kind: 'vmasplit', at: new Date().toISOString() });
-    state._vma_split = today; save();
-    if(r.n && typeof showToast === 'function') showToast('Test VMA de jeudi en 3 séances', '🎯');
-    return r.n ? s : null;
-  } catch(e) { if(typeof diagSilent === 'function') diagSilent(e, 'vma:vmaSplitAuto'); return null; }
 }
 // une fois par test (compte admin, demandé : la VMA devient la référence unique) : toutes les allures des séances à venir recalées
 // sur la VMA mesurée (EF, seuil, fractionné, vitesse, séances de pro), annulable (« Qui a changé ton plan » › « Allures recalées sur ta VMA »)

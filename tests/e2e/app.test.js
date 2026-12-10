@@ -2817,7 +2817,8 @@ test('Course annulée : résultat, record et analyse retirés ; test 5 km plus r
 test('test VMA demi-Cooper : posé une fois à la meilleure place de la semaine qui vient, résultat saisi à la validation, niveau et allures, « Ma VMA »', async () => {
   assert.ok(semiDb, 'dépend du test du suivi en direct (prépa du semi ouverte)');
   let o = await open('2026-11-29T09:00:00+01:00', semiDb), page = o.page;
-  await page.waitForFunction(() => !!state._vma_ins, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => window._prPrefetchDone, null, { timeout: 15000 });
+  await page.evaluate(() => { const a = prAnalyze(), p = vmaTestProposal(state, a) || vmaTestProposal(state, a, true); prApplyChanges([p], { kind: 'vmatest', at: 'x' }); save(); });
   const S = await page.evaluate(() => { const s = prSessions(state).find((x) => vmaIsTest(x) && !x.done);
     return s ? { w: s.w, ei: s.ei, key: s.key, date: s.date, type: s.type, d: s.detail, hist: (state._plan_reviews || []).some((h) => h.kind === 'vmatest' && !h.undone), race: prepRace().date } : null; });
   if (process.env.SHOTS) console.log('VMA', JSON.stringify(S));
@@ -2905,7 +2906,9 @@ test('MAJ le plan : refuser un changement (décoché → « refuser 1 »), plus 
 test('test VMA de jeudi en 3 séances : échauffement, demi-Cooper seul (saisie de la distance), retour au calme, chacun à valider', async () => {
   assert.ok(semiDb, 'dépend du test du suivi en direct (prépa du semi ouverte)');
   const o = await open('2026-11-30T09:00:00+01:00', semiDb), page = o.page;
-  await page.waitForFunction(() => !!state._vma_split, null, { timeout: 15000 });
+  await page.waitForFunction(() => window._prPrefetchDone, null, { timeout: 15000 });
+  await page.evaluate(() => { const a = prAnalyze(), p = vmaTestProposal(state, a) || vmaTestProposal(state, a, true); prApplyChanges([p], { kind: 'vmatest', at: 'x' });
+    const s = prSessions(state).find((x) => vmaIsTest(x) && !x.done); prApplyChanges(vmaSplitChanges(state, s, '2026-12-03'), { kind: 'vmasplit', at: 'y' }); save(); });
   const D = await page.evaluate(() => prSessions(state).filter((s) => s.date === '2026-12-03' && !s.skip).map((s) => ({ t: s.title, k: s.key, w: s.w, ei: s.ei, km: s.kmPlan })));
   assert.deepEqual(D.map((s) => s.t), ['Échauffement · test VMA', 'VMA · test demi-Cooper', 'Retour au calme · test VMA']);
   assert.equal(await page.evaluate(() => state._plan_reviews.slice(-1)[0].kind), 'vmasplit');
