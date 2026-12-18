@@ -2964,12 +2964,14 @@ test('connexion : la vraie raison d\'un échec (trop d\'essais, réseau), nouvel
 test('prépa du semi de Paris → marathon de Paris (4 avril) : une fois au lancement, semi en étape B, allures recalées', async () => {
   assert.ok(semiDb, 'dépend du test du suivi en direct (prépa du semi ouverte)');
   const o = await open('2026-12-18T09:00:00+01:00', semiDb), page = o.page;
-  await page.waitForFunction(() => !!state._mara_v1 && !!state._long30_v1, null, { timeout: 15000 });
+  await page.waitForFunction(() => !!state._mara_v1 && !!state._long30_v1 && !!state._mara_fix_v1, null, { timeout: 15000 });
   const R = await page.evaluate(() => { const S = prSessions(state);
     return { name: prepRace().name, date: prepRace().date, mara: S.filter((s) => s.type === 'race' && s.date === '2027-04-04').length,
-      semi: S.filter((s) => s.type === 'race' && s.date === '2027-03-07').map((s) => s.x._season), long: Math.max(...S.filter((s) => s.type === 'long' && !s.skip).map((s) => s.kmPlan)) }; });
+      semi: S.filter((s) => s.type === 'race' && s.date === '2027-03-07').map((s) => s.x._season), long: Math.max(...S.filter((s) => s.type === 'long' && !s.skip).map((s) => s.kmPlan)),
+      raceWeek: S.filter((s) => !s.skip && s.date >= '2027-03-29' && s.date <= '2027-04-04').length, l32: (S.find((s) => s.kmPlan === 32) || {}).detail || '' }; });
   assert.equal(R.name, 'Marathon de Paris'); assert.equal(R.date, '2027-04-04'); assert.equal(R.mara, 1);
   assert.deepEqual(R.semi, ['se-semi-paris-2027']); assert.equal(R.long, 32, 'sortie longue de 32 km : ' + R.long);
+  assert.equal(R.raceWeek, 5, 'semaine du marathon : 4 séances + la course'); assert.match(R.l32, /10 km à 4'30 \/km \(allure marathon\)/);
   await page.waitForFunction(() => /Marathon/.test((document.getElementById('sc-home') || document.body).textContent) && !/Semi Paris 2027/.test(document.getElementById('sc-home').textContent), null, { timeout: 8000 })
     .catch(async () => { throw new Error('accueil : ' + (await page.evaluate(() => document.getElementById('sc-home').textContent.slice(0, 300)))); });
   assert.deepEqual(o.errors, []);

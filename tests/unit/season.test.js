@@ -106,3 +106,33 @@ test('marathon de Paris : deux sorties longues de 30 km (mi-février) et 32 km a
   assert.equal(st._plan_reviews.slice(-1)[0].kind, 'long30');
   assert.equal(app.seasonLongPeaks(st, '2026-12-20'), null, 'une fois');
 });
+
+test('marathon de Paris : prépa revue (audit) — progression ≤ +12 %/sem., longues régulières, semaine du marathon complète, allures gardées par le recalage VMA, annulable', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
+  st.onboarding = { course: 'Semi-marathon', date: '2027-03-07', race_name: 'Semi Paris 2027', sessions: '4', niveau: 'Intermédiaire', km_semaine: '35', target_time: '01:28:30' };
+  let app = loadApp({ now: '2026-12-18T10:00:00+01:00', state: st });
+  app.seasonToMarathon(st, '2026-12-18'); app.seasonLongPeaks(st, '2026-12-18');
+  const r = app.seasonMaraFix(st, '2026-12-18');
+  assert.ok(r && r.n >= 50, J(r));
+  assert.equal(app.seasonMaraFix(st, '2026-12-19'), null, 'une fois');
+  st._vma_manual = [{ date: '2026-12-17', m: 1640, hr: 188 }];
+  app = loadApp({ now: '2026-12-18T10:00:00+01:00', state: st });                    // course objectif relue : le marathon
+  const S = app.prSessions(st).filter((s) => !s.skip && s.date >= '2026-12-21');
+  const wk = {}; S.forEach((s) => { const m = app.prMonday(s.date).toISOString().slice(0, 10); (wk[m] = wk[m] || []).push(s); });
+  const W = Object.keys(wk).sort().map((m) => ({ m, km: wk[m].filter((s) => s.type !== 'race').reduce((a, s) => a + s.kmPlan, 0), n: wk[m].length, long: Math.max(0, ...wk[m].filter((s) => s.type === 'long').map((s) => s.kmPlan)) }));
+  let best = 44, bestL = 14;
+  W.forEach((w) => { assert.ok(w.km <= best * 1.12 + 0.5, w.m + ' : ' + w.km + ' km après ' + best); best = Math.max(best, w.km);
+    assert.ok(w.long <= bestL + 4, w.m + ' : longue ' + w.long + ' après ' + bestL); bestL = Math.max(bestL, w.long); });
+  const last = W[W.length - 1]; assert.equal(last.m, '2027-03-29'); assert.ok(last.n >= 5, 'semaine du marathon : 4 séances + la course');
+  assert.equal(Math.max(...W.map((w) => w.long)), 32);
+  // recalage des allures sur la VMA : rien ne bouge (allures déjà à ta VMA), allure marathon des longues jamais prise pour de l'EF
+  // (allure marathon des séances à allure course : allure réaliste du moment tant que le niveau n'atteint pas l'objectif)
+  const P = J(app.prAnalyze().proposals.filter((p) => p.field === 'detail' && !/allure marathon\)/.test(p.after) || (p.field === 'detail' && p.type === 'long')));
+  assert.deepEqual(P.map((p) => p.title + ' : ' + p.after), []);
+  const s32 = S.find((s) => s.kmPlan === 32); assert.match(s32.detail, /10 km à 4'30 \/km \(allure marathon\)/);
+  assert.equal(app.prIntent ? app.prIntent(S.find((s) => /Rythme semi 3/.test(s.title))) : 'H', 'H');
+  // annulable d'un coup
+  const before = st.extra_w7_s1;
+  assert.ok(app.prUndoReview(st._plan_reviews.length - 1) !== false);
+  assert.notEqual(st.extra_w7_s1, before);
+});

@@ -113,6 +113,7 @@ function prIntent(s){
   if(s.type === 'race') return 'race';
   if(s.type === 'ef' || s.type === 'long' || s.type === 'rest') return s.type === 'rest' ? null : 'E';
   if(/as21|as10|as42|allure semi|allure 10|allure marathon|allure course|allure objectif|\bam\b/.test(t)) return 'race';
+  if(/rythme (du )?semi/.test(t)) return 'H';                                      // allure du semi dans une prépa d'une autre distance
   const mm = t.match(/(\d+)\s*[×x]\s*(\d[\d\s]*?)\s*m\b/), mn = t.match(/(\d+)\s*[×x]\s*(\d+(?:[,.]\d+)?)\s*min/);
   const repM = mm ? parseInt(mm[2].replace(/\s/g, '')) : null, repMin = mn ? parseFloat(mn[2].replace(',', '.')) : null;
   if(/tempo|seuil/.test(t) || (repM && repM >= 2000) || (repMin && repMin >= 6)) return 'T';
@@ -308,8 +309,9 @@ const prVo2 = function(paceSec){ const v = 60000 / paceSec; return -4.6 + 0.1822
 function prOrigPaces(st){
   const orig = {};
   (st._plan_reviews || []).forEach(function(h){ if(h.undone) return; (h.changes || []).forEach(function(c){
-    if(orig[c.ref] !== undefined) return;
-    const d = c.field === 'detail' ? String(c.before || '') : c.field === 'session' && c.before && typeof c.before === 'object' ? String(c.before.d || '') : null;
+    const rw = c.kind === 'rewrite' && c.after && c.after.d;                        // séance réécrite (révision du plan) : nouvelle origine
+    if(orig[c.ref] !== undefined && !rw) return;
+    const d = rw ? String(c.after.d) : c.field === 'detail' ? String(c.before || '') : c.field === 'session' && c.before && typeof c.before === 'object' ? String(c.before.d || '') : null;
     if(d === null) return;
     const m = d.match(PR_PACE_RE); orig[c.ref] = m ? { lo: prParsePace(m[1], m[2]), hi: m[3] ? prParsePace(m[3], m[4]) : prParsePace(m[1], m[2]) } : null;
   }); });
@@ -367,7 +369,7 @@ function prPaceProposals(st, fit, opt){
     let nmid, why, short;
     if(it === 'E'){
       // EF : uniquement si ton allure EF réelle (FC ≤ plafond EF, hrEfMax) sort nettement de la plage ; jamais les footings « très facile »
-      if(!efRef || opt.postRace || /très facile|récup/i.test(s.title + ' ' + s.detail)) return;
+      if(!efRef || opt.postRace || s.pace.hi < efRef - 40 || /très facile|récup/i.test(s.title + ' ' + s.detail)) return;   // 1re allure bien plus vive que l'EF : bloc à allure course d'une longue
       if(efRef >= s.pace.lo - 10 && efRef <= s.pace.hi + 10) return;
       if(opt.drift && opt.drift.avg >= 5 && efRef < s.pace.lo) return;                   // dérive cardiaque élevée : on n'accélère pas l'EF
       nmid = efRef + (s.pace.hi - s.pace.lo) / 2 - 5;
@@ -385,8 +387,8 @@ function prPaceProposals(st, fit, opt){
       const pct = prVo2(mid0) / vPlan;                        // intensité relative voulue par le plan
       nmid = paceAtPct(fit.vdot, pct);
       why = 'ton niveau a évolué (équivalent VDOT ' + fit.vdot.toFixed(1).replace('.', ',') + ' contre ' + vPlan.toFixed(1).replace('.', ',') + ' prévu par le plan) : même intensité, allure ajustée';
-      short = { T: 'Seuil', I: 'Fractionné', R: 'Vitesse' }[it] + ' : même effort que prévu, à ton niveau actuel.';
-      if(VT && (it === 'I' || it === 'R' || it === 'T')){ nmid = 3600 / VT.vma / (paceAtPct(vPlan, 1) / mid0); why = 'ta VMA mesurée (' + vmaKmh(VT.vma) + ', demi-Cooper) : même % de VMA que prévu'; short = 'Réglé sur ta VMA mesurée (' + vmaKmh(VT.vma) + ').'; }
+      short = { T: 'Seuil', I: 'Fractionné', R: 'Vitesse', H: 'Rythme semi' }[it] + ' : même effort que prévu, à ton niveau actuel.';
+      if(VT && /^[IRTH]$/.test(it)){ const g = vmaRange(VT.vma, it); nmid = (g[0] + g[1]) / 2; why = 'ta VMA mesurée (' + vmaKmh(VT.vma) + ', demi-Cooper) : ' + Math.round(VMA_REF_PCT[it][0] * 100) + '-' + Math.round(VMA_REF_PCT[it][1] * 100) + ' % de ta VMA'; short = 'Réglé sur ta VMA mesurée (' + vmaKmh(VT.vma) + ').'; }
     }
     if(opt.calib === 'prudent' && nmid < mid && it !== 'E') nmid += 3;          // allures proposées souvent pas tenues : un peu plus prudent
     if(Math.abs(mid - nmid) < 4){ tr(s, it, 'ok', { target: prPace(nmid) }); return; }   // écart < 4 s/km : on laisse
