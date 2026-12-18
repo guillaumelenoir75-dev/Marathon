@@ -46,7 +46,7 @@ test('prépa à venir : programme généré depuis son début (pas depuis aujour
   const app = loadApp({ now: '2026-10-30T09:00:00+01:00', state: base(), race: RACE });
   const P = J(app.nrBuild({ cat: 'Semi-marathon', date: '2027-03-07', name: 'Semi de Paris', target: 5580, start: '2026-11-30', sessions: 4 }));
   assert.equal(P.meta.start, '2026-11-30'); assert.equal(P.meta.date, '2027-03-07'); assert.equal(P.meta.target, '1:33:00');
-  assert.equal(P.meta.weeks, 13, '13 semaines du 30 nov. au 7 mars (et pas 18 depuis aujourd\'hui)');
+  assert.equal(P.meta.weeks, 14, '14 semaines du lundi 30 nov. au dimanche 7 mars (et pas 18 depuis aujourd\'hui)');
   const S = Object.keys(P.state).filter((k) => /^extra_w\d+_s\d+$/.test(k)).map((k) => JSON.parse(P.state[k]));
   assert.ok(S.every((x) => x.sched_date >= '2026-11-30'), 'rien avant le début');
   const race = S.filter((x) => x.type === 'race').pop();

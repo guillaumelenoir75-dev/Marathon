@@ -261,3 +261,53 @@ async function seasonRemove(id){
   try { renderHome(); } catch(e) { diagSilent(e, 'season:seasonRemove'); }
   seasonRender('↩ ' + _seEsc(r.name) + ' retirée' + (kept.length ? ' (' + kept.length + ' séance' + (kept.length > 1 ? 's' : '') + ' déjà faite' + (kept.length > 1 ? 's' : '') + ' ou retouchée' + (kept.length > 1 ? 's' : '') + ' gardée' + (kept.length > 1 ? 's' : '') + ')' : ''));
 }
+
+// ─── Demandé (18 déc.) : la prépa du semi de Paris devient la prépa du marathon de Paris (4 avril 2027) ───
+// une fois (compte admin) : objectif marathon, semaines à venir recalculées par le générateur (semaines passées et en cours
+// gardées, ni séance faite ni semaine avec une séance faite touchée), semi du 7 mars gardé en course étape B (seasonRaceChanges :
+// course insérée, 2 jours avant allégés, récupération), allures recalées ensuite sur la VMA (vmaAutoApply) ; chargé à la
+// demande par preps.js le temps de la bascule. Renvoie {weeks, sessions, semi} ou null (prépa qui n'est pas celle du semi)
+const SE_MARA = { date: '2027-04-04', name: 'Marathon de Paris', target: '03:10:00', semi: { id: 'se-semi-paris-2027', name: 'Semi de Paris', date: '2027-03-07', km: 21.1, prio: 'B' } };
+function seasonToMarathon(st, today){
+  st = st || state; today = today || prTodayIso();
+  let ob = st.onboarding; if(typeof ob === 'string') try { ob = JSON.parse(ob); } catch(e) { ob = null; }
+  if(!ob || st._mara_v1 || !st.plan_start_date || ob.course !== 'Semi-marathon' || ob.date !== SE_MARA.semi.date) return null;
+  const ob2 = Object.assign({}, ob, { course: 'Marathon', date: SE_MARA.date, race_name: SE_MARA.name, race_distance_km: 42.195, target_time: SE_MARA.target, plan_start_date: st.plan_start_date });
+  const gen = generateAthletePlan(Object.assign({}, ob2, { recette: st._recette || null }));
+  const mon = prIso(prMonday(st.plan_start_date)), cw = Math.floor(_seDays(mon, today) / 7) + 1;
+  // heure du semi d'après sa séance « course » actuelle
+  const old = prSessions(st).filter(function(s){ return s.type === 'race' && s.date === SE_MARA.semi.date; })[0];
+  const semi = Object.assign({}, SE_MARA.semi, { time: (old && old.x.sched_time) || '09:30' });
+  let nW = 0, nS = 0;
+  for(let w = cw + 1; w <= 60; w++){
+    let keep = false, ei = 0;
+    for(; ei <= 50 && st['extra_w' + w + '_s' + ei] !== undefined; ei++) if(st['extra_w' + w + '_s' + ei + '_done'] || st['extra_w' + w + '_s' + ei + '_km'] != null) keep = true;
+    const has = gen['extra_w' + w + '_s0'] !== undefined;
+    if(keep || (!ei && !has)) { if(!has && !ei) break; continue; }
+    for(let i = 0; i < ei; i++) ['', '_skip', '_skip_reason', '_sched', '_perf'].forEach(function(x){ delete st['extra_w' + w + '_s' + i + x]; });
+    delete st['meta_w' + w];
+    if(!has) continue;
+    for(let i = 0; i <= 50 && gen['extra_w' + w + '_s' + i] !== undefined; i++){
+      let v = gen['extra_w' + w + '_s' + i];
+      // course test du générateur : le vrai semi (7 mars) en tient lieu → sortie longue EF aux mêmes km
+      try { const x = JSON.parse(v); if(x.type === 'race' && x.sched_date !== SE_MARA.date){ x.type = 'long'; x.d = 'Sortie longue EF|' + x.km + ' km EF · allure confort, FC basse'; v = JSON.stringify(x); } } catch(e) {}
+      if(typeof shoeForType === 'function') try { const x = JSON.parse(v); if(!x.shoe) x.shoe = shoeForType(x.type); v = JSON.stringify(x); } catch(e) {}
+      st['extra_w' + w + '_s' + i] = v; nS++;
+    }
+    if(gen['meta_w' + w] !== undefined) st['meta_w' + w] = gen['meta_w' + w];
+    nW++;
+  }
+  ['plan_version', 'plan_peak_week', 'plan_config'].forEach(function(k){ if(gen[k] !== undefined) st[k] = gen[k]; });
+  st.onboarding = ob2; st.target_time = SE_MARA.target; st.race_distance_km = 42.195;
+  // le semi : course étape « à fond » dans la nouvelle prépa
+  const C = seasonRaceChanges(st, semi);
+  // la sortie longue des 6 jours avant le semi : remplacée par le semi lui-même
+  if(!C.error) prSessions(st).forEach(function(s){ const d = _seDays(s.date || '', semi.date); if(!s.done && !s.skip && s.type === 'long' && d >= 1 && d <= 6){ C.sets[s.key + '_skip'] = true; C.sets[s.key + '_skip_reason'] = 'remplacée par le ' + semi.name; C.prev[s.key + '_skip'] = null; C.prev[s.key + '_skip_reason'] = null; C.notes.push(s.title + ' → retirée (semi)'); } });
+  if(!C.error){ Object.keys(C.sets).forEach(function(k){ st[k] = C.sets[k]; }); semi.applied = { at: new Date().toISOString(), next: false, sets: C.sets, prev: C.prev, notes: C.notes }; }
+  const S = st._season && Array.isArray(st._season.races) ? st._season.races.filter(function(r){ return r.id !== semi.id; }) : [];
+  st._season = { races: S.concat([semi]) };
+  // repères liés aux anciennes séances à venir : effacés (les allures sont recalées sur la VMA au lancement suivant)
+  ['_vma_apply', '_plan_refused', '_lib_pick', '_coach_review', '_goal_check'].forEach(function(k){ delete st[k]; });
+  st._mara_v1 = today;
+  return { weeks: nW, sessions: nS, semi: !C.error, from: cw + 1 };
+}

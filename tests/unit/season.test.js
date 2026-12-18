@@ -66,3 +66,27 @@ test('étape de saison jamais prise pour la course objectif (analyse de course)'
   const app = loadApp({ now: NOW, state: st });
   assert.equal(app.raFromSnap(st, { dist: '10 km', date: '2026-12-06', result: '41:00' }), null);
 });
+
+test('prépa du semi de Paris → prépa du marathon de Paris : semaines à venir recalculées, passé gardé, semi en étape B, une fois', () => {
+  const st = synthPlan({ start: '2026-11-23', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 40, 32, 25] });
+  st.onboarding = { course: 'Semi-marathon', date: '2027-03-07', race_name: 'Semi Paris 2027', sessions: '4', niveau: 'Intermédiaire', km_semaine: '35', target_time: '01:28:30' };
+  st.extra_w3_s0_done = true; st.extra_w3_s0_km = '9';
+  st.extra_w6_s0_done = true; st.extra_w6_s0_km = '8';                       // séance faite en avance : semaine 6 gardée
+  const w4 = st.extra_w4_s1, w6 = st.extra_w6_s1;
+  const app = loadApp({ now: '2026-12-18T10:00:00+01:00', state: st });
+  const r = app.seasonToMarathon(st, '2026-12-18');
+  assert.ok(r && r.weeks >= 10, J(r)); assert.equal(r.from, 5); assert.equal(r.semi, true);
+  assert.equal(st.onboarding.course, 'Marathon'); assert.equal(st.onboarding.date, '2027-04-04'); assert.equal(st.target_time, '03:10:00');
+  assert.equal(st.extra_w4_s1, w4, 'semaine en cours gardée'); assert.equal(st.extra_w6_s1, w6, 'semaine avec une séance faite gardée');
+  assert.ok(st.extra_w3_s0_done, 'séance faite gardée');
+  const S = app.prSessions(st);
+  const mara = S.filter((s) => s.type === 'race' && s.date === '2027-04-04');
+  assert.equal(mara.length, 1, 'le marathon le 4 avril');
+  const semi = S.filter((s) => s.type === 'race' && s.date === '2027-03-07');
+  assert.equal(semi.length, 1, 'le semi une seule fois'); assert.equal(semi[0].x._season, 'se-semi-paris-2027');
+  assert.ok(S.some((s) => s.type === 'long' && s.kmPlan >= 26 && s.date > '2027-01-15'), 'sorties longues de marathon');
+  assert.ok(!S.some((s) => s.type === 'long' && !s.skip && s.date >= '2027-03-01' && s.date < '2027-03-07'), 'pas de sortie longue juste avant le semi');
+  assert.equal(st._season.races[0].prio, 'B'); assert.ok(st._season.races[0].applied);
+  assert.equal(st.onboarding.race_name, 'Marathon de Paris');
+  assert.equal(app.seasonToMarathon(st, '2026-12-19'), null, 'une fois');
+});

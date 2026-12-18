@@ -156,7 +156,9 @@ function generateAthletePlan(ob){
   // Plaisir sans date : 16 semaines par défaut (un semestre), min 8
   let numWeeks=isPlaisir?16:minW;
   if(ob.date){
-    const diff=Math.floor((new Date(ob.date)-(ob.plan_start_date?new Date(ob.plan_start_date+'T00:00:00'):new Date()))/(7*24*3600*1000));   // prépa à venir : semaines depuis son début
+    let diff=Math.floor((new Date(ob.date)-(ob.plan_start_date?new Date(ob.plan_start_date+'T00:00:00'):new Date()))/(7*24*3600*1000));   // prépa à venir : semaines depuis son début
+    // début fixé : semaines du lundi du début au lundi de la course comprise (un début un lundi et une course un dimanche ne perdent plus la dernière semaine)
+    if(ob.plan_start_date){ const mo=function(x){ const d=new Date(x+'T12:00:00'); d.setDate(d.getDate()-(d.getDay()+6)%7); return d; }; diff=Math.round((mo(ob.date)-mo(ob.plan_start_date))/(7*864e5))+1; }
     if(diff>0) numWeeks=Math.min(Math.max(diff,minW),maxW);
   }
 
