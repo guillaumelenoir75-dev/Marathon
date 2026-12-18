@@ -311,3 +311,26 @@ function seasonToMarathon(st, today){
   st._mara_v1 = today;
   return { weeks: nW, sessions: nS, semi: !C.error, from: cw + 1 };
 }
+// demandé (19 déc.) : deux vraies sorties longues de marathon, une fois (compte admin) — 30 km mi-février (≥ 2 semaines avant le
+// semi) et 32 km dont 10 km à allure marathon vers le 21 mars (2 semaines avant), sur la plus longue sortie de chaque fenêtre ;
+// annulable (« Qui a changé ton plan »). Renvoie {n} ou null
+const SE_LONG = [{ from: '2027-02-01', to: '2027-02-21', km: 30 }, { from: '2027-03-14', to: '2027-03-24', km: 32, mp: 10 }];
+function seasonLongPeaks(st, today){
+  st = st || state; today = today || prTodayIso();
+  let ob = st.onboarding; if(typeof ob === 'string') try { ob = JSON.parse(ob); } catch(e) { ob = null; }
+  if(st._long30_v1 || !ob || ob.course !== 'Marathon' || ob.date !== SE_MARA.date) return null;
+  const S = prSessions(st).filter(function(s){ return !s.done && !s.skip && s.type === 'long' && s.date > today; });
+  const tgt = typeof prTimeSec === 'function' ? prTimeSec(st.target_time || ob.target_time) : 11400, mp = prPace(Math.round((tgt || 11400) / 42.195));
+  const sel = [];
+  SE_LONG.forEach(function(L){
+    const s = S.filter(function(x){ return x.date >= L.from && x.date <= L.to; }).sort(function(a, b){ return b.kmPlan - a.kmPlan; })[0];
+    if(!s || s.kmPlan >= L.km) return;
+    const after = L.mp ? { t: 'Sortie longue ' + L.km + ' km', type: 'long', km: L.km, d: (L.km - L.mp) + ' km EF puis ' + L.mp + ' km à ' + mp + '/km (allure marathon) · ravito comme le jour J : un gel toutes les 40-45 min' }
+      : { t: 'Sortie longue ' + L.km + ' km', type: 'long', km: L.km, d: L.km + ' km EF · allure confort, FC basse · teste ta stratégie de ravito : un gel toutes les 40-45 min' };
+    sel.push({ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: after, kind: 'long30', reason: 'Sortie longue de marathon (' + L.km + ' km), demandée' });
+  });
+  st._long30_v1 = today;
+  if(!sel.length) return { n: 0 };
+  const r = prApplyChanges(sel, { kind: 'long30', at: new Date().toISOString() });
+  return { n: r.n };
+}

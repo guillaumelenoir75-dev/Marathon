@@ -90,3 +90,19 @@ test('prépa du semi de Paris → prépa du marathon de Paris : semaines à veni
   assert.equal(st.onboarding.race_name, 'Marathon de Paris');
   assert.equal(app.seasonToMarathon(st, '2026-12-19'), null, 'une fois');
 });
+
+test('marathon de Paris : deux sorties longues de 30 km (mi-février) et 32 km avec 10 km à allure marathon (~21 mars), une fois, annulables', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
+  st.onboarding = { course: 'Semi-marathon', date: '2027-03-07', race_name: 'Semi Paris 2027', sessions: '4', niveau: 'Intermédiaire', km_semaine: '35', target_time: '01:28:30' };
+  const app = loadApp({ now: '2026-12-19T10:00:00+01:00', state: st });
+  assert.ok(app.seasonToMarathon(st, '2026-12-19'));
+  const r = app.seasonLongPeaks(st, '2026-12-19');
+  assert.equal(r.n, 2, J(r));
+  const L = app.prSessions(st).filter((s) => s.type === 'long' && !s.skip);
+  const a = L.find((s) => s.kmPlan === 30), b = L.find((s) => s.kmPlan === 32);
+  assert.ok(a && a.date >= '2027-02-01' && a.date <= '2027-02-21', 'les 30 km mi-février');
+  assert.ok(b && b.date >= '2027-03-14' && b.date <= '2027-03-24', 'les 32 km 2 semaines avant');
+  assert.match(b.detail, /22 km EF puis 10 km à 4'30\/km \(allure marathon\)/);
+  assert.equal(st._plan_reviews.slice(-1)[0].kind, 'long30');
+  assert.equal(app.seasonLongPeaks(st, '2026-12-20'), null, 'une fois');
+});
