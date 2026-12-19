@@ -38,7 +38,8 @@ function slHr(st){
 // étape : { k: warm|drills|strides|work|float|rec|cool|steady|hill, n: libellé, d: mètres | s: secondes, p: clé d'allure | null, eff: effort (côtes, sensations) }
 // groupe : { rep: N, steps: [...], gap: étape entre les séries (facultatif) }
 const SL_DRILLS = 'Gammes : montées de genoux, talons-fesses, pas chassés, foulées bondissantes (2 × 20 m chacune)';
-const sW = function(min){ return { k: 'warm', n: 'Échauffement', s: min * 60, p: 'E' }; };
+const SL_WARM = 3000;   // demandé : échauffement toujours de 3 km au moins
+const sW = function(){ return { k: 'warm', n: 'Échauffement', d: SL_WARM, p: 'E' }; };
 const sC = function(min){ return { k: 'cool', n: 'Retour au calme', s: min * 60, p: 'E' }; };
 const sSt = function(n, m){ return { rep: n, steps: [{ k: 'strides', n: 'Ligne droite', d: m || 80, p: null, eff: 'progressive jusqu\'à ~90 %, relâchée' }, { k: 'rec', n: 'Retour en marchant', d: m || 80, p: null, eff: 'marche' }] }; };
 const sWk = function(q, p, n){ return Object.assign({ k: 'work', n: n || 'Bloc', p: p }, q); };   // q = { d } ou { s }
@@ -241,7 +242,7 @@ function slText(b){
   const parts = main.map(function(x){ const hasPace = function(y){ return y.rep ? y.steps.some(hasPace) : !!slPaceOf(y, ctx) && (y.k === 'work' || y.k === 'steady'); };
     const f = !firstDone && hasPace(x); if(f) firstDone = true; return slStepTxt(x, ctx, f); });
   const warm = b.steps.filter(function(x){ return x.k === 'warm'; })[0], cool = b.steps.filter(function(x){ return x.k === 'cool'; })[0];
-  return parts.join(' · ') + (isQ && warm ? ' · échauffement ' + Math.round(warm.s / 60) + ' min EF' : '') + (isQ && cool ? ' · retour au calme ' + Math.round(cool.s / 60) + ' min' : '') + (L ? ' · ' + SL_STIM[L.stim].toLowerCase() : '');
+  return parts.join(' · ') + (isQ && warm ? ' · échauffement ' + (warm.d ? String(warm.d / 1000).replace('.', ',') + ' km' : Math.round(warm.s / 60) + ' min') + ' EF' : '') + (isQ && cool ? ' · retour au calme ' + Math.round(cool.s / 60) + ' min' : '') + (L ? ' · ' + SL_STIM[L.stim].toLowerCase() : '');
 }
 // séance du plan → séance détaillée ; lib = x.lib (modèle, palier, niveau et allure EF du jour où elle a été écrite)
 function slOfSession(s, st){
@@ -375,6 +376,19 @@ function slRung(L, wk, ctx, adj){
   if(wk.recov) r -= 1; if(wk.phase === 'taper') r = 0;
   r += adj || 0;
   return Math.max(0, Math.min(n - 1, r));
+}
+// consigne « 2 km EF · … · 2 km EF » : échauffement porté à 3 km, le retour au calme absorbe la différence (1 km au moins, sinon la séance s'allonge) ; null si rien à changer
+function slWarm3(det, km){
+  det = String(det || ''); const m = /^(\d+(?:[,.]\d+)?)\s*km EF\b/.exec(det); if(!m) return null;
+  const w = parseFloat(m[1].replace(',', '.')), add = 3 - w; if(add <= 0) return null;
+  let d = '3 km EF' + det.slice(m[0].length), k = +km || 0;
+  const all = [], re = /(\d+(?:[,.]\d+)?)\s*km EF/g; let x; while((x = re.exec(d))) all.push(x);
+  const last = all.length > 1 ? all[all.length - 1] : null;
+  if(last && /^\s*$/.test(d.slice(last.index + last[0].length).split('·')[0]) && !/récup\s*$/.test(d.slice(0, last.index))){
+    const c = parseFloat(last[1].replace(',', '.')), c2 = Math.max(1, Math.round((c - add) * 2) / 2);
+    d = d.slice(0, last.index) + String(c2).replace('.', ',') + ' km EF' + d.slice(last.index + last[0].length); k += c2 - (c - add);
+  } else k += add;
+  return { d: d, km: Math.round(k * 10) / 10 };
 }
 function slFit(id, r, ctx, km){
   let b = slBuild(id, r, ctx, km);

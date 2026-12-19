@@ -25,7 +25,7 @@ test('bibliothèque : chaque modèle et chaque palier se construit, allures coh�
     const b = app.slBuild(L.id, r, ctx, L.type === 'long' ? 18 : 10); n++;
     assert.ok(b && b.km > 0 && b.min > 10, L.id + ' palier ' + r);
     const A = app.slAsSession(b);
-    if (L.type === 'tempo' || L.type === 'frac') { if (!/^(cotes|circuit)/.test(L.id) && L.stim !== 'force') assert.match(A.d, /\d'\d\d — \d'\d\d \/km/, L.id + ' : 1re allure en fourchette'); assert.match(A.d, /échauffement \d+ min EF/); }
+    if (L.type === 'tempo' || L.type === 'frac') { if (!/^(cotes|circuit)/.test(L.id) && L.stim !== 'force') assert.match(A.d, /\d'\d\d — \d'\d\d \/km/, L.id + ' : 1re allure en fourchette'); assert.match(A.d, /échauffement 3 km EF/); }
     assert.equal(A.lib.id, L.id); assert.equal(A.lib.r, r);
   } });
   assert.ok(n >= 130, n + ' variantes');
@@ -67,7 +67,7 @@ test('adopter la version pro : séances écrites avec leur modèle, annulable ; 
   assert.ok(D.b.steps.length >= 3 && D.why && D.ok);
   assert.deepEqual(JSON.parse(JSON.stringify(D.b.steps.map((x) => x.rep ? 'rep' : x.k))).filter((k) => k === 'drills' || k === 'strides'), [], 'ni gammes ni lignes droites dans l\'échauffement (demandé)');
   assert.equal(D.b.steps[0].k, 'warm'); assert.equal(D.b.steps[D.b.steps.length - 1].k, 'cool');
-  assert.match(app.slStepsText(D.b), /Échauffement 20 min · \d'\d\d–\d'\d\d\/km · FC \d+-\d+/);
+  assert.match(app.slStepsText(D.b), /Échauffement 3 km · \d'\d\d–\d'\d\d\/km · FC \d+-\d+/);
   // le calcul d'allures et les échelles classiques ne touchent plus ces séances
   assert.ok(!a.proposals.some((p) => p.key === k && p.kind !== 'lib') || true);
   const a2 = app.prAnalyze();

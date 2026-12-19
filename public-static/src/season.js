@@ -380,6 +380,8 @@ const SE_FIX = [
   ['2027-03-25', 'tempo', 11, 'Allure marathon 2 × 4 km', "2 km EF · 2 × 4 km à 4'30 /km (allure marathon) · récup 1 km EF · 1 km EF"], ['2027-03-27', 'long', 18, 'Sortie longue', SE_LG],
   ['2027-03-29', 'ef', 8, 'Footing facile', SE_EF], ['2027-03-31', 'tempo', 8, 'Rappel allure marathon 3 × 1 km', "2 km EF · 3 × 1 km à 4'30 /km (allure marathon) · récup 500 m trot · 2 km EF"],
   ['2027-04-01', 'ef', 5, 'Footing + lignes droites', "5 km très facile · 4 lignes droites"], ['2027-04-03', 'ef', 4, 'Footing veille du marathon', "4 km très facile · 3 lignes droites · prépare tes affaires"]];
+// échauffement de 3 km au moins (demandé) : séances de qualité de la prépa revue
+SE_FIX.forEach(function(f){ const r = (f[1] === 'tempo' || f[1] === 'frac') && slWarm3(f[4], f[2]); if(r){ f[4] = r.d; f[2] = r.km; } });
 function seasonMaraFix(st, today){
   st = st || state; today = today || prTodayIso();
   let ob = st.onboarding; if(typeof ob === 'string') try { ob = JSON.parse(ob); } catch(e) { ob = null; }
@@ -427,6 +429,25 @@ function seasonLongFix(st, today){
     ['km', 'detail', 'session'].forEach(function(fd){ R[s.key + '|' + fd + '|up'] = { at: today, until: s.date, title: f[3], t: 'Gardée à ' + f[2] + ' km (audit des sorties longues)' }; });
   });
   if(SE_FIX_PH.some(function(P){ return P[0] === '2027-03-15'; })){ const w = prWeekOfDate(st, '2027-03-15'); let m = null; try { m = JSON.parse(st['meta_w' + w] || 'null'); } catch(e) {} if(m && /32 km/.test(m.phase || '')){ m.phase = 'Pic : 30 km'; st['meta_w' + w] = JSON.stringify(m); } }
+  if(!sel.length) return { n: 0 };
+  return { n: prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n };
+}
+// demandé (19 déc.) : échauffement de 3 km au moins sur toutes les séances de qualité à venir (« 2 km EF · … ») — le retour au calme
+// absorbe la différence (1 km au moins) ; séances de la bibliothèque réécrites (échauffement 3 km) ; une fois, annulable (kind ask)
+function seasonWarmFix(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._warm3_v1) return null;
+  st._warm3_v1 = today;
+  const sel = [];
+  prSessions(st).forEach(function(s){
+    if(s.done || s.skip || !s.date || s.date < today || (s.type !== 'tempo' && s.type !== 'frac') || (typeof vmaIsPart === 'function' && vmaIsPart(s))) return;
+    let after = null;
+    if(s.x && s.x.lib && SL_BY_ID[s.x.lib.id]){
+      let b = slOfSession(s, st); if(b && s.x.lib.fit && typeof slAdjustCool === 'function') b = slAdjustCool(b, s.kmPlan);
+      if(b && b.text !== s.detail){ const A = slAsSession(b); A.lib = Object.assign({}, s.x.lib, { at: today }); after = { t: s.title, d: b.text, km: b.km, type: s.type, lib: A.lib }; }
+    } else { const r = slWarm3(s.detail, s.kmPlan); if(r) after = { t: s.title, d: r.d, km: r.km, type: s.type }; }
+    if(after) sel.push({ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: after, kind: 'rewrite', reason: 'Échauffement de 3 km au moins' });
+  });
   if(!sel.length) return { n: 0 };
   return { n: prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n };
 }

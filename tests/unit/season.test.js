@@ -171,6 +171,30 @@ test('audit des sorties longues : 27 févr. 22 → 20 km (6 à allure marathon),
   assert.equal(L('2027-03-20').kmPlan, 32);
 });
 
+test('échauffement de 3 km au moins : consignes « 2 km EF · … » corrigées (retour au calme ≥ 1 km), bibliothèque à 3 km, prépa revue et séances à venir, une fois, annulable', () => {
+  const app0 = loadApp({ now: '2026-12-19T10:00:00+01:00', state: {} });
+  assert.deepEqual(J(app0.slWarm3("2 km EF · 8 × 1 min à 3'28 — 3'36 /km · récup 1 min trot · 2 km EF", 8)), { d: "3 km EF · 8 × 1 min à 3'28 — 3'36 /km · récup 1 min trot · 1 km EF", km: 8 });
+  assert.deepEqual(J(app0.slWarm3("2 km EF · 2 × 4 km à 4'30 /km (allure marathon) · récup 1 km EF · 1 km EF", 12)), { d: "3 km EF · 2 × 4 km à 4'30 /km (allure marathon) · récup 1 km EF · 1 km EF", km: 13 });
+  assert.equal(app0.slWarm3("3 km EF · 2 × 8 min · 2 km EF", 10), null);
+  assert.equal(app0.slWarm3("5'20 — 5'45 /km", 8), null);
+  // prépa revue : plus aucune séance de qualité à moins de 3 km d'échauffement
+  assert.ok(app0.SE_FIX.filter((f) => f[1] === 'tempo' || f[1] === 'frac').every((f) => /^3 km EF/.test(f[4])), 'SE_FIX');
+  // bibliothèque : échauffement 3 km
+  const ctx = app0.slCtx({ record_10km: '40:21', _records: { '10 km': { date: '2026-12-01' } } }, { v: 50, ef: 330, cat: 'Marathon' });
+  assert.equal(app0.slBuild('seuil-2k', 0, ctx, 10).steps[0].d, 3000);
+  // séances déjà installées : corrigées une fois, annulable
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
+  st.extra_w4_s2 = JSON.stringify({ type: 'frac', km: 8, d: "Fartlek 8 × 1 min|2 km EF · 8 × 1 min à 3'28 — 3'36 /km · récup 1 min trot · 2 km EF", sched_date: '2026-12-24', sched_day: 4 });
+  const app = loadApp({ now: '2026-12-19T10:30:00+01:00', state: st });
+  const r = app.seasonWarmFix(st, '2026-12-19'); assert.ok(r.n >= 1, J(r));
+  const x = JSON.parse(st.extra_w4_s2);
+  assert.equal(x.d, "Fartlek 8 × 1 min|3 km EF · 8 × 1 min à 3'28 — 3'36 /km · récup 1 min trot · 1 km EF"); assert.equal(x.km, 8);
+  assert.ok(app.prSessions(st).filter((s) => !s.done && (s.type === 'tempo' || s.type === 'frac') && /^\d/.test(s.detail)).every((s) => !/^[12](,5)? km EF/.test(s.detail)));
+  assert.equal(app.seasonWarmFix(st, '2026-12-20'), null, 'une fois');
+  app.prUndoReview(st._plan_reviews.length - 1);
+  assert.match(JSON.parse(st.extra_w4_s2).d, /\|2 km EF/);
+});
+
 test('« Test 5 km » du 19 déc. → seuil 2 × 8 min (10 km), une fois, annulable', () => {
   const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
   st.extra_w3_s2 = JSON.stringify({ type: 'tempo', km: 10, d: 'Test 5 km|3 km EF · 5 km test : à fond, régulier · 2 km EF', sched_date: '2026-12-19', sched_day: 6 });

@@ -531,7 +531,7 @@ function slMySession(m, ctx){
   if(!v) return null;
   const q = m.u === 'min' ? v + ' min' : v >= 1000 && v % 1000 === 0 && v > 1000 ? v / 1000 + ' km' : v + ' m';
   const workS = m.u === 'min' ? n * v * 60 : n * v / 1000 * mid, workKm = m.u === 'min' ? workS / mid : n * v / 1000;
-  const recS = (n - 1) * (+m.r || 0), recKm = recS / trot, w = +m.w || 0, c = +m.c || 0;
+  const recS = (n - 1) * (+m.r || 0), recKm = recS / trot, w = Math.max(3, +m.w || 0), c = +m.c || 0;   // échauffement : 3 km au moins (demandé)
   const km = Math.round((w + c + workKm + recKm) * 2) / 2, min = Math.round(((w + c) * E + workS + recS) / 60);
   const pace = prPace(P[0]) + ' — ' + prPace(P[1]) + ' /km';
   const d = (w ? w + ' km EF · ' : '') + n + ' × ' + q + ' à ' + pace + SL_MY_Z[m.z][1] + (n > 1 && m.r ? ' · récup ' + _slSecTxt(m.r) + ' trot' : '') + (c ? ' · ' + c + ' km EF' : '');
@@ -947,7 +947,7 @@ function openSessionBuilder(mid, spec){
     + '<label>De<input id="sl-nw-v" type="number" inputmode="numeric" min="1" value="' + m.v + '" oninput="slNewPreview()"></label>'
     + '<label>&nbsp;<select id="sl-nw-u" onchange="slNewPreview()">' + opt([['min', 'min'], ['m', 'mètres']], m.u) + '</select></label></div>'
     + '<label>Récupération entre les blocs<select id="sl-nw-r" onchange="slNewPreview()">' + opt((SL_MY_REC.indexOf(+m.r) < 0 ? [+m.r || 0] : []).concat(SL_MY_REC).map(function(x){ return [x, x ? _slSecTxt(x) + ' trot' : 'Aucune (bloc unique)']; }), m.r) + '</select></label>'
-    + '<div class="sl-frow"><label>Échauffement (km EF)<input id="sl-nw-w" type="number" inputmode="decimal" min="0" max="10" step="0.5" value="' + m.w + '" oninput="slNewPreview()"></label>'
+    + '<div class="sl-frow"><label>Échauffement (km EF)<input id="sl-nw-w" type="number" inputmode="decimal" min="3" max="10" step="0.5" value="' + m.w + '" oninput="slNewPreview()"></label>'
     + '<label>Retour au calme (km)<input id="sl-nw-c" type="number" inputmode="decimal" min="0" max="10" step="0.5" value="' + m.c + '" oninput="slNewPreview()"></label></div></div>'
     + '<div id="sl-nw-pv" class="lvp-card"></div>'
     + '<div class="sl-acts">' + (_slPk ? '<button type="button" class="pri" onclick="slNewSave(true)">Enregistrer et prendre pour cette séance</button>' : '') + '<button type="button" onclick="slNewSave(false)">Enregistrer dans mes séances</button><button type="button" onclick="document.getElementById(\'sl-new\').remove()">Annuler</button></div>';
@@ -957,7 +957,7 @@ function openSessionBuilder(mid, spec){
 function _slNewRead(){
   const g = function(i){ const e = document.getElementById(i); return e ? e.value : ''; };
   return { id: g('sl-nw-id') || 'm' + Date.now().toString(36), name: String(g('sl-nw-name')).trim().slice(0, 40), z: g('sl-nw-z'), n: Math.max(1, Math.min(30, parseInt(g('sl-nw-n')) || 1)), u: g('sl-nw-u') === 'm' ? 'm' : 'min',
-    v: Math.max(1, parseFloat(g('sl-nw-v')) || 1), r: isNaN(parseInt(g('sl-nw-r'))) ? 60 : parseInt(g('sl-nw-r')), w: Math.max(0, Math.min(10, parseFloat(g('sl-nw-w')) || 0)), c: Math.max(0, Math.min(10, parseFloat(g('sl-nw-c')) || 0)) };
+    v: Math.max(1, parseFloat(g('sl-nw-v')) || 1), r: isNaN(parseInt(g('sl-nw-r'))) ? 60 : parseInt(g('sl-nw-r')), w: Math.max(3, Math.min(10, parseFloat(g('sl-nw-w')) || 0)), c: Math.max(0, Math.min(10, parseFloat(g('sl-nw-c')) || 0)) };
 }
 function slNewPreview(){
   const el = document.getElementById('sl-nw-pv'); if(!el) return;
