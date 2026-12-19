@@ -75,7 +75,8 @@ function _slCss(){
     + '.sl-pf{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:9px 11px;margin-bottom:6px;}.sl-pf em{font-style:normal;font-size:11px;font-weight:900;border-radius:8px;padding:2px 7px;flex-shrink:0;}.sl-pf em.weak{background:#FFFBEB;color:#B45309;}.sl-pf em.strong{background:#ECFDF5;color:#047857;}.sl-pf em.ok{background:#F1F5F9;color:#334155;}'
     + '.sl-wk{background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:10px;margin-bottom:8px;}.sl-wk h4{margin:0 0 6px;font-size:13px;color:#0F172A;display:flex;justify-content:space-between;gap:8px;}.sl-wk h4 span{font-size:11.5px;color:#6D28D9;font-weight:800;}'
     + '.sl-row{display:flex;gap:8px;font-size:12.5px;color:#334155;padding:3px 0;border-top:1px solid #F1F5F9;}.sl-row:first-of-type{border-top:0;}.sl-row b{flex:0 0 44px;color:#64748B;font-weight:800;}.sl-row s{color:#94A3B8;}'
-    + '.sl-cat{background:#fff;border:1px solid #DCE5F3;border-radius:14px;margin-bottom:8px;overflow:hidden;}.sl-cat summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;flex-direction:column;gap:2px;}.sl-cat summary::-webkit-details-marker{display:none;}.sl-cat summary b{font-size:14px;color:#0F172A;}.sl-cat summary small{font-size:12px;color:#64748B;}.sl-cat .sl-steps{padding:0 10px 10px;}'
+    + '.sl-cat{background:#fff;border:1px solid #DCE5F3;border-radius:14px;margin-bottom:8px;overflow:hidden;}.sl-cat summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;flex-direction:column;gap:2px;}.sl-cat summary::-webkit-details-marker{display:none;}.sl-cat summary b{font-size:14px;color:#0F172A;}.sl-cat summary small{font-size:12px;color:#64748B;}.sl-cat .sl-steps{padding:0 10px 10px;}.sl-cat .sl-alt{padding:0 10px 10px;}.sl-alt button.mine{border-color:#1B4FD8;background:#EEF3FC;}'
+    + '.sl-pth{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:4px;scrollbar-width:none;}.sl-pth::-webkit-scrollbar{display:none;}.sl-pth button{flex:none;border:1px solid #DCE5F3;background:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:700;color:#334155;cursor:pointer;white-space:nowrap;}.sl-pth button small{color:#94A3B8;font-weight:600;}.sl-pth button.on{background:#1B4FD8;border-color:#1B4FD8;color:#fff;}.sl-pth button.on small{color:#DCE5F3;}'
     + '.sl-ch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px;}.sl-cv{position:relative;display:flex;flex-direction:column;gap:2px;text-align:left;background:#fff;border:1.5px solid #DCE5F3;border-radius:14px;padding:9px 10px 10px;font:inherit;color:#0F172A;cursor:pointer;min-width:0;}'
     + '.sl-cv em{font-style:normal;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#64748B;}.sl-cv.pro em{color:#6D28D9;}.sl-cv b{font-size:13px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}.sl-cv small{font-size:11.5px;color:#64748B;font-variant-numeric:tabular-nums;}'
     + '.sl-cv.view{border-color:#1B4FD8;box-shadow:0 0 0 3px rgba(27,79,216,.12);}.sl-cv.pro.view{border-color:#7C3AED;box-shadow:0 0 0 3px rgba(124,58,237,.14);}.sl-cv .sl-cur{position:absolute;top:-8px;right:8px;font-size:10px;font-weight:900;border-radius:8px;padding:1px 7px;background:#0F172A;color:#fff;}'
@@ -171,6 +172,7 @@ function _slCheckHtml(s){
     + (C.rows.length ? '<table class="sl-ckt"><tr><th>Bloc</th><th>Prévu</th><th>Fait</th><th>Écart</th></tr>' + C.rows.map(function(r){ return '<tr><td>' + r.i + '</td><td>' + _slPx(r.lo) + ' – ' + _slPx(r.hi) + '</td><td>' + _slPx(r.v) + '</td><td class="' + r.st + '">' + sign(r.d) + '</td></tr>'; }).join('') + '</table>' : '') + '</div>';
 }
 function openSessionDetail(key, view){
+  if(view === 'pick') return openSessionPicker(key);
   const s0 = _slFindSession(key); if(!s0) return;
   const C = slChoosable(s0) ? _slChoiceOf(s0) : null;
   const altV = view === 'alt' && C && C.classic && C.pro ? (C.cur === 'pro' ? C.classic : C.pro) : null;
@@ -206,6 +208,7 @@ function openSessionDetail(key, view){
     _slSheet('sl-ov', day, s0.title, (m === 'pro' ? 'Version pro : ' : 'Version classique : ') + s.title, h); return;
   }
   if(!s.done && !s.skip && !ro && s.date === today && typeof toggleDoneExtra === 'function') acts.push('<button type="button" class="pri" onclick="document.getElementById(\'sl-ov\').remove();toggleDoneExtra(' + s.w + ',' + s.ei + ')">✓ Valider</button>');
+  if(!s.done && !s.skip && !ro && s.type !== 'race') acts.push('<button type="button" onclick="openSessionPicker(\'' + s.key + '\')">📚 Choisir une autre séance</button>');
   if(!s.done && !ro && typeof openEditExtraModal === 'function' && s.type !== 'race') acts.push('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openEditExtraModal(' + s.w + ',' + s.ei + ')">Modifier</button>');
   if(typeof vmaIsTest === 'function' && vmaIsTest(s)) acts.unshift('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openVma()">🎯 Conseils du test et ta VMA</button>');
   if(typeof coachAI === 'function' && coachAI() && typeof openPlanChat === 'function' && !ro) acts.push('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openPlanChat(' + _slEsc(JSON.stringify('Ma séance du ' + day + ' : ' + s.title + '. ')) + ')">En parler au Coach</button>');
@@ -213,16 +216,18 @@ function openSessionDetail(key, view){
   _slSheet('sl-ov', day, s.title, b.title !== s.title ? b.title : (L ? L.n : ''), h);
 }
 // changer la séance du créneau pour une autre de la bibliothèque (annulable)
-function slSwap(key, id){
-  const s = _slFindSession(key); if(!s) return;
+function slSwap(key, id, r){
+  const s = _slFindSession(key); if(!s || s.done) return;
   const lib = s.x && s.x.lib, ctx = slCtx(state, lib ? { v: lib.v, ef: lib.ef, cat: lib.cat } : {}); if(!ctx) return;
-  const T = SL_BY_ID[id]; const b = slFit(id, lib && lib.r != null ? Math.min(lib.r, T.prog.length - 1) : 0, ctx, s.kmPlan); if(!b) return;
+  const T = SL_BY_ID[id]; if(!T) return;
+  const b = r != null ? slBuild(id, r, ctx, s.kmPlan) : slFit(id, lib && lib.r != null ? Math.min(lib.r, T.prog.length - 1) : 0, ctx, s.kmPlan); if(!b) return;
   const A = slAsSession(b); A.lib.at = prTodayIso();
   prApplyChanges([{ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, kind: 'lib', sub: 'swap', src: 'calcul', before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: A, short: 'Séance changée : ' + T.n }], { kind: 'lib', at: new Date().toISOString() });
   save();
   if(typeof rendered !== 'undefined'){ rendered.plan = false; }
   try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'session-lib-ui:slSwap'); }
   if(typeof showToast === 'function') showToast('Séance changée : ' + T.n, '✦');
+  const pk = document.getElementById('sl-pick'); if(pk) pk.remove();
   openSessionDetail(key);
 }
 
@@ -288,6 +293,49 @@ function openRunnerProfile(){
   _slSheet('sl-prof', 'Plan', 'Ton profil de coureur', 'Forces, faiblesses et ce que le plan travaille en priorité', h);
 }
 function slSetPref(k, v){ state._lib_prefs = Object.assign({}, state._lib_prefs || {}, { [k]: v }); save(); openRunnerProfile(); }
+
+// ─── Choisir une autre séance (demandé) : tout le catalogue rangé par thème, à tes allures et pour ce créneau ;
+// rien ne change tant qu'on ne touche pas une séance ; le choix remplace la séance (annulable) et revient au plan d'un toucher
+const SL_PICK_TH = [['seuil', '🔥', 'Seuil et tempo'], ['vo2', '⚡', 'VMA'], ['specifique', '🎯', 'Allure course'], ['mixte', '🎛️', 'Fartlek'],
+  ['vitesse', '💨', 'Vitesse'], ['force', '⛰️', 'Côtes'], ['long', '🛣️', 'Sorties longues'], ['ef', '🌿', 'Footings']];
+function slPickTheme(L){ return L.type === 'long' ? 'long' : L.type === 'ef' ? 'ef' : L.stim; }
+function slPickList(th){ return SL_LIB.filter(function(L){ return L.stim !== 'test' && slPickTheme(L) === th; }); }
+function slPickDefault(s){
+  const lib = s.x && s.x.lib;
+  if(lib && SL_BY_ID[lib.id]) return slPickTheme(SL_BY_ID[lib.id]);
+  return s.type === 'long' ? 'long' : s.type === 'ef' ? 'ef' : s.type === 'frac' ? 'vo2' : /allure (marathon|semi|course)|as21|as42/i.test(s.title + ' ' + s.detail) ? 'specifique' : 'seuil';
+}
+function openSessionPicker(key, th){
+  const s = _slFindSession(key); if(!s) return;
+  if(s.done || s.skip || s.type === 'race'){ if(typeof showToast === 'function') showToast('Séance faite ou course : rien à changer', 'ℹ️'); return; }
+  const lib = s.x && s.x.lib, ctx = slCtx(state, lib ? { v: lib.v, ef: lib.ef, cat: lib.cat } : {});
+  if(!ctx){ if(typeof showToast === 'function') showToast('Ton niveau n\'est pas encore connu', 'ℹ️'); return; }
+  th = th || slPickDefault(s);
+  const day = s.date ? new Date(s.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  let h = '<div class="lvp-card"><p class="sl-p" style="margin:0;"><b>Ta séance :</b> ' + _slEsc(s.title) + ' · ' + String(s.kmPlan).replace('.', ',') + ' km</p>'
+    + '<p class="lvp-n" style="margin:4px 0 0;">Choisis un thème, puis une séance. Rien ne change tant que tu n\'en touches pas une.</p>';
+  const C = lib && typeof _slChoiceOf === 'function' ? _slChoiceOf(s) : null;
+  if(C && C.classic && C.classic.t) h += '<div class="sl-acts" style="margin-top:8px;"><button type="button" onclick="slPick(\'' + key + '\',\'classic\')">↩ Revenir à la séance du plan : ' + _slEsc(C.classic.t) + '</button></div>';
+  h += '</div><div class="sl-pth" role="tablist">' + SL_PICK_TH.map(function(T){
+    const n = slPickList(T[0]).length; if(!n) return '';
+    return '<button type="button" role="tab" aria-selected="' + (T[0] === th) + '"' + (T[0] === th ? ' class="on"' : '') + ' onclick="openSessionPicker(\'' + key + '\',\'' + T[0] + '\')">' + T[1] + ' ' + T[2] + ' <small>' + n + '</small></button>';
+  }).join('') + '</div>';
+  slPickList(th).forEach(function(L){
+    const seen = {}, rows = [];
+    L.prog.forEach(function(_, r){
+      const b = slBuild(L.id, r, ctx, s.kmPlan); if(!b || seen[b.title]) return; seen[b.title] = 1;
+      const mine = lib && lib.id === L.id && lib.r === r;
+      rows.push('<button type="button"' + (mine ? ' class="mine"' : '') + ' onclick="slSwap(\'' + key + '\',\'' + L.id + '\',' + r + ')"><span><b>' + _slEsc(b.title) + '</b><br><small>'
+        + String(b.km).replace('.', ',') + ' km · ~' + b.min + ' min' + (b.workMin ? ' · ' + b.workMin + ' min de travail' : '') + '</small></span><span>' + (mine ? '✓' : '›') + '</span></button>');
+    });
+    if(!rows.length) return;
+    const open = lib && lib.id === L.id;
+    h += '<details class="sl-cat"' + (open ? ' open' : '') + '><summary><b>' + _slEsc(L.n) + (L.hill ? ' · côte' : '') + '</b><small>' + _slEsc(String(L.why).split(':')[0].slice(0, 90)) + '</small><small>'
+      + L.ph.map(function(p){ return SL_PHASE[p]; }).join(' · ') + ' · ' + rows.length + ' version' + (rows.length > 1 ? 's' : '') + '</small></summary><div class="sl-alt">' + rows.join('') + '</div></details>';
+  });
+  _slSheet('sl-pick', day, 'Choisir une autre séance', 'Catalogue rangé par thème, à tes allures', h);
+  const old = document.getElementById('sl-ov'); if(old) old.remove();
+}
 
 // ─── La bibliothèque ─────────────────────────────────────────────────────────
 function openLibCatalog(){

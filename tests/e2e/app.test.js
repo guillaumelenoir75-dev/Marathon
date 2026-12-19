@@ -914,6 +914,38 @@ test('plan recalé une fois sur tout l\'historique rejoué : annulable, expliqu�
   await o.ctx.close();
 });
 
+test('choisir une autre séance : Modifier → catalogue par thème → une séance prise à la place, sans rien changer d\'autre', async () => {
+  const o = await open('2026-10-29T09:00:00+01:00', savedDb), page = o.page;
+  await page.evaluate(() => showScreen('home'));
+  await page.waitForSelector('#home-plan-card .hp', { timeout: 10000 });
+  const k = await page.evaluate(() => { const t = prTodayIso(); const s = prSessions(state).filter((x) => !x.done && !x.skip && x.date > t && x.type === 'ef').sort((a, b) => a.date.localeCompare(b.date))[0]; window.__k = s.key; window.__w = [s.w, s.ei]; return s.key; });
+  const before = await page.evaluate(() => { const o = {}; Object.keys(state).filter((x) => /^extra_w\d+_s\d+$/.test(x)).forEach((x) => { o[x] = state[x]; }); return o; });
+  await page.evaluate(() => openEditExtraModal(window.__w[0], window.__w[1]));
+  await page.click('#modal-container button:has-text("Choisir une autre séance")');
+  await page.waitForSelector('#sl-pick .sl-pth button.on', { timeout: 10000 });
+  assert.match(await page.textContent('#sl-pick .sl-pth button.on'), /Footings/, 'thème de la séance ouvert');
+  assert.equal(await page.locator('#sl-pick .sl-pth button').count(), 8, '8 thèmes');
+  // rien n'a changé en ouvrant le catalogue
+  assert.deepEqual(await page.evaluate(() => { const o = {}; Object.keys(state).filter((x) => /^extra_w\d+_s\d+$/.test(x)).forEach((x) => { o[x] = state[x]; }); return o; }), before);
+  await page.click('#sl-pick .sl-pth button:has-text("Seuil")');
+  await page.waitForSelector('#sl-pick .sl-pth button.on:has-text("Seuil")', { timeout: 5000 });
+  assert.ok(await page.locator('#sl-pick details.sl-cat').count() >= 5, 'séances de seuil');
+  await page.click('#sl-pick details.sl-cat summary >> nth=0');
+  await page.click('#sl-pick details.sl-cat[open] .sl-alt button >> nth=0');
+  await page.waitForSelector('#sl-ov', { timeout: 10000 });
+  assert.equal(await page.locator('#sl-pick').count(), 0, 'catalogue fermé');
+  const after = await page.evaluate((k) => { const x = JSON.parse(state[k]); return { lib: x.lib && x.lib.id, type: x.type, kind: state._plan_reviews.slice(-1)[0].kind }; }, k);
+  assert.ok(after.lib, 'séance de seuil prise'); assert.equal(after.type, 'tempo'); assert.equal(after.kind, 'lib');
+  const others = await page.evaluate((k) => Object.keys(state).filter((x) => /^extra_w\d+_s\d+$/.test(x) && x !== k), k);
+  for (const x of others) assert.equal(await page.evaluate((x) => state[x], x), before[x], 'les autres séances ne bougent pas : ' + x);
+  // retour à la séance du plan depuis le catalogue
+  await page.evaluate((k) => openSessionPicker(k), k);
+  await page.click('#sl-pick button:has-text("Revenir à la séance du plan")'); await page.waitForTimeout(400);
+  assert.equal(await page.evaluate((k) => state[k], k).then((v) => JSON.parse(v).type), 'ef');
+  assert.deepEqual(o.errors, []);
+  await o.ctx.close();
+});
+
 test('séances de pro : deux versions par séance (classique ou pro) dans le détail et la liste, choix enregistré ; tout en pro ; détail, profil, bibliothèque', async () => {
   const o = await open('2026-10-29T09:00:00+01:00', savedDb), page = o.page;
   await page.evaluate(() => showScreen('home'));

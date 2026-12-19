@@ -334,3 +334,25 @@ test('nouvelle prépa : « tout en pro » de la prépa d\'avant pas repris ; ce 
   const s4 = semi(); s4._race_analysis = { date: '2026-08-01', name: 'Vieille course', time: '45:00' };
   const app4 = open(s4, '2026-10-27'); assert.equal(app4.planNews(app4.prAnalyze(), s4).carry, null);
 });
+
+test('choisir une autre séance : catalogue par thème, choix d\'un palier précis, annulable', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 25] });
+  st.onboarding = { course: 'Semi-marathon', date: '2027-01-31', race_name: 'Semi', target_time: '01:30:00' };
+  st.record_10km = '40:21';
+  const app = loadApp({ now: '2026-12-19T10:30:00+01:00', state: st });
+  // thèmes : chaque séance de la bibliothèque (hors test) a son thème, aucun thème vide
+  const all = app.SL_LIB.filter((L) => L.stim !== 'test').length;
+  const per = app.SL_PICK_TH.map((T) => app.slPickList(T[0]).length);
+  assert.equal(per.reduce((a, b) => a + b, 0), all); assert.ok(per.every((n) => n > 0), per.join(','));
+  const s = app.prSessions(st).find((x) => x.type === 'tempo' && x.date > '2026-12-19');
+  const d0 = JSON.parse(st[s.key]).d;
+  assert.equal(app.slPickDefault(s), 'seuil');
+  const L = app.slPickList('vo2')[0];
+  const r = L.prog.length - 1;
+  app.slSwap(s.key, L.id, r);
+  const x = JSON.parse(st[s.key]);
+  assert.equal(x.lib.id, L.id); assert.equal(x.lib.r, r);
+  assert.equal(app.slPickDefault(app.prSessions(st).find((y) => y.key === s.key)), 'vo2');
+  app.prUndoReview(st._plan_reviews.length - 1);
+  assert.ok(!JSON.parse(st[s.key]).lib, 'séance du plan rétablie'); assert.equal(JSON.parse(st[s.key]).d, d0);
+});

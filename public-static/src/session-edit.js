@@ -840,6 +840,7 @@ function openEditExtraModal(ws, ei){
     </div>
     <div class="modal-scroll-body">
     <div class="modal-body" style="gap:0;">
+      ${s.type!=='race'?`<button onclick="closeModal();openSessionDetail('extra_w${ws}_s${ei}','pick')" class="modal-btn-primary" style="background:#1B4FD8;margin-bottom:10px;">📚 Choisir une autre séance</button>`:''}
       <div class="modal-section" style="background:linear-gradient(135deg,#EEF2FD,#E8EDFF);">
         <div class="modal-section-label" style="color:#1B4FD8;">📅 Planification</div>
         ${buildSchedFieldsHtml(s.sched_day||'', s.sched_time||'')}
