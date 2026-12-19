@@ -376,7 +376,7 @@ function rmData(st, today, wx){
   if(!target && cat && typeof predRace === 'function'){ const pr = predRace(cat, today); if(pr){ target = Math.round(pr.now); src = 'ton niveau du moment'; } }
   const pace = target && km ? target / km : null;
   // le jour J heure par heure
-  const plan = [[t0 - (long ? 180 : 150), '☕', 'Petit-déjeuner (le dernier vrai repas)'], [t0 - 75, '🚗', 'Arrivée sur place'], [t0 - (cat === 'Marathon' ? 20 : 30), '🔥', cat === 'Marathon' ? 'Échauffement léger : 10 min + 3 lignes droites' : 'Échauffement : 15 min + 3 lignes droites'],
+  const plan = [[t0 - (long ? 180 : 150), '☕', 'Petit-déjeuner (le dernier vrai repas)'], [t0 - 75, '🚗', 'Arrivée sur place'], [t0 - (cat === 'Marathon' ? 20 : 30), '🔥', cat === 'Marathon' ? 'Échauffement léger : 2 km + 3 lignes droites' : 'Échauffement : 3 km + 3 lignes droites'],
     [t0 - 8, '📍', 'Dans ton sas'], [t0, '🏁', 'Départ'], [target ? t0 + target / 60 : null, '🎉', 'Arrivée prévue']].filter(function(x){ return x[0] != null; })
     .map(function(x){ return { at: x[0], h: RM_HM(x[0]), ic: x[1], t: x[2] }; });
   const wake = t0 - (long ? 210 : 165);

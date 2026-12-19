@@ -195,6 +195,36 @@ test('échauffement de 3 km au moins : consignes « 2 km EF · … » corrigées
   assert.match(JSON.parse(st.extra_w4_s2).d, /\|2 km EF/);
 });
 
+test('10 km des Champs-Élysées (7 févr.) : course étape à fond, semaine allégée avant, récupération après, longue de 24 km, une fois, annulable', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
+  st.onboarding = { course: 'Semi-marathon', date: '2027-03-07', race_name: 'Semi Paris 2027', sessions: '4', niveau: 'Intermédiaire', km_semaine: '35', target_time: '01:28:30' };
+  st._vma_manual = [{ date: '2026-12-17', m: 1640, hr: 188 }];
+  let app = loadApp({ now: '2026-12-18T10:00:00+01:00', state: st });
+  app.seasonToMarathon(st, '2026-12-18'); app.seasonMaraFix(st, '2026-12-18');
+  app = loadApp({ now: '2026-12-19T10:00:00+01:00', state: st });
+  const r = app.seasonTenK(st, '2026-12-19');
+  assert.equal(r.race, 1, J(r)); assert.ok(r.n >= 4, J(r));
+  const S = app.prSessions(st), wk = (d) => S.filter((s) => !s.skip && app.prMonday(s.date).getTime() === app.prMonday(d).getTime());
+  const race = S.find((s) => s.type === 'race' && s.date === '2027-02-07');
+  assert.ok(race && race.kmPlan === 10 && /Champs-Élysées/.test(race.title), 'la course');
+  assert.match(race.detail, /échauffement 3 km/);
+  const W1 = wk('2027-02-01');
+  assert.ok(!W1.some((s) => s.type === 'long'), 'plus de sortie longue la veille'); assert.ok(W1.some((s) => /veille de course/.test(s.title)));
+  assert.ok(W1.some((s) => /Rappel allure 10 km/.test(s.title) && /^3 km EF/.test(s.detail)));
+  const W2 = wk('2027-02-08');
+  assert.ok(W2.some((s) => /récupération/i.test(s.title))); assert.ok(!W2.some((s) => s.type === 'tempo' || s.type === 'frac'), 'pas d\'intensité la semaine d\'après');
+  assert.equal(Math.max(...W2.filter((s) => s.type === 'long').map((s) => s.kmPlan)), 24);
+  assert.ok(st._season.races.some((x) => x.id === 'se-10k-champs-elysees-2027' && x.prio === 'B'));
+  assert.equal(app.seasonTenK(st, '2026-12-20'), null, 'une fois');
+  // mode course de J-3 : c'est lui
+  app = loadApp({ now: '2027-02-05T10:00:00+01:00', state: st });
+  const D = J(app.rmData(st, '2027-02-05'));
+  assert.equal(D.cat, '10 km'); assert.equal(D.d, 2); assert.equal(D.obj, false);
+  // annulable
+  app.prUndoReview(st._plan_reviews.length - 1);
+  assert.ok(app.prSessions(st).some((s) => s.date >= '2027-02-01' && s.date <= '2027-02-07' && s.type === 'long'), 'la longue d\'avant revient');
+});
+
 test('« Test 5 km » du 19 déc. → seuil 2 × 8 min (10 km), une fois, annulable', () => {
   const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
   st.extra_w3_s2 = JSON.stringify({ type: 'tempo', km: 10, d: 'Test 5 km|3 km EF · 5 km test : à fond, régulier · 2 km EF', sched_date: '2026-12-19', sched_day: 6 });

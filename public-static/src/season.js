@@ -84,7 +84,7 @@ function seasonRaceChanges(st, race){
   const sets = {}, notes = [], km = Math.round((+race.km || 10) * 10) / 10, B = race.prio === 'B';
   let n = 0; while(n <= 50 && st['extra_w' + w + '_s' + n] !== undefined) n++;
   const key = 'extra_w' + w + '_s' + n;
-  sets[key] = JSON.stringify({ type: 'race', km: km, d: '🏁 ' + race.name + '|' + (B ? 'course à fond · échauffement 15 min + 3 lignes droites' : 'à l\'entraînement : allure marathon à semi, jamais dans le rouge'),
+  sets[key] = JSON.stringify({ type: 'race', km: km, d: '🏁 ' + race.name + '|' + (B ? 'course à fond · échauffement 3 km + 3 lignes droites' : 'à l\'entraînement : allure marathon à semi, jamais dans le rouge'),
     sched_date: race.date, sched_day: prWeekday(race.date), sched_time: race.time || '09:30', _season: race.id });
   const S = prSessions(st).filter(function(s){ return !s.done && !s.skip && s.type !== 'rest' && s.type !== 'race' && s.date; });
   const easy = function(s, f, why){
@@ -450,6 +450,47 @@ function seasonWarmFix(st, today){
   });
   if(!sel.length) return { n: 0 };
   return { n: prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n };
+}
+// demandé (19 déc.) : le 10 km des Champs-Élysées (dimanche 7 février) dans la prépa marathon — course étape « à fond » (B),
+// 8 semaines avant le marathon ; une fois (`_tenk_v1`), annulable (kind ask). La semaine du 10 km s'allège (rappel d'allure 10 km le
+// jeudi, footing la veille à la place des 26 km), la suivante récupère (footing de récupération, pas d'intensité) et garde une longue
+// de 24 km EF le samedi pour rester sur la progression vers les 30 km du 20 février.
+const SE_TENK = { id: 'se-10k-champs-elysees-2027', name: '10 km des Champs-Élysées', date: '2027-02-07', km: 10, prio: 'B', time: '09:30' };
+function seasonTenK(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._tenk_v1 || !st._mara_v1) return null;
+  st._tenk_v1 = today;
+  const R = Object.assign({}, SE_TENK), races = (st._season && st._season.races) || [];
+  if(races.some(function(r){ return r.id === R.id || (r.date === R.date && +r.km === 10); })) return { n: 0, already: true };
+  // la course : séance « course » de la saison (seule cette séance, les séances autour sont réécrites ci-dessous)
+  const C = seasonRaceChanges(st, R); if(C.error) return { n: 0, error: C.error };
+  const sets = {}, prev = {};
+  Object.keys(C.sets).forEach(function(k){ try { if(JSON.parse(C.sets[k])._season === R.id){ sets[k] = C.sets[k]; prev[k] = null; st[k] = C.sets[k]; } } catch(e) {} });
+  R.applied = { at: new Date().toISOString(), next: false, sets: sets, prev: prev, notes: ['Course ajoutée le ' + _seDate(R.date)] };
+  st._season = { races: races.concat([R]) };
+  // allure 10 km du moment (VMA / niveau)
+  let k10 = 'à ton allure 10 km';
+  try { const ctx = slCtx(st, {}), P = ctx && ctx.P && ctx.P.K10; if(P) k10 = 'à ' + prPace(P[0]) + ' — ' + prPace(P[1]) + ' /km (allure 10 km)'; } catch(e) { diagSilent(e, 'season:seasonTenK'); }
+  const SE_EF2 = "5'20 — 5'45 /km · aisance respiratoire";
+  const W = [
+    ['2027-02-04', ['tempo', 'frac'], { t: 'Rappel allure 10 km 4 × 1 km', type: 'tempo', km: 9, d: '3 km EF · 4 × 1 km ' + k10 + ' · récup 1\'30 trot · 1 km EF · rester frais' }],
+    ['2027-02-06', ['long'], { t: 'Footing veille de course', type: 'ef', km: 5, d: '5 km très facile · 3 lignes droites · prépare tes affaires' }],
+    ['2027-02-08', ['ef'], { t: 'Footing récupération', type: 'ef', km: 6, d: "Très facile · 6'00 /km ou plus lent · lendemain du 10 km" }],
+    ['2027-02-11', ['tempo', 'frac'], { t: 'Footing + lignes droites', type: 'ef', km: 8, d: SE_EF2 + ' · 5 lignes droites à la fin · pas encore d\'intensité' }],
+    ['2027-02-13', ['long'], { t: 'Sortie longue 24 km', type: 'long', km: 24, d: "24 km EF à 5'20 — 5'45 /km · régulier, FC basse · relance vers les 30 km de la semaine suivante" }]];
+  const S = prSessions(st), sel = [], used = {};
+  W.forEach(function(w){
+    const m = prIso(prMonday(w[0]));
+    // la séance de ce type dans la même semaine (jour du plan de l'athlète), la plus proche de la date visée
+    const c = S.filter(function(x){ return !x.done && !x.skip && x.date && x.date >= today && !used[x.key] && !(x.x && x.x._season) && w[1].indexOf(x.type) >= 0 && prIso(prMonday(x.date)) === m; })
+      .sort(function(a, b){ return Math.abs(_seDays(a.date, w[0])) - Math.abs(_seDays(b.date, w[0])); })[0];
+    if(!c) return; used[c.key] = 1;
+    sel.push({ key: c.key, w: c.w, date: c.date, field: 'session', title: c.title, type: c.type, before: { t: c.title, d: c.detail, km: c.kmPlan, type: c.type }, after: w[2], kind: 'rewrite', reason: '10 km des Champs-Élysées : ' + w[2].t });
+  });
+  // phases : semaine du 10 km, puis récupération
+  [['2027-02-01', 'Semaine du 10 km', false], ['2027-02-08', 'Récupération du 10 km', true]].forEach(function(P){ const w = prWeekOfDate(st, P[0]); if(w && st['meta_w' + w] !== undefined){ let m = {}; try { m = JSON.parse(st['meta_w' + w]) || {}; } catch(e) {} m.phase = P[1]; m.isRecov = P[2]; st['meta_w' + w] = JSON.stringify(m); } });
+  const n = sel.length ? prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n : 0;
+  return { n: n, race: Object.keys(sets).length };
 }
 // demandé (19 déc.) : le « Test 5 km » du week-end du 19-20 déc. devient un seuil 2 × 8 min (10 km), une fois, annulable
 function seasonSeuilFix(st, today){
