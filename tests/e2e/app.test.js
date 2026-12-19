@@ -973,7 +973,10 @@ test('choisir une autre séance : Modifier → catalogue par thème → une séa
   assert.equal(await page.locator('#sl-pick').count(), 0, 'catalogue fermé');
   const kmT = await page.evaluate((k) => JSON.parse(state[k]).km, k);
   assert.ok(Math.abs(kmT - km2) <= 0.3, 'prise aux km choisis : ' + kmT + ' vs ' + km2);
-  await page.waitForSelector('#sl-ov .sl-kmst', { timeout: 10000 });
+  // de retour sur la fiche, avec « Annuler » ; la distance se règle dans « Ajuster »
+  await page.waitForSelector('#sl-ov .sl-undo', { timeout: 10000 });
+  assert.match(await page.textContent('#sl-ov .sl-undo'), /Séance changée.*Annuler/s);
+  assert.equal(await page.locator('#sl-ov .sl-adj .sl-kmst').count(), 1, 'distance dans « Ajuster »');
   if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/km.png' }); }
   const after = await page.evaluate((k) => { const x = JSON.parse(state[k]); return { lib: x.lib && x.lib.id, type: x.type, kind: state._plan_reviews.slice(-1)[0].kind }; }, k);
   assert.ok(after.lib, 'séance de seuil prise'); assert.equal(after.type, 'tempo'); assert.equal(after.kind, 'lib');
@@ -1027,20 +1030,22 @@ test('séances de pro : deux versions par séance (classique ou pro) dans le dé
   // deux versions dans le détail d'une séance classique : voir la version pro, la prendre
   const k0 = await page.evaluate(() => { const t = prTodayIso(); return prSessions(state).filter((s) => slChoosable(s, t) && (s.type === 'tempo' || s.type === 'frac')).sort((a, b) => a.date.localeCompare(b.date))[0].key; });
   await page.evaluate((k) => openSessionDetail(k), k0);
-  await page.waitForSelector('#sl-ov .sl-ch .sl-cv', { timeout: 10000 });
-  assert.equal(await page.locator('#sl-ov .sl-cv').count(), 2);
+  // la version en une ligne ; la toucher = voir l'autre version en détail
+  await page.waitForSelector('#sl-ov .sl-ver', { timeout: 10000 });
+  assert.match(await page.textContent('#sl-ov .sl-ver'), /Version classique.*Voir la pro/s);
   // conseil : « Pro conseillée » ou « La classique suffit », avec sa raison
   assert.match(await page.evaluate(() => document.querySelector('#sl-ov .sl-adv').textContent), /Pro conseillée|La classique suffit/);
-  assert.match(await page.evaluate(() => document.querySelector('#sl-ov .sl-cv.view').textContent), /Classique.*Ta séance|Ta séance.*Classique/);
-  await page.click('#sl-ov .sl-cv.pro'); await page.waitForSelector('#sl-ov .sl-cv.pro.view', { timeout: 10000 });
+  await page.click('#sl-ov .sl-ver'); await page.waitForSelector('#sl-ov .sl-cv.pro.view', { timeout: 10000 });
+  assert.equal(await page.locator('#sl-ov .sl-cv').count(), 2);
   assert.match(await page.evaluate(() => document.getElementById('sl-ov').textContent), /Prendre la version pro/);
   if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOTS + '/lib-choice.png' }); }
   await page.click('#sl-ov .sl-acts button.pro'); await page.waitForTimeout(500);
   const p1 = await page.evaluate((k) => ({ lib: !!JSON.parse(state[k]).lib, cl: (JSON.parse(state[k]).lib || {}).cl, pick: slPicks(state)[k], kind: state._plan_reviews.slice(-1)[0].kind, db: JSON.parse(window.__DB.users.ADMINUID.state[k]).lib }), k0);
   assert.ok(p1.lib && p1.cl && p1.cl.t && p1.db, 'version pro prise, classique gardée, enregistrée'); assert.equal(p1.pick, 'pro'); assert.equal(p1.kind, 'pick');
-  assert.match(await page.evaluate(() => document.querySelector('#sl-ov .sl-cv.pro').textContent), /Ta séance/);
-  // retour à la classique depuis le détail
-  await page.click('#sl-ov .sl-cv:not(.pro)'); await page.waitForSelector('#sl-ov .sl-cv:not(.pro).view', { timeout: 10000 });
+  assert.match(await page.textContent('#sl-ov .sl-ver.pro'), /Version pro/);
+  assert.match(await page.textContent('#sl-ov .sl-undo'), /Version pro/);
+  // retour à la classique depuis la fiche
+  await page.click('#sl-ov .sl-ver'); await page.waitForSelector('#sl-ov .sl-cv:not(.pro).view', { timeout: 10000 });
   await page.click('#sl-ov .sl-acts button.pri'); await page.waitForTimeout(500);
   assert.equal(await page.evaluate((k) => JSON.parse(state[k]).d.split('|')[0], k0), p1.cl.t, 'séance classique rétablie');
   await page.evaluate(() => document.getElementById('sl-ov').remove());
@@ -2120,6 +2125,80 @@ test('thème « Piste de nuit » : accueil apaisé — Ta course, Outils replié
   // réglage : 4 choix, Piste coché
   await page.evaluate(() => themeOpen());
   assert.match(await page.textContent('#th-set .th-opt.on'), /Piste de nuit/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('Plan plus fluide : le jour montre la séance et ses étapes, une fiche avec Valider · Changer · Ajuster, gestes', async () => {
+  assert.ok(savedDb, 'dépend du premier test');
+  const SH = process.env.SHOTS;
+  const { ctx, page, errors } = await open('2026-11-03T19:12:00+01:00', savedDb, { init: () => { localStorage.setItem('pm_theme', 'piste'); } });
+  // gestes tactiles simulés sans le constructeur Touch (absent de WebKit sur ordinateur)
+  const swipe = (sel, x0, y0, x1, y1) => page.evaluate(([q, a, b, c, d]) => {
+    const el = document.querySelector(q);
+    const ev = (type, x, y) => { const e = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(e, 'touches', { value: x == null ? [] : [{ identifier: 1, target: el, clientX: x, clientY: y }] }); return e; };
+    el.dispatchEvent(ev('touchstart', a, b));
+    for (let i = 1; i <= 6; i++) el.dispatchEvent(ev('touchmove', a + (c - a) * i / 6, b + (d - b) * i / 6));
+    el.dispatchEvent(ev('touchend', null));
+  }, [sel, x0, y0, x1, y1]);
+  await page.evaluate(() => showScreen('plan')); await page.waitForTimeout(500);
+  // un jour de la semaine avec une séance à faire : ses étapes s'affichent tout de suite, sans bouton « Détail »
+  const i = await page.evaluate(() => { const L = psWeekLanes(state, getEffectiveCW(), prTodayIso()); return L.days.findIndex((D) => D.date > prTodayIso() && D.items.some((x) => !x.done && !x.skip && x.kind !== 'race')); });
+  assert.ok(i >= 0, 'une séance à faire cette semaine');
+  await page.click('#plan-piste .ps-lane:nth-child(' + (i + 1) + ')');
+  await page.waitForSelector('#plan-piste .ps-gs .sl-gmini li', { timeout: 10000 });
+  const card = await page.textContent('#plan-piste .ps-card');
+  assert.match(card, /\d'\d\d/); assert.match(card, /Changer/); assert.match(card, /Ajuster/); assert.doesNotMatch(card, /Détail|Modifier/);
+  if (SH) await page.screenshot({ path: SH + '/fluid-day.png' });
+  // toucher la séance = la fiche : étapes, version, Ajuster replié, infos repliées, trois boutons en bas
+  await page.click('#plan-piste .ps-go');
+  await page.waitForSelector('#sl-ov .sl-dock', { timeout: 10000 });
+  const key = await page.evaluate(() => document.querySelector('#plan-piste .ps-gs').dataset.k);
+  const dock = await page.textContent('#sl-ov .sl-dockb');
+  assert.match(dock, /Changer/); assert.match(dock, /Ajuster/); assert.match(dock, /⋯/);
+  assert.ok(await page.locator('#sl-ov .sl-gm .sl-gs').count() > 0, 'étapes');
+  assert.equal(await page.evaluate(() => document.querySelector('#sl-ov .sl-more').open), false, 'infos repliées');
+  assert.equal(await page.evaluate(() => document.querySelector('#sl-ov .sl-adj').open), false, 'Ajuster replié');
+  if (SH) await page.screenshot({ path: SH + '/fluid-fiche.png' });
+  // ⋯ : les actions rares
+  await page.click('#sl-ov .sl-mb'); assert.match(await page.textContent('#sl-ov .sl-menu'), /Modifier la consigne/);
+  // Ajuster : jour, heure, chaussures, dans la fiche (annulable)
+  await page.click('#sl-ov .sl-dockb button:has-text("Ajuster")');
+  assert.equal(await page.evaluate(() => document.querySelector('#sl-ov .sl-adj').open), true);
+  if (SH) await page.screenshot({ path: SH + '/fluid-adj.png' });
+  const d0 = await page.evaluate((k) => prSessions(state).find((s) => s.key === k).date, key);
+  const nb = await page.evaluate(() => [...document.querySelectorAll('#sl-ov .sl-days button')].findIndex((b) => !b.disabled && !b.classList.contains('on')));
+  await page.click('#sl-ov .sl-days button >> nth=' + nb); await page.waitForTimeout(300);
+  const d1 = await page.evaluate((k) => prSessions(state).find((s) => s.key === k).date, key);
+  assert.notEqual(d1, d0, 'séance déplacée'); assert.equal(await page.evaluate(() => state._plan_reviews.slice(-1)[0].kind), 'ask');
+  assert.match(await page.textContent('#sl-ov .sl-undo'), /Déplacée/);
+  assert.equal(await page.evaluate(() => document.querySelector('#sl-ov .sl-adj').open), true, 'Ajuster reste ouvert');
+  await page.click('#sl-ov .sl-undo button'); await page.waitForTimeout(300);
+  assert.equal(await page.evaluate((k) => prSessions(state).find((s) => s.key === k).date, key), d0, 'annulé');
+  await page.fill('#sl-ov .sl-adj input[type=time]', '07:15'); await page.dispatchEvent('#sl-ov .sl-adj input[type=time]', 'change'); await page.waitForTimeout(300);
+  assert.equal(await page.evaluate((k) => JSON.parse(state[k]).sched_time, key), '07:15');
+  // glisser à gauche : séance suivante de la semaine ; vers le bas : fermer
+  const t0 = await page.evaluate(() => document.querySelector('#sl-ov .ros-title').textContent);
+  const nav = await page.textContent('#sl-ov .sl-nav');
+  assert.match(nav, /Séance \d sur \d de la semaine/);
+  const hasNext = await page.locator('#sl-ov .sl-nav button[aria-label="Séance suivante"]').count();
+  const hasPrev = await page.locator('#sl-ov .sl-nav button[aria-label="Séance précédente"]').count();
+  await swipe('#sl-ov .ros-body', hasNext ? 300 : 100, 400, hasNext ? 100 : 300, 405); await page.waitForTimeout(400);
+  if (hasNext || hasPrev) assert.notEqual(await page.evaluate(() => document.querySelector('#sl-ov .ros-title').textContent + document.querySelector('#sl-ov .sl-nav small').textContent), t0 + nav.replace(/^.*?(Séance)/, '$1'), 'autre séance');
+  await page.evaluate(() => { document.querySelector('#sl-ov .ros-body').scrollTop = 0; });
+  await swipe('#sl-ov .ros-body', 200, 200, 205, 420); await page.waitForTimeout(300);
+  assert.equal(await page.locator('#sl-ov').count(), 0, 'fermée en glissant vers le bas');
+  // glisser sur les couloirs : semaine suivante
+  const w0 = await page.textContent('#plan-piste .ps-eb');
+  await swipe('#plan-piste .ps-lane:nth-child(3)', 300, 300, 120, 305); await page.waitForTimeout(300);
+  assert.notEqual(await page.textContent('#plan-piste .ps-eb'), w0, 'autre semaine');
+  // Changer depuis la carte du jour : le catalogue s'ouvre directement
+  await page.evaluate(() => psPlanGo(getEffectiveCW())); await page.click('#plan-piste .ps-lane:nth-child(' + (i + 1) + ')');
+  await page.click('#plan-piste .ps-btns button:has-text("Changer")');
+  await page.waitForSelector('#sl-pick', { timeout: 10000 });
+  await page.evaluate(() => document.getElementById('sl-pick').remove());
+  // thème clair : la ligne d'une séance à faire du Plan ouvre la même fiche
+  await page.evaluate(() => { localStorage.setItem('pm_theme', 'light'); document.documentElement.removeAttribute('data-piste'); });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

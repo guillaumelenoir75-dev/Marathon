@@ -778,7 +778,7 @@ function renderAthletePlan(el){
       const lbl=typeLabel[s.type]||s.type;
       const title=sessionTitle(s);
       const detail=s.d&&s.d.includes('|')?s.d.split('|')[1]:null;
-      const clickFn=done?`openPerfEditExtraModal(${ws},${eid})`:`openEditExtraModal(${ws},${eid})`;
+      const clickFn=done?`openPerfEditExtraModal(${ws},${eid})`:s.type==='race'||skip?`openEditExtraModal(${ws},${eid})`:`openSessionDetail('extra_w${ws}_s${eid}')`;
       const iconContent=done
         ?`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>`
         :skip

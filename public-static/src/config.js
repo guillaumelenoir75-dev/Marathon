@@ -329,6 +329,8 @@ function openFcMaxEdit(){ return _lazyCall('admin', 'openFcMaxEdit', openFcMaxEd
 function deleteAthletePlan(){ return _lazyCall('admin', 'deleteAthletePlan', deleteAthletePlan, arguments); }
 function exportPlanDocument(){ return _lazyCall('admin', 'exportPlanDocument', exportPlanDocument, arguments); }
 function openSessionDetail(){ return _lazyCall('sdui', 'openSessionDetail', openSessionDetail, arguments); }
+function slStepsFill(){ return _lazyCall('sdui', 'slStepsFill', slStepsFill, arguments); }
+function openSessionPiste(){ return _lazyCall('pisteui', 'openSessionPiste', openSessionPiste, arguments); }
 function openRunnerProfile(){ return _lazyCall('sdui', 'openRunnerProfile', openRunnerProfile, arguments); }
 function openLibCatalog(){ return _lazyCall('sdui', 'openLibCatalog', openLibCatalog, arguments); }
 function openLibPreview(){ return _lazyCall('sdui', 'openLibPreview', openLibPreview, arguments); }

@@ -90,6 +90,9 @@ function psPlanRender(){
     h += '<button type="button" class="ps-rf" onclick="showScreen(\'renfo\')"><span><b>Renforcement de la semaine</b><small>Exercices et séance guidée</small></span><i aria-hidden="true">›</i></button>';   // l'onglet Renfo est retiré en piste
     h += '<p class="ps-sec">Toutes les semaines</p>';
     el.innerHTML = h; if(typeof paChgFill === 'function') paChgFill();
+    // étapes de la séance du jour (module chargé à la demande, seulement quand le Plan est à l'écran)
+    const sc = document.getElementById('sc-plan'); if(sc && sc.style.display !== 'none' && el.querySelector('.ps-gs') && typeof slStepsFill === 'function') Promise.resolve(slStepsFill(el)).catch(function(){});
+    if(!el._sw){ el._sw = 1; _psSwipe(el); }
     const on = el.querySelector('.ps-wk.on'); if(on && on.scrollIntoView && !_psPlan.scrolled){ _psPlan.scrolled = true; try { on.parentNode.scrollLeft = on.offsetLeft - 16; } catch(e) {} }
     return true;
   } catch(e) { diagSilent(e, 'piste-screens:psPlanRender'); el.style.display = 'none'; return false; }
@@ -102,15 +105,18 @@ function psDayCard(L, D, today){
   D.items.forEach(function(x, i){
     const meta = x.done ? '✓ Faite · ' + _psKm(x.km) + ' km' + (x.perfPace ? ' · ' + _psE(x.perfPace) + ' /km' : '')
       : [x.kmPlan ? _psKm(x.kmPlan) + ' km' : '', x.pace && x.detail.indexOf(x.pace) < 0 ? x.pace : '', x.time ? x.time.replace(/^0(\d)/, '$1') : ''].filter(Boolean).map(_psE).join(' · ');
-    h += (i ? '<hr class="ps-hr">' : '') + '<span class="ps-tag k-' + x.kind + '">' + PS_TAG[x.kind] + (x.skip ? ' · retirée' : '') + '</span><b class="ps-ct">' + _psE(when + ' · ' + x.title) + '</b>'
-      + (x.detail ? '<span class="ps-cd">' + _psE(x.detail) + '</span>' : '') + (meta ? '<span class="ps-cm">' + meta + '</span>' : '') + (!x.done && !x.skip ? '<span class="pa-chg" data-k="' + x.key + '" hidden></span>' : '') + '<div class="ps-btns">';
+    // séance à faire : ses étapes tout de suite (remplies par slStepsFill), toucher = la fiche ; Valider · Changer · Ajuster
+    const open = !x.done && !x.skip && !ro && x.kind !== 'race', fiche = 'openSessionDetail(\'' + x.key + '\')';
+    h += (i ? '<hr class="ps-hr">' : '') + '<span class="ps-tag k-' + x.kind + '">' + PS_TAG[x.kind] + (x.skip ? ' · retirée' : '') + '</span>'
+      + (open ? '<div class="ps-go" role="button" tabindex="0" onclick="' + fiche + '"><b class="ps-ct">' + _psE(when + ' · ' + x.title) + ' <i aria-hidden="true">›</i></b>' : '<b class="ps-ct">' + _psE(when + ' · ' + x.title) + '</b>')
+      + (meta ? '<span class="ps-cm">' + meta + '</span>' : '') + (x.detail ? '<div class="ps-cd' + (open ? ' ps-gs" data-k="' + x.key : '') + '">' + _psE(x.detail) + '</div>' : '') + (open ? '</div>' : '')
+      + (!x.done && !x.skip ? '<span class="pa-chg" data-k="' + x.key + '" hidden></span>' : '') + '<div class="ps-btns">';
     if(x.done) h += '<button type="button" class="ps-b pri" onclick="openSessionPiste(\'' + x.key + '\')">Voir la séance</button>';
     else if(!ro && !x.skip){
       if(D.date <= today && x.w === (typeof getEffectiveCW === 'function' ? getEffectiveCW() : x.w)) h += '<button type="button" class="ps-b pri" onclick="toggleDoneExtra(' + x.w + ',' + x.ei + ')">✓ Valider</button>';
-      if(x.kind !== 'race') h += '<button type="button" class="ps-b' + (D.date <= today ? '' : ' pri') + '" onclick="openSessionDetail(\'' + x.key + '\')">Détail</button>';
-      if(x.kind !== 'race') h += '<button type="button" class="ps-b" onclick="openEditExtraModal(' + x.w + ',' + x.ei + ')">Modifier</button>';
+      if(open) h += '<button type="button" class="ps-b" onclick="openSessionDetail(\'' + x.key + '\',\'pick\')">Changer</button><button type="button" class="ps-b" onclick="openSessionDetail(\'' + x.key + '\',\'adj\')">Ajuster</button>';
     }
-    if(coach && !ro && typeof openPlanChat === 'function') h += '<button type="button" class="ps-b" onclick="openPlanChat(' + _psE(JSON.stringify('Ma séance du ' + when + ' : ' + x.title + '. ')) + ')">En parler au Coach</button>';
+    if(coach && !ro && x.done && typeof openPlanChat === 'function') h += '<button type="button" class="ps-b" onclick="openPlanChat(' + _psE(JSON.stringify('Ma séance du ' + when + ' : ' + x.title + '. ')) + ')">En parler au Coach</button>';
     h += '</div>';
     if(x.kind === 'race' && !x.done && typeof openRacePlan === 'function') h += '<button type="button" class="ps-wide" onclick="openRacePlan()">Ouvrir le plan de course ›</button>';
   });
@@ -121,6 +127,16 @@ function psDayCard(L, D, today){
   return h + '</div>';
 }
 function psPlanGo(w){ _psPlan.w = w; _psPlan.day = null; psPlanRender(); }
+// glisser à gauche / à droite sur les couloirs = semaine suivante / précédente
+function _psSwipe(el){
+  let x0 = null, y0 = 0, dx = 0, dy = 0;
+  el.addEventListener('touchstart', function(e){ const t = e.touches && e.touches[0]; x0 = t && t.clientX > 30 && e.target.closest && e.target.closest('.ps-lanes') ? t.clientX : null; if(t){ y0 = t.clientY; dx = dy = 0; } }, { passive: true });
+  el.addEventListener('touchmove', function(e){ const t = e.touches && e.touches[0]; if(x0 != null && t){ dx = t.clientX - x0; dy = t.clientY - y0; } }, { passive: true });
+  el.addEventListener('touchend', function(){
+    if(x0 == null) return; x0 = null; if(Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * .6) return;
+    const W = psWeeks(state).map(function(x){ return x.w; }), n = W[W.indexOf(_psPlan.w) + (dx < 0 ? 1 : -1)]; if(n) psPlanGo(n);
+  }, { passive: true });
+}
 function psPlanPick(i){ _psPlan.day = i; psPlanRender(); }
 function psRenfoGo(r){ showScreen('renfo', r); setTimeout(function(){ if(typeof openRenfoGuide === 'function') openRenfoGuide(); }, 350); }
 
@@ -150,76 +166,7 @@ function psRaceTop(o){
   return h;
 }
 
-// ─── Séance faite ────────────────────────────────────────────────────────────
-// barres : plus rapide = plus haute ; ligne = haut de la consigne (paceLo, s/km) si elle tombe dans la plage
-function psSplitBars(splits, paceLo){
-  const S = (splits || []).filter(function(x){ return x && x.sec > 0; }); if(!S.length) return null;
-  const secs = S.map(function(x){ return x.sec; }), mn = Math.min.apply(null, secs), mx = Math.max.apply(null, secs), span = Math.max(1, mx - mn), best = secs.indexOf(mn);
-  const hOf = function(s){ return Math.round(22 + (mx - s) / span * 78); };
-  const lab = S.length <= 16 ? 'all' : 'some';
-  return { n: S.length, line: paceLo && paceLo >= mn && paceLo <= mx ? hOf(paceLo) : null,
-    bars: S.map(function(x, i){ return { km: x.part ? String(Math.round((i + x.part) * 10) / 10).replace('.', ',') : String(x.km || i + 1), sec: x.sec, h: hOf(x.sec), best: i === best, lab: lab === 'all' || i === best || secs[i] === mx, fast: paceLo ? x.sec <= paceLo : false }; }) };
-}
-const PS_RPE = ['', 'Très facile', 'Très facile', 'Facile', 'Facile', 'Modéré', 'Modéré', 'Soutenu', 'Dur', 'Très dur', 'Maximal'];
-function openSessionPiste(key){
-  const D = typeof sessionShareData === 'function' ? sessionShareData(key) : null;
-  if(!D){ const s = prSessions(state).find(function(x){ return x.key === key; }); if(s && typeof homeNextGo === 'function'){ showScreen('home'); homeNextGo(s.w, s.ei); } return; }
-  _psCss();
-  const old = document.getElementById('ps-sess'); if(old) old.remove();
-  const ov = document.createElement('div'); ov.id = 'ps-sess'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Séance du ' + D.date);
-  document.body.appendChild(ov);
-  _psSessRender(key, D);
-}
-function _psSessRender(key, D){
-  const ov = document.getElementById('ps-sess'); if(!ov) return;
-  D = D || sessionShareData(key); if(!D){ ov.remove(); return; }
-  const s = prSessions(state).find(function(x){ return x.key === key; }) || {}, p = s.perf || {};
-  const dt = new Date(D.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
-  const B = psSplitBars(D.splits, s.pace ? s.pace.lo : null), ro = typeof _prepView !== 'undefined' && _prepView && !_prepView.next;
-  const auto = p.auto ? '✓ Validée automatiquement' : '✓ Faite';
-  const fmtD = function(sec){ if(!sec) return '—'; const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return (h ? h + 'h' + String(m).padStart(2, '0') : m) + '\'' + String(x).padStart(2, '0'); };
-  const tiles = [['Durée', fmtD(D.dur)], ['Allure', D.pace || '—'], ['FC moy.', D.hr || '—'], [D.cad ? 'Cadence' : D.up != null ? 'D+' : 'Météo', D.cad || (D.up != null ? D.up + ' m' : D.temp != null ? D.temp + '°' : '—')]];
-  let h = '<div class="ps-top"><button type="button" class="ps-ic" onclick="psSessClose()" aria-label="Fermer">‹</button><span class="ps-eb">' + _psE(dt.charAt(0).toUpperCase() + dt.slice(1)) + ' · S' + D.w + '</span>'
-    + (typeof openSessionShare === 'function' ? '<button type="button" class="ps-ic pri" onclick="openSessionShare(\'' + key + '\')" aria-label="Partager l\'image de la séance">📸</button>' : '<span></span>') + '</div>'
-    + '<div class="ps-sh"><div><span class="ps-auto">' + auto + '</span><h2>' + _psE(D.title) + '</h2></div><p class="ps-bigkm"><b>' + _psKm(D.km) + '</b> km</p></div>'
-    + '<div class="ps-t4">' + tiles.map(function(t){ return '<div><small>' + t[0] + '</small><b>' + _psE(t[1]) + '</b></div>'; }).join('') + '</div>';
-  if(B){
-    h += '<div class="ps-box"><div class="ps-bh"><h3>Allure par km</h3>' + (s.pace ? '<span>consigne ' + _psE(s.pace.text.replace(/\s*\/\s*km/, '')) + '</span>' : '') + '</div>'
-      + '<div class="ps-chart" role="img" aria-label="Allure kilomètre par kilomètre, ' + B.n + ' km" style="--n:' + B.n + '">'
-      + (B.line != null ? '<span class="ps-line" style="bottom:' + B.line + 'px"></span>' : '')
-      + B.bars.map(function(b){ return '<div class="ps-col">' + (b.lab ? '<span class="ps-lab' + (b.best ? ' best' : '') + '">' + prPace(b.sec) + '</span>' : '') + '<i class="' + (b.best ? 'best' : '') + '" style="height:' + b.h + 'px"></i></div>'; }).join('') + '</div>'
-      + '<div class="ps-kms" style="--n:' + B.n + '">' + B.bars.map(function(b, i){ return '<span>' + (B.n <= 16 || i % 2 === 0 ? b.km : '') + '</span>'; }).join('') + '</div>'
-      + (B.line != null ? '<p class="ps-note">Pointillés : haut de la consigne. Au-dessus = plus rapide que prévu.</p>' : '') + '</div>';
-  }
-  // endurance : km dans l'allure et FC sous le plafond (slCheck)
-  if(s.type === 'ef' || s.type === 'long'){ let ce = null; try { ce = typeof slCheck === 'function' ? slCheck(s, state) : null; } catch(e) { diagSilent(e, 'piste-screens:slCheck'); }
-    if(ce && ce.kind === 'ef') h += '<div class="ps-box"><p class="ps-note" style="margin:0;"><b>' + (ce.verdict === 'ok' ? '✓ ' : ce.verdict === 'partial' ? '◐ ' : '✗ ') + ce.label + '</b> · ' + _psE(ce.line) + '</p></div>'; }
-  // blocs du fractionné / tempo : temps et allure de chaque bloc (saisis à la validation ou lus dans les tours Strava)
-  const BA = p.blocsAllure || [], BT = p.blocsTemps || [], nb = Math.max(BA.length, BT.length);
-  if(nb && (BA.some(Boolean) || BT.some(Boolean))){
-    let ck = null; try { ck = typeof slCheck === 'function' ? slCheck(s, state) : null; } catch(e) { diagSilent(e, 'piste-screens:slCheck'); }
-    h += '<div class="ps-box"><div class="ps-bh"><h3>Tes blocs</h3><span>' + nb + ' bloc' + (nb > 1 ? 's' : '') + (p.blocsAuto || p._blocsAuto ? ' · tours Strava' : '') + '</span></div>'
-      + (ck ? '<p class="ps-note" style="margin:0 0 8px;"><b>' + (ck.verdict === 'ok' ? '✓ ' : ck.verdict === 'partial' ? '◐ ' : '✗ ') + ck.label + '</b> · ' + _psE(ck.line) + '</p>' : '') + '<div class="ps-bl">';
-    for(let i = 0; i < nb; i++) h += '<div><small>' + (i + 1) + '</small>' + (BT[i] ? '<b>' + _psE(String(BT[i])) + '</b>' : '') + (BA[i] ? '<span>' + _psE(String(BA[i]).replace(':', '\'')) + ' /km</span>' : '') + '</div>';
-    h += '</div></div>';
-  }
-  const r = p.rpe || 0, col = function(n){ return n <= 4 ? 'g' : n <= 6 ? 'b' : n <= 8 ? 'a' : 'r'; };
-  h += '<div class="ps-box"><div class="ps-bh"><h3>Ton ressenti</h3><span class="ps-rv ' + (r ? col(r) : '') + '">' + (r ? r + '/10 · ' + PS_RPE[r] : 'pas encore noté') + '</span></div>'
-    + '<div class="ps-rpe" role="group" aria-label="Effort ressenti de 1 à 10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function(n){
-      return '<button type="button" class="' + (n === r ? 'on ' + col(n) : '') + '" aria-pressed="' + (n === r) + '"' + (ro ? ' disabled' : ' onclick="psSetRpe(\'' + key + '\',' + n + ')"') + '>' + n + '</button>'; }).join('') + '</div></div>';
-  if(typeof coachAI === 'function' && coachAI()) h += '<button type="button" class="ps-coach" onclick="psSessClose();showScreen(\'coach\')"><span aria-hidden="true">💬</span><span><b>Analyse du Coach</b><small>Dans le fil du Coach, avec ton ressenti</small></span></button>';
-  if(!ro && typeof openValidationModalExtra === 'function') h += '<button type="button" class="ps-b wide" onclick="psSessClose();openValidationModalExtra(' + s.w + ',' + s.ei + ')">Modifier la séance</button>';
-  ov.innerHTML = '<div class="ps-in">' + h + '</div>';
-}
-function psSessClose(){ const o = document.getElementById('ps-sess'); if(o) o.remove(); }
-function psSetRpe(key, n){
-  if(typeof _prepView !== 'undefined' && _prepView && !_prepView.next) return;
-  const perf = _psJ(state[key + '_perf']) || {};
-  perf.rpe = perf.rpe === n ? null : n; if(perf.rpe == null) delete perf.rpe;
-  state[key + '_perf'] = JSON.stringify(perf); save();
-  if(typeof sessionChanged === 'function') sessionChanged();
-  _psSessRender(key);
-}
+// ─── Séance faite : openSessionPiste (piste-ui.js, chargé à la demande) ───
 
 // ─── Progrès : en tête de Statistiques ──────────────────────────────────────
 // hist = [{date, v}] semaine par semaine ; n = nombre de semaines affichées → points du tracé (326 × 120) et écart
@@ -299,7 +246,7 @@ function _psCss(){
     + '.ps-tag{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#4FB3D9;}.ps-tag.k-key{color:#E0603A;}.ps-tag.k-race{color:#F2F4F8;}.ps-tag.k-rest,.ps-tag.k-renfo{color:#9AA6BF;}'
     + '.ps-ct{font-size:18px;font-weight:800;line-height:1.25;}.ps-cd{font-size:14px;color:#C2CADB;line-height:1.45;}.ps-cm{font-size:13px;font-weight:700;color:#9AA6BF;font-variant-numeric:tabular-nums;}'
     + '.ps-hr{border:none;border-top:1px dashed #2C3858;margin:6px 0;}'
-    + '.ps-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}.ps-btns:empty{display:none;}'
+    + '.ps-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}.ps-btns:empty{display:none;}.ps-go{display:flex;flex-direction:column;gap:6px;cursor:pointer;}.ps-ct i{font-style:normal;color:#E0603A;}#plan-piste .sl-gmini li{color:#9AA6BF;font-size:13px;}#plan-piste .sl-gmini li b{color:#E6EBF5;}#plan-piste .sl-gmini li.rep{color:#E0603A;}'
     + '.ps-b{height:44px;border-radius:14px;border:1px solid #2C3858;background:transparent;color:#F2F4F8;padding:0 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;}'
     + '.ps-b.pri{border:none;background:#E0603A;color:#0E1424;font-weight:800;}.ps-b.wide{width:100%;}'
     + '.ps-wide{height:44px;border:none;border-radius:14px;background:#F2F4F8;color:#0E1424;font:inherit;font-size:14px;font-weight:800;cursor:pointer;margin-top:4px;}'

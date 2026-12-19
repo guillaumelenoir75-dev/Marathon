@@ -80,7 +80,7 @@ function _slCss(){
     + '.sl-pk-q{width:100%;box-sizing:border-box;border:1px solid #DCE5F3;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;margin:0 0 8px;background:#fff;color:#0F172A;}.sl-pdur{padding-bottom:6px;align-items:center;}.sl-pdl{flex:none;font-size:11.5px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.04em;}.sl-pdur button{padding:5px 10px;font-size:12px;}'
     + '.sl-ct{display:flex;justify-content:space-between;align-items:center;gap:8px;}.sl-fav{border:none;background:none;font-size:20px;line-height:1;color:#94A3B8;cursor:pointer;padding:2px 4px;}.sl-fav.on{color:#D97706;}.sl-hint{font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;align-self:flex-start;}.sl-hint.ok{background:#E8F5E9;color:#166534;}.sl-hint.hard{background:#FFF4E5;color:#9A3412;}.sl-cat summary small.sl-hl{color:#1B4FD8;font-weight:600;}.sl-my{padding:8px 0 0;}.sl-hint.pre{background:#EEF3FC;color:#1B4FD8;}.sl-alt button.sl-cust{border-style:dashed;}'
     + '.sl-reco{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:11px 12px;margin-bottom:8px;font:inherit;color:#0F172A;cursor:pointer;}.sl-reco.top{border-color:#1B4FD8;box-shadow:0 0 0 1px #1B4FD8 inset;}.sl-reco .sl-rh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}.sl-reco .sl-rh b{font-size:14.5px;}.sl-reco small{font-size:12px;color:#64748B;}.sl-rw{display:flex;flex-direction:column;gap:2px;}.sl-rw i{font-style:normal;font-size:12px;color:#166534;}.sl-rw i::before{content:"✓ ";}'
-    + '.sl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}.sl-kmst{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:9px 12px;margin:0 0 12px;}.sl-kmst > span{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#64748B;}.sl-kmst > button{width:34px;height:34px;border-radius:50%;border:1px solid #DCE5F3;background:#F5F8FD;font:inherit;font-size:18px;font-weight:800;color:#1B4FD8;cursor:pointer;}.sl-kmst > button:disabled{opacity:.35;}.sl-kmst > b{font-size:18px;color:#0F172A;min-width:58px;text-align:center;}.sl-kmst small{flex-basis:100%;font-size:12.5px;color:#475569;}.sl-kmst .sl-kmplan{width:auto;height:auto;border-radius:999px;padding:5px 10px;font-size:12px;}.sl-chips .sl-chip{margin:0;}'
+    + '.sl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}.sl-re,.sl-re .ros-box{animation:none;}.sl-in-r .ros-box{animation:slInR .22s ease;}.sl-in-l .ros-box{animation:slInL .22s ease;}.sl-in-r,.sl-in-l{animation:none;}@keyframes slInR{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}@keyframes slInL{from{transform:translateX(-40px);opacity:.4}to{transform:none;opacity:1}}@media (prefers-reduced-motion:reduce){.sl-in-r .ros-box,.sl-in-l .ros-box{animation:none;}}.sl .ros-box{transition:transform .18s ease;}.sl-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;}.sl-nav small{font-size:11.5px;color:#64748B;font-weight:700;text-align:center;}.sl-nav button{border:1px solid #DCE5F3;background:#fff;color:#1B4FD8;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;text-transform:capitalize;min-width:64px;}.sl-nav span{min-width:64px;}.sl-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:13px;font-weight:700;}.sl-undo button{border:none;background:#065F46;color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;}.sl-ver{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:9px 12px;margin:0 0 10px;font:inherit;cursor:pointer;}.sl-ver em{font-style:normal;font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#1B4FD8;white-space:nowrap;}.sl-ver.pro em{color:#6D28D9;}.sl-ver span{flex:1;min-width:0;font-size:12.5px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.sl-ver i{font-style:normal;font-weight:900;color:#1B4FD8;}.sl-adv.one{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 12px;}.sl-adv.one > span{flex:1 1 60%;font-size:12.5px;}.sl-adv.one .sl-adv-b{margin:0;}.sl-adj,.sl-more{background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:0 12px;margin:10px 0;}.sl-adj > summary,.sl-more > summary{list-style:none;cursor:pointer;padding:11px 0;font-size:13.5px;font-weight:800;color:#0F172A;}.sl-adj > summary::-webkit-details-marker,.sl-more > summary::-webkit-details-marker{display:none;}.sl-adj[open],.sl-more[open]{padding-bottom:12px;}.sl-adj .sl-kmst{border:none;padding:0;margin:0 0 10px;}.sl-ar{display:flex;align-items:center;gap:10px;margin:0 0 10px;}.sl-ar > span{width:84px;flex-shrink:0;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#64748B;}.sl-ar input,.sl-ar select{flex:1;min-width:0;border:1px solid #DCE5F3;background-color:#F5F8FD;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:#0F172A;}.sl-days{flex:1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}.sl-days button{border:1px solid #DCE5F3;background:#F5F8FD;border-radius:10px;padding:5px 0;font:inherit;font-size:13px;font-weight:800;color:#0F172A;cursor:pointer;display:flex;flex-direction:column;align-items:center;}.sl-days button small{font-size:9.5px;color:#64748B;font-weight:800;}.sl-days button.on{background:#1B4FD8;border-color:#1B4FD8;color:#fff;}.sl-days button.on small{color:#fff;}.sl-days button:disabled{opacity:.35;cursor:default;}.sl-dock{flex-shrink:0;background:#fff;border-top:1px solid #DCE5F3;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);}.sl-dockb{display:flex;gap:8px;}.sl-dockb button{flex:1 1 0;min-width:0;border:1px solid #DCE5F3;background:#fff;color:#1B4FD8;border-radius:12px;padding:11px 4px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;}.sl-dockb button.pri{background:#1B4FD8;border-color:#1B4FD8;color:#fff;}.sl-dockb .sl-mb{flex:0 0 46px;font-size:18px;}.sl-menu{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;}.sl-menu[hidden]{display:none;}.sl-menu button{text-align:left;border:1px solid #DCE5F3;background:#F5F8FD;color:#0F172A;border-radius:12px;padding:10px 12px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;}.sl-gmini{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:3px;}.sl-gmini li{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:#475569;}.sl-gmini li b{font-weight:700;color:#0F172A;}.sl-gmini li span{font-variant-numeric:tabular-nums;white-space:nowrap;}.sl-gmini li.in{padding-left:14px;}.sl-gmini li.rep{font-weight:800;color:#C2410C;}.sl-kmst{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:9px 12px;margin:0 0 12px;}.sl-kmst > span{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#64748B;}.sl-kmst > button{width:34px;height:34px;border-radius:50%;border:1px solid #DCE5F3;background:#F5F8FD;font:inherit;font-size:18px;font-weight:800;color:#1B4FD8;cursor:pointer;}.sl-kmst > button:disabled{opacity:.35;}.sl-kmst > b{font-size:18px;color:#0F172A;min-width:58px;text-align:center;}.sl-kmst small{flex-basis:100%;font-size:12.5px;color:#475569;}.sl-kmst .sl-kmplan{width:auto;height:auto;border-radius:999px;padding:5px 10px;font-size:12px;}.sl-chips .sl-chip{margin:0;}'
     + '.sl-gm{background:#fff;border:1px solid #DCE5F3;border-radius:16px;padding:12px;margin:0 0 12px;}.sl-gmh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}.sl-gmh b{font-size:14px;color:#0F172A;}.sl-gmh button{border:1px solid #DCE5F3;background:#F5F8FD;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;color:#1B4FD8;cursor:pointer;}.sl-gm .sl-bar{margin:0 0 10px;}'
     + '.sl-gml{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}.sl-gs{display:flex;align-items:center;gap:10px;margin-left:calc(var(--d) * 16px);padding:9px 10px;border-radius:12px;background:#F7F9FC;border-left:4px solid var(--c);}.sl-gs > i{flex:none;width:22px;height:22px;border-radius:50%;background:#E8EEF8;color:#334155;font-style:normal;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;}.sl-gt{flex:1;min-width:0;display:flex;flex-direction:column;}.sl-gt b{font-size:13.5px;color:#0F172A;}.sl-gt em{font-style:normal;font-size:15px;font-weight:800;color:#0F172A;}.sl-gz{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:12.5px;font-weight:700;color:#334155;text-align:right;}.sl-gz .hr{color:#B91C1C;}.sl-gz .ef{font-weight:500;color:#64748B;}.sl-gr{margin-left:calc(var(--d) * 16px);font-size:12.5px;font-weight:800;color:#1B4FD8;padding:2px 4px;}'
     + '.sl-inf{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;}.sl-inf p{display:grid;grid-template-columns:22px 1fr;column-gap:6px;margin:0;font-size:13px;line-height:1.35;color:#334155;}.sl-inf p span{grid-row:span 2;}.sl-inf p b{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#64748B;}.sl-tips{margin:0 0 10px;}.sl-tips summary{cursor:pointer;font-size:13px;font-weight:700;color:#1B4FD8;}'
@@ -102,14 +102,16 @@ function _slCss(){
     + '.sl-tog{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;font-size:13.5px;color:#0F172A;}.sl-tog button{border:1px solid #DCE5F3;background:#F5F8FD;border-radius:10px;padding:6px 10px;font:inherit;font-weight:800;color:#1B4FD8;cursor:pointer;}';
   document.head.appendChild(s);
 }
-function _slSheet(id, eb, title, sub, body){
+function _slSheet(id, eb, title, sub, body, foot, dir){
   _slCss();
-  const old = document.getElementById(id); if(old) old.remove();
-  const ov = document.createElement('div'); ov.id = id; ov.className = 'ros pe sl';
+  const old = document.getElementById(id), keep = old && old.getAttribute('data-t') === title && !dir ? (old.querySelector('.ros-body') || {}).scrollTop || 0 : 0; if(old) old.remove();
+  const ov = document.createElement('div'); ov.id = id; ov.className = 'ros pe sl' + (dir ? ' sl-in-' + dir : old ? ' sl-re' : ''); ov.setAttribute('data-t', title);
   ov.innerHTML = '<div class="ros-box" role="dialog" aria-modal="true" aria-labelledby="' + id + '-t"><div class="ros-head"><div class="ros-top"><button type="button" class="ros-x" onclick="document.getElementById(\'' + id + '\').remove()" aria-label="Fermer">×</button>'
     + '<div style="min-width:0;"><p class="ros-eb">' + _slEsc(eb) + '</p><p class="ros-title" id="' + id + '-t">' + _slEsc(title) + '</p>' + (sub ? '<p class="ros-sub">' + _slEsc(sub) + '</p>' : '') + '</div></div></div>'
-    + '<div class="ros-body">' + body + '</div></div>';
+    + '<div class="ros-body">' + body + '</div>' + (foot || '') + '</div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
   document.body.appendChild(ov);
+  if(keep){ const b = ov.querySelector('.ros-body'); if(b) b.scrollTop = keep; }
   return ov;
 }
 const _slPx = function(p){ return typeof prPace === 'function' ? prPace(p) : p; };
@@ -155,12 +157,12 @@ function _slCompare(s0, C){
   if(!wc && !wp) return dp.b.min && dc.b.min && Math.abs(dp.b.min - dc.b.min) >= 5 ? 'La pro : ~' + dp.b.min + ' min contre ~' + dc.b.min + ' min.' : '';
   return 'Travail : ' + (wc ? wc + ' min' : 'continu') + ' en classique, ' + (wp ? wp + ' min' : 'continu') + ' en pro' + (ip > ic ? ' (plus intense)' : ip < ic ? ' (moins intense)' : '') + '.';
 }
-function _slAdvHtml(s0, C, alt){
+function _slAdvHtml(s0, C, alt, short){
   const A = C && C.adv; if(!A) return '';
-  const cmp = C.classic && C.pro ? _slCompare(s0, C) : '';
+  const cmp = C.classic && C.pro && !short ? _slCompare(s0, C) : '';
   const pro = A.rec === 'pro', btn = [];
   if(pro && C.cur === 'classic' && !alt) btn.push('<button type="button" class="pri" onclick="openSessionDetail(\'' + s0.key + '\',\'alt\')">Voir la pro</button>', '<button type="button" onclick="slAdviceNo(\'' + s0.key + '\')">Non merci</button>');
-  return '<div class="sl-adv' + (pro ? ' pro' : '') + '"><span><b>' + (pro ? '✦ Pro conseillée' : 'La classique suffit') + '</b> · ' + _slEsc(A.why) + '</span>'
+  return '<div class="sl-adv' + (pro ? ' pro' : '') + (short ? ' one' : '') + '"><span><b>' + (pro ? '✦ Pro conseillée' : 'La classique suffit') + '</b> · ' + _slEsc(A.why) + '</span>'
     + (cmp ? '<small>' + _slEsc(cmp) + '</small>' : '') + (btn.length ? '<div class="sl-adv-b">' + btn.join('') + '</div>' : '') + '</div>';
 }
 function _slChoiceHtml(s0, C, alt){
@@ -233,7 +235,11 @@ function _slInfoHtml(D){
 }
 
 const _slRo0 = function(s){ return (typeof _prepView !== 'undefined' && _prepView && !_prepView.next) || s.done || s.skip; };
-function openSessionDetail(key, view){
+let _slUndo = null;   // dernier changement fait depuis la fiche : bandeau « Annuler » en tête de la fiche (20 s)
+// ─── La fiche d'une séance (demandé : moins d'étapes) ───
+// séance à faire : étapes d'abord, version (classique / pro) en une ligne, « Ajuster » dans la fiche, infos repliées,
+// trois boutons fixes en bas (Valider · Changer · Ajuster) + « ⋯ » ; glisser à gauche / droite = séance d'à côté, vers le bas = fermer
+function openSessionDetail(key, view, dir){
   if(view === 'pick') return openSessionPicker(key);
   const s0 = _slFindSession(key); if(!s0) return;
   const C = slChoosable(s0) ? _slChoiceOf(s0) : null;
@@ -243,32 +249,143 @@ function openSessionDetail(key, view){
   const b = D.b, L = D.L, today = prTodayIso();
   const day = s.date ? new Date(s.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   const PH = typeof slPhases === 'function' ? slPhases(state, today, b.ctx.cat) : {}, ph = PH[s.w] ? SL_PHASE[PH[s.w].phase] : '';
-  let h = _slChoiceHtml(s0, C, !!altV) + (s0.done ? _slCheckHtml(s0) : '');
-  const KM = !altV && !_slRo0(s) ? slKmModel(s0) : null;
-  h += _slTilesHtml(b, D.rpe) + (KM ? _slKmStepHtml(s0.kmPlan, KM.min, 'slSetKm(\'' + s0.key + '\',' + (Math.ceil(s0.kmPlan) - 1) + ')', 'slSetKm(\'' + s0.key + '\',' + (Math.floor(s0.kmPlan) + 1) + ')', KM.cool) : '') + (L ? '<p class="sl-chips"><span class="sl-chip">' + SL_STIM_IC[L.stim] + ' ' + SL_STIM[L.stim] + '</span>' + (ph ? '<span class="sl-chip" style="background:#EEF3FC;color:#1B4FD8;">' + ph + '</span>' : '') + (L.lvl ? '<span class="sl-chip" style="background:#F1F5F9;color:#334155;">Palier ' + (b.r + 1) + '/' + b.rungs + '</span>' : '') + '</p>' : '');
-  h += _slGarminHtml(b) + _slInfoHtml(D);
-  // autres séances possibles pour ce créneau (même effet recherché)
-  const ro = typeof _prepView !== 'undefined' && _prepView && !_prepView.next;
-  if(L && !altV && !s.done && !s.skip && !ro && (L.type === 'tempo' || L.type === 'frac')){
-    const pf = slPrefs(state), alts = SL_LIB.filter(function(T){ return T.id !== L.id && T.stim === L.stim && (T.type === 'tempo' || T.type === 'frac') && (!T.hill || pf.hills); }).slice(0, 4);
-    if(alts.length) h += '<p class="sl-sec">Envie d\'autre chose ?</p><div class="sl-alt">' + alts.map(function(T){ return '<button type="button" onclick="slSwap(\'' + s.key + '\',\'' + T.id + '\')"><span><b>' + _slEsc(T.n) + '</b><br><small>' + _slEsc(T.why.split(':')[0].slice(0, 70)) + '</small></span><span>›</span></button>'; }).join('') + '</div>';
-  }
-  const acts = [];
-  if(altV){
+  const chips = L ? '<p class="sl-chips"><span class="sl-chip">' + SL_STIM_IC[L.stim] + ' ' + SL_STIM[L.stim] + '</span>' + (ph ? '<span class="sl-chip" style="background:#EEF3FC;color:#1B4FD8;">' + ph + '</span>' : '') + (L.lvl ? '<span class="sl-chip" style="background:#F1F5F9;color:#334155;">Palier ' + (b.r + 1) + '/' + b.rungs + '</span>' : '') + '</p>' : '';
+  const ro = typeof _prepView !== 'undefined' && _prepView && !_prepView.next, sub = b.title !== s.title ? b.title : (L ? L.n : '');
+  const coachB = typeof coachAI === 'function' && coachAI() && typeof openPlanChat === 'function' && !ro ? '<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openPlanChat(' + _slEsc(JSON.stringify('Ma séance du ' + day + ' : ' + s.title + '. ')) + ')">💬 En parler au Coach</button>' : '';
+  const vmaB = typeof vmaIsTest === 'function' && vmaIsTest(s) ? '<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openVma()">🎯 Conseils du test et ta VMA</button>' : '';
+  if(altV){   // l'autre version, en détail : la prendre ou garder la sienne
     const m = C.cur === 'pro' ? 'classic' : 'pro';
-    acts.push('<button type="button" class="' + (m === 'pro' ? 'pro' : 'pri') + '" onclick="slPick(\'' + s0.key + '\',\'' + m + '\')">Prendre la version ' + (m === 'pro' ? 'pro' : 'classique') + '</button>');
-    acts.push('<button type="button" onclick="openSessionDetail(\'' + s0.key + '\')">Garder ma séance</button>');
-    h += '<div class="sl-acts">' + acts.join('') + '</div>';
+    const h = _slChoiceHtml(s0, C, true) + _slTilesHtml(b, D.rpe) + chips + _slGarminHtml(b) + _slInfoHtml(D)
+      + '<div class="sl-acts"><button type="button" class="' + (m === 'pro' ? 'pro' : 'pri') + '" onclick="slPick(\'' + s0.key + '\',\'' + m + '\')">Prendre la version ' + (m === 'pro' ? 'pro' : 'classique') + '</button>'
+      + '<button type="button" onclick="openSessionDetail(\'' + s0.key + '\')">Garder ma séance</button></div>';
     _slSheet('sl-ov', day, s0.title, (m === 'pro' ? 'Version pro : ' : 'Version classique : ') + s.title, h); return;
   }
-  if(!s.done && !s.skip && !ro && s.date === today && typeof toggleDoneExtra === 'function') acts.push('<button type="button" class="pri" onclick="document.getElementById(\'sl-ov\').remove();toggleDoneExtra(' + s.w + ',' + s.ei + ')">✓ Valider</button>');
-  if(!s.done && !s.skip && !ro && s.type !== 'race') acts.push('<button type="button" onclick="openSessionPicker(\'' + s.key + '\')">📚 Choisir une autre séance</button>');
-  if(!s.done && !ro && typeof openEditExtraModal === 'function' && s.type !== 'race') acts.push('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openEditExtraModal(' + s.w + ',' + s.ei + ')">Modifier</button>');
-  if(typeof vmaIsTest === 'function' && vmaIsTest(s)) acts.unshift('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openVma()">🎯 Conseils du test et ta VMA</button>');
-  if(typeof coachAI === 'function' && coachAI() && typeof openPlanChat === 'function' && !ro) acts.push('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openPlanChat(' + _slEsc(JSON.stringify('Ma séance du ' + day + ' : ' + s.title + '. ')) + ')">En parler au Coach</button>');
-  if(acts.length) h += '<div class="sl-acts">' + acts.join('') + '</div>';
-  _slSheet('sl-ov', day, s.title, b.title !== s.title ? b.title : (L ? L.n : ''), h);
+  const live = !ro && !s0.done && !s0.skip;
+  let h = _slNavHtml(s0);
+  if(!live){   // séance faite, retirée ou prépa consultée : à lire
+    h += (s0.done ? _slCheckHtml(s0) : '') + _slTilesHtml(b, D.rpe) + chips + _slGarminHtml(b) + _slInfoHtml(D);
+    if(coachB || vmaB) h += '<div class="sl-acts">' + vmaB + coachB + '</div>';
+    _slSwipeOn(_slSheet('sl-ov', day, s.title, sub, h, '', dir), s0); return;
+  }
+  if(_slUndo && _slUndo.key === key && Date.now() - _slUndo.t < 20000) h += '<div class="sl-undo"><span>✓ ' + _slEsc(_slUndo.msg) + '</span><button type="button" onclick="slUndoNow(\'' + key + '\')">Annuler</button></div>';
+  h += _slTilesHtml(b, D.rpe) + (C && C.classic && C.pro ? _slVerHtml(s0, C) : '') + _slGarminHtml(b) + _slAdjHtml(s0, view === 'adj')
+    + '<details class="sl-more"><summary>Pourquoi, comment la réussir, ravito…</summary>' + chips + _slInfoHtml(D) + '</details>';
+  // en bas : Valider (le jour même) · Changer · Ajuster · ⋯
+  const race = s0.type === 'race', cur = typeof getEffectiveCW === 'function' ? getEffectiveCW() : s0.w, menu = [];
+  if(race && typeof openRacePlan === 'function') menu.push('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openRacePlan()">🏁 Plan de course</button>');
+  if(typeof openEditExtraModal === 'function' && !race) menu.push('<button type="button" onclick="document.getElementById(\'sl-ov\').remove();openEditExtraModal(' + s0.w + ',' + s0.ei + ')">✏️ Modifier la consigne</button>');
+  if(vmaB) menu.push(vmaB); if(coachB) menu.push(coachB);
+  if(C && C.cur === 'pro' && C.classic && C.classic.t) menu.push('<button type="button" onclick="slPick(\'' + key + '\',\'classic\')">↩ Revenir à la séance du plan</button>');
+  else if(slLastSwap(state, key) >= 0) menu.push('<button type="button" onclick="slSwapUndo(\'' + key + '\')">↩ Revenir à la séance d\'avant</button>');
+  const bt = [];
+  if(s0.date && s0.date <= today && s0.w === cur && typeof toggleDoneExtra === 'function') bt.push('<button type="button" class="pri" onclick="document.getElementById(\'sl-ov\').remove();toggleDoneExtra(' + s0.w + ',' + s0.ei + ')">✓ Valider</button>');
+  if(!race) bt.push('<button type="button" class="' + (bt.length ? '' : 'pri') + '" onclick="openSessionPicker(\'' + key + '\')">📚 Changer</button>', '<button type="button" onclick="slAdjToggle()">⚙️ Ajuster</button>');
+  if(menu.length) bt.push('<button type="button" class="sl-mb" aria-label="Plus d\'actions" aria-expanded="false" onclick="slMenuToggle(this)">⋯</button>');
+  const foot = '<div class="sl-dock">' + (menu.length ? '<div class="sl-menu" hidden>' + menu.join('') + '</div>' : '') + '<div class="sl-dockb">' + bt.join('') + '</div></div>';
+  const ov = _slSheet('sl-ov', day, s.title, sub, h, foot, dir);
+  _slSwipeOn(ov, s0);
+  if(view === 'adj'){ const a = ov.querySelector('.sl-adj'); if(a && a.scrollIntoView) try { a.scrollIntoView({ block: 'center' }); } catch(e) {} }
 }
+// version en une ligne : celle en cours, toucher = voir l'autre ; conseil en une ligne
+function _slVerHtml(s0, C){
+  const pro = C.cur === 'pro', o = pro ? C.classic : C.pro;
+  return '<button type="button" class="sl-ver' + (pro ? ' pro' : '') + '" onclick="openSessionDetail(\'' + s0.key + '\',\'alt\')"><em>' + (pro ? '✦ Version pro' : 'Version classique') + '</em><span>Voir la ' + (pro ? 'classique' : 'pro') + ' : ' + _slEsc(o.t) + '</span><i aria-hidden="true">⇄</i></button>'
+    + _slAdvHtml(s0, C, false, true);
+}
+// séances de la même semaine, dans l'ordre des jours (glisser à gauche / à droite dans la fiche)
+function _slWeekSess(s0){
+  return prSessions(state).filter(function(x){ return x.w === s0.w && x.type !== 'rest' && !x.skip; })
+    .sort(function(a, b){ return String(a.date || '').localeCompare(String(b.date || '')) || a.ei - b.ei; });
+}
+function _slNavHtml(s0){
+  const W = _slWeekSess(s0), i = W.findIndex(function(x){ return x.key === s0.key; }); if(i < 0 || W.length < 2) return '';
+  const lab = function(x){ return x.date ? new Date(x.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') : ''; };
+  const btn = function(x, d){ return x ? '<button type="button" onclick="openSessionDetail(\'' + x.key + '\',null,\'' + d + '\')" aria-label="Séance ' + (d === 'l' ? 'précédente' : 'suivante') + '">' + (d === 'l' ? '‹ ' + lab(x) : lab(x) + ' ›') + '</button>' : '<span></span>'; };
+  return '<div class="sl-nav">' + btn(W[i - 1], 'l') + '<small>Séance ' + (i + 1) + ' sur ' + W.length + ' de la semaine</small>' + btn(W[i + 1], 'r') + '</div>';
+}
+// gestes : glisser à gauche / à droite = séance d'à côté, vers le bas (en haut de la fiche) = fermer
+function _slSwipeOn(ov, s0){
+  if(!ov) return;
+  const box = ov.querySelector('.ros-box'), body = ov.querySelector('.ros-body'); let x0 = null, y0 = 0, dx = 0, dy = 0, ax = null;
+  ov.addEventListener('touchstart', function(e){ const t = e.touches && e.touches[0]; if(!t || t.clientX < 30){ x0 = null; return; } x0 = t.clientX; y0 = t.clientY; dx = dy = 0; ax = null; }, { passive: true });
+  ov.addEventListener('touchmove', function(e){
+    const t = e.touches && e.touches[0]; if(x0 == null || !t) return; dx = t.clientX - x0; dy = t.clientY - y0;
+    if(ax == null && Math.abs(dx) + Math.abs(dy) > 12){ ax = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : dy > 0 && body && body.scrollTop <= 0 ? 'y' : 'n'; if(e.target && e.target.closest && e.target.closest('input,select,.sl-days')) ax = 'n'; }
+    if(box && ax === 'x') box.style.transform = 'translateX(' + Math.round(dx * .35) + 'px)';
+    else if(box && ax === 'y') box.style.transform = 'translateY(' + Math.round(Math.max(0, dy) * .6) + 'px)';
+  }, { passive: true });
+  ov.addEventListener('touchend', function(){
+    if(x0 == null) return; x0 = null; if(box) box.style.transform = '';
+    if(ax === 'y' && dy > 110){ ov.remove(); return; }
+    if(ax !== 'x' || Math.abs(dx) < 70) return;
+    const W = _slWeekSess(s0), i = W.findIndex(function(x){ return x.key === s0.key; }), n = W[i + (dx < 0 ? 1 : -1)];
+    if(n) openSessionDetail(n.key, null, dx < 0 ? 'r' : 'l');
+  }, { passive: true });
+}
+function slMenuToggle(b){ const m = document.querySelector('#sl-ov .sl-menu'); if(!m) return; m.hidden = !m.hidden; if(b) b.setAttribute('aria-expanded', String(!m.hidden)); }
+function slAdjToggle(){ const a = document.querySelector('#sl-ov .sl-adj'); if(!a) return; a.open = !a.open; if(a.open && a.scrollIntoView) try { a.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e) {} }
+function slUndoNow(key){ const adj = document.querySelector('#sl-ov .sl-adj[open]'); _slUndo = null; slSwapUndo(key); if(adj) openSessionDetail(key, 'adj'); }
+// « Ajuster » dans la fiche : distance (seul le retour au calme bouge), jour de la semaine, heure, chaussures
+function _slTimeOf(s){ let sc = {}; try { sc = JSON.parse(state[s.key + '_sched'] || '{}') || {}; } catch(e) {} return sc.time || (s.x && s.x.sched_time) || ''; }
+function _slAdjHtml(s0, open){
+  const KM = s0.type !== 'race' ? slKmModel(s0) : null, today = prTodayIso();
+  let h = '<details class="sl-adj"' + (open ? ' open' : '') + '><summary>⚙️ Ajuster · distance, jour, heure, chaussures</summary>';
+  if(KM) h += _slKmStepHtml(s0.kmPlan, KM.min, 'slSetKm(\'' + s0.key + '\',' + (Math.ceil(s0.kmPlan) - 1) + ')', 'slSetKm(\'' + s0.key + '\',' + (Math.floor(s0.kmPlan) + 1) + ')', KM.cool);
+  if(s0.date){
+    const mon = prIso(prMonday(s0.date)), dn = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    h += '<div class="sl-ar"><span>Jour</span><div class="sl-days">' + dn.map(function(l, i){ const d = prAddDays(mon, i), on = d === s0.date, past = d < today;
+      return '<button type="button"' + (on ? ' class="on" aria-pressed="true"' : '') + (past && !on ? ' disabled' : '') + ' onclick="slSetDay(\'' + s0.key + '\',\'' + d + '\')"><small>' + l + '</small>' + (+d.slice(8, 10)) + '</button>'; }).join('') + '</div></div>';
+  }
+  h += '<div class="sl-ar"><span>Heure</span><input type="time" value="' + _slEsc(_slTimeOf(s0)) + '" onchange="slSetTime(\'' + s0.key + '\',this.value)"></div>';
+  if(typeof getShoeOptions === 'function' && typeof getShoes === 'function' && getShoes().length) h += '<div class="sl-ar"><span>Chaussures</span><select onchange="slSetShoe(\'' + s0.key + '\',this.value)">' + getShoeOptions((s0.x && s0.x.shoe) || '') + '</select></div>';
+  return h + '</details>';
+}
+function _slAdjDone(key, msg){
+  save(); _slSelCache = null; _slA = null;
+  if(typeof rendered !== 'undefined'){ rendered.plan = false; }
+  try { if(typeof renderHome === 'function') renderHome(); if(typeof psPlanRender === 'function') psPlanRender(); } catch(e) { diagSilent(e, 'session-lib-ui:_slAdjDone'); }
+  if(typeof showToast === 'function') showToast(msg, '✓');
+  openSessionDetail(key, 'adj');
+}
+// jour : la séance passe à un autre jour de sa semaine (annulable, comme un déplacement de MAJ le plan)
+function slSetDay(key, date){
+  const s = _slFindSession(key); if(!s || s.done || !date || date === s.date) return;
+  const r = prApplyChanges([{ key: s.key, w: s.w, date: s.date, field: 'date', title: s.title, type: s.type, kind: 'move', before: s.date, after: date, reason: 'Déplacée à ta demande' }], { kind: 'ask', at: new Date().toISOString() });
+  if(!r.n) return;
+  _slUndo = { key: key, msg: 'Déplacée au ' + new Date(date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long' }), t: Date.now() };
+  _slAdjDone(key, _slUndo.msg);
+}
+function slSetTime(key, t){
+  const s = _slFindSession(key); if(!s || s.done || !/^\d\d:\d\d$/.test(String(t))) return;
+  let x; try { x = JSON.parse(state[key]); } catch(e) { return; } if(!x) return;
+  x.sched_time = t; x._seq = (x._seq || 0) + 1; state[key] = JSON.stringify(x);
+  let sc = null; try { sc = JSON.parse(state[key + '_sched'] || 'null'); } catch(e) {}
+  if(sc){ sc.time = t; state[key + '_sched'] = JSON.stringify(sc); }
+  _slAdjDone(key, 'Heure : ' + t.replace(/^0/, ''));
+}
+function slSetShoe(key, name){
+  const s = _slFindSession(key); if(!s || s.done) return;
+  let x; try { x = JSON.parse(state[key]); } catch(e) { return; } if(!x) return;
+  x.shoe = name || null; x._seq = (x._seq || 0) + 1; state[key] = JSON.stringify(x);
+  _slAdjDone(key, name ? 'Chaussures : ' + name : 'Sans chaussures choisies');
+}
+// étapes d'une séance en quelques lignes (carte du jour du Plan en piste) : « Échauffement 20 min · 5'49–6'14/km »
+function slStepsMini(b){
+  const L = _slGStepLines(b);
+  return '<ol class="sl-gmini">' + L.map(function(l){
+    if(l.rep) return '<li class="rep">⟳ ' + l.rep + ' ×</li>';
+    return '<li' + (l.depth ? ' class="in"' : '') + '><b>' + _slEsc(l.lbl) + (l.q ? ' ' + _slEsc(l.q) : '') + '</b>' + (l.pace ? '<span>' + _slEsc(l.pace) + '</span>' : l.eff ? '<span>' + _slEsc(l.eff) + '</span>' : '') + '</li>';
+  }).join('') + '</ol>';
+}
+function slStepsFill(root){
+  root = root || document; _slCss();
+  (root.querySelectorAll ? root.querySelectorAll('.ps-gs[data-k]') : []).forEach(function(el){
+    const s = _slFindSession(el.getAttribute('data-k')); if(!s) return;
+    let D = null; try { D = slDetail(s, state); } catch(e) { diagSilent(e, 'session-lib-ui:slStepsFill'); }
+    if(D && D.b && D.b.steps && D.b.steps.length) el.innerHTML = slStepsMini(D.b);
+  });
+}
+
 // changer la séance du créneau pour une autre de la bibliothèque (annulable)
 function slSwap(key, id, r, km){
   const s = _slFindSession(key); if(!s || s.done) return;
@@ -282,6 +399,7 @@ function slSwap(key, id, r, km){
   if(typeof rendered !== 'undefined'){ rendered.plan = false; }
   try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'session-lib-ui:slSwap'); }
   if(typeof showToast === 'function') showToast('Séance changée : ' + T.n, '✦');
+  _slUndo = { key: key, msg: 'Séance changée : ' + T.n, t: Date.now() };
   ['sl-pv', 'sl-pick', 'sl-cmpo'].forEach(function(i){ const e = document.getElementById(i); if(e) e.remove(); });
   openSessionDetail(key);
 }
@@ -315,6 +433,7 @@ function slPick(key, mode, from){
   if(mode === 'classic' && C && C.adv && C.adv.rec === 'pro') _slRefuse(s.type);           // conseil refusé : retenu pour ce type de séance
   _slPickSet([key], mode); _slAfterPick();
   if(typeof showToast === 'function') showToast(mode === 'pro' ? 'Version pro : ' + ch.after.t : 'Version classique : ' + ch.after.t, mode === 'pro' ? '✦' : '✓');
+  _slUndo = { key: key, msg: (mode === 'pro' ? 'Version pro : ' : 'Version classique : ') + ch.after.t, t: Date.now() };
   if(from === 'list') openLibPreview(); else openSessionDetail(key);
 }
 // toutes les séances à venir dans une version (liste « Tes séances : classique ou pro »)
@@ -478,10 +597,8 @@ function slSetKm(key, km){
     Object.assign(ch, { field: 'session', after: { t: s.title, d: d, km: km, type: s.type } });
   } else Object.assign(ch, { field: 'km', after: km });
   if(!prApplyChanges([ch], { kind: 'ask', at: new Date().toISOString() }).n) return;
-  save(); _slSelCache = null; _slA = null;
-  if(typeof rendered !== 'undefined'){ rendered.plan = false; }
-  try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'session-lib-ui:slSetKm'); }
-  openSessionDetail(key);
+  _slUndo = { key: key, msg: 'Distance : ' + String(km).replace('.', ',') + ' km', t: Date.now() };
+  _slAdjDone(key, _slUndo.msg);
 }
 function _slKmStepHtml(km, min, minus, plus, cool, extra){
   return '<div class="sl-kmst"><span>Distance</span><button type="button" aria-label="Un km de moins"' + (km <= min ? ' disabled' : '') + ' onclick="' + minus + '">−</button><b>' + String(km).replace('.', ',') + ' km</b><button type="button" aria-label="Un km de plus" onclick="' + plus + '">+</button>'
@@ -786,7 +903,7 @@ function openSessionCompare(){
   _slSheet('sl-cmpo', 'Comparer', 'Deux séances côte à côte', 'Pour le même créneau', h);
 }
 function _slAfterSwap(key, msg){
-  save(); _slSelCache = null; _slA = null;
+  save(); _slSelCache = null; _slA = null; _slUndo = /remise/.test(msg) ? null : { key: key, msg: msg, t: Date.now() };
   if(typeof rendered !== 'undefined'){ rendered.plan = false; }
   try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'session-lib-ui:_slAfterSwap'); }
   if(typeof showToast === 'function') showToast(msg, '✦');
