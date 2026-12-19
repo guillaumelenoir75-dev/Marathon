@@ -959,10 +959,22 @@ test('choisir une autre séance : Modifier → catalogue par thème → une séa
   await page.click('#sl-cmpo button:has-text("Fermer et vider")');
   await page.click('#sl-pk-list details.sl-cat[open] .sl-alt button >> nth=0');
   await page.waitForSelector('#sl-pv .sl-gm .sl-gs', { timeout: 10000 });
+  // distance ajustée : seul le retour au calme bouge
+  const kmOf = async () => parseFloat((await page.textContent('#sl-pv .sl-kmst b')).replace(',', '.'));
+  const km0 = await kmOf();
+  await page.click('#sl-pv .sl-kmst button[aria-label="Un km de plus"]'); await page.waitForTimeout(150);
+  await page.click('#sl-pv .sl-kmst button[aria-label="Un km de plus"]'); await page.waitForTimeout(150);
+  const km2 = await kmOf();
+  assert.ok(Math.abs(km2 - (Math.floor(km0) + 2)) <= 0.3, km0 + ' → ' + km2);
+  assert.match(await page.textContent('#sl-pv .sl-kmst'), /Retour au calme \d/);
   await page.click('#sl-pv button:has-text("Prendre cette séance")');
   await page.waitForSelector('#sl-ov', { timeout: 10000 });
   assert.equal(await page.locator('#sl-pv').count(), 0, 'aperçu fermé');
   assert.equal(await page.locator('#sl-pick').count(), 0, 'catalogue fermé');
+  const kmT = await page.evaluate((k) => JSON.parse(state[k]).km, k);
+  assert.ok(Math.abs(kmT - km2) <= 0.3, 'prise aux km choisis : ' + kmT + ' vs ' + km2);
+  await page.waitForSelector('#sl-ov .sl-kmst', { timeout: 10000 });
+  if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/km.png' }); }
   const after = await page.evaluate((k) => { const x = JSON.parse(state[k]); return { lib: x.lib && x.lib.id, type: x.type, kind: state._plan_reviews.slice(-1)[0].kind }; }, k);
   assert.ok(after.lib, 'séance de seuil prise'); assert.equal(after.type, 'tempo'); assert.equal(after.kind, 'lib');
   const others = await page.evaluate((k) => Object.keys(state).filter((x) => /^extra_w\d+_s\d+$/.test(x) && x !== k), k);

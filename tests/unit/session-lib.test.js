@@ -501,3 +501,36 @@ test('séance prête pour Garmin : étapes simples (échauffement, répéter N �
   assert.ok(R1.find((c) => c.learn === last.learn).why.includes('Tu la choisis souvent'));
   app.slLearn('seuil-2k'); assert.equal(app.ctx.state._lib_learn.t['seuil-2k'], 1);
 });
+
+test('distance ajustée : seul le retour au calme change (échauffement et cœur de séance fixes), annulable', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 25] });
+  st.record_10km = '40:21'; st._vma_manual = [{ date: '2026-12-17', m: 1640, hr: 188 }];
+  const app = loadApp({ now: '2026-12-22T10:30:00+01:00', state: st });
+  const ctx = app.slCtx(st, {});
+  // classique du catalogue : 9 km → 11 km = retour au calme 2 → 4 km
+  const m = app.slPreSpec('T|2|8|min|120'), x9 = app.slMySession(app.slMyFit(m, ctx, 9), ctx), x11 = app.slMySession(app.slMyFit(m, ctx, 11), ctx);
+  assert.match(x9.d, /^3 km EF · 2 × 8 min .* · 2 km EF$/); assert.equal(x9.km, 9);
+  assert.match(x11.d, /^3 km EF · 2 × 8 min .* · 4 km EF$/); assert.equal(x11.km, 11);
+  assert.equal(app.slMySession(app.slMyFit(m, ctx, 5), ctx).cool, 0, 'jamais négatif');
+  // modèle de la bibliothèque : retour au calme en km, échauffement inchangé
+  const b = app.slBuild('seuil-2k', 0, ctx, 10), b2 = app.slAdjustCool(b, b.km + 3);
+  assert.equal(b2.steps[0].s, b.steps[0].s, 'échauffement fixe');
+  assert.ok(Math.abs(b2.km - (b.km + 3)) <= 0.3, b.km + ' → ' + b2.km);
+  assert.match(b2.text, /retour au calme \d+(,\d)? km/);
+  // séance du plan : la consigne classique ne change qu'à la fin
+  const s = app.prSessions(st).find((y) => y.type === 'tempo' && y.date >= '2026-12-23');
+  st[s.key] = JSON.stringify(Object.assign(JSON.parse(st[s.key]), { d: "Seuil 2 × 8 min|3 km EF · 2 × 8 min à 4'08 — 4'13 /km (seuil) · récup 2 min trot · 2 km EF", km: 9 }));
+  app.ctx._slSelCache = null;
+  const M = app.slKmModel(app.prSessions(st).find((y) => y.key === s.key), st);
+  assert.equal(M.kind, 'classic'); assert.equal(M.cool, 2);
+  assert.equal(app.slRetuneDetail("3 km EF · 2 × 8 min à 4'08 · 2 km EF", 9, 11), "3 km EF · 2 × 8 min à 4'08 · 4 km EF");
+  assert.equal(app.slRetuneDetail('8 km EF', 8, 10), null, 'footing : pas de consigne à réécrire');
+  app.slSetKm(s.key, 11);
+  const after = JSON.parse(st[s.key]);
+  assert.equal(after.km, 11); assert.match(after.d, /^Seuil 2 × 8 min\|3 km EF · 2 × 8 min .* · 4 km EF$/);
+  const R = st._plan_reviews, i = R.length - 1; assert.equal(R[i].kind, 'ask');
+  app.prUndoReview(i); assert.equal(JSON.parse(st[s.key]).km, 9);
+  // footing : km seuls
+  const ef = app.prSessions(st).find((y) => y.type === 'ef' && y.date >= '2026-12-23' && !y.x.lib);
+  assert.equal(app.slKmModel(ef, st).kind, 'easy');
+});

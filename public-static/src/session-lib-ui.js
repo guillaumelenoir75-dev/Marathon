@@ -80,7 +80,7 @@ function _slCss(){
     + '.sl-pk-q{width:100%;box-sizing:border-box;border:1px solid #DCE5F3;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;margin:0 0 8px;background:#fff;color:#0F172A;}.sl-pdur{padding-bottom:6px;align-items:center;}.sl-pdl{flex:none;font-size:11.5px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.04em;}.sl-pdur button{padding:5px 10px;font-size:12px;}'
     + '.sl-ct{display:flex;justify-content:space-between;align-items:center;gap:8px;}.sl-fav{border:none;background:none;font-size:20px;line-height:1;color:#94A3B8;cursor:pointer;padding:2px 4px;}.sl-fav.on{color:#D97706;}.sl-hint{font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;align-self:flex-start;}.sl-hint.ok{background:#E8F5E9;color:#166534;}.sl-hint.hard{background:#FFF4E5;color:#9A3412;}.sl-cat summary small.sl-hl{color:#1B4FD8;font-weight:600;}.sl-my{padding:8px 0 0;}.sl-hint.pre{background:#EEF3FC;color:#1B4FD8;}.sl-alt button.sl-cust{border-style:dashed;}'
     + '.sl-reco{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:11px 12px;margin-bottom:8px;font:inherit;color:#0F172A;cursor:pointer;}.sl-reco.top{border-color:#1B4FD8;box-shadow:0 0 0 1px #1B4FD8 inset;}.sl-reco .sl-rh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}.sl-reco .sl-rh b{font-size:14.5px;}.sl-reco small{font-size:12px;color:#64748B;}.sl-rw{display:flex;flex-direction:column;gap:2px;}.sl-rw i{font-style:normal;font-size:12px;color:#166534;}.sl-rw i::before{content:"✓ ";}'
-    + '.sl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}.sl-chips .sl-chip{margin:0;}'
+    + '.sl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}.sl-kmst{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:9px 12px;margin:0 0 12px;}.sl-kmst > span{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#64748B;}.sl-kmst > button{width:34px;height:34px;border-radius:50%;border:1px solid #DCE5F3;background:#F5F8FD;font:inherit;font-size:18px;font-weight:800;color:#1B4FD8;cursor:pointer;}.sl-kmst > button:disabled{opacity:.35;}.sl-kmst > b{font-size:18px;color:#0F172A;min-width:58px;text-align:center;}.sl-kmst small{flex-basis:100%;font-size:12.5px;color:#475569;}.sl-kmst .sl-kmplan{width:auto;height:auto;border-radius:999px;padding:5px 10px;font-size:12px;}.sl-chips .sl-chip{margin:0;}'
     + '.sl-gm{background:#fff;border:1px solid #DCE5F3;border-radius:16px;padding:12px;margin:0 0 12px;}.sl-gmh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}.sl-gmh b{font-size:14px;color:#0F172A;}.sl-gmh button{border:1px solid #DCE5F3;background:#F5F8FD;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;color:#1B4FD8;cursor:pointer;}.sl-gm .sl-bar{margin:0 0 10px;}'
     + '.sl-gml{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}.sl-gs{display:flex;align-items:center;gap:10px;margin-left:calc(var(--d) * 16px);padding:9px 10px;border-radius:12px;background:#F7F9FC;border-left:4px solid var(--c);}.sl-gs > i{flex:none;width:22px;height:22px;border-radius:50%;background:#E8EEF8;color:#334155;font-style:normal;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;}.sl-gt{flex:1;min-width:0;display:flex;flex-direction:column;}.sl-gt b{font-size:13.5px;color:#0F172A;}.sl-gt em{font-style:normal;font-size:15px;font-weight:800;color:#0F172A;}.sl-gz{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:12.5px;font-weight:700;color:#334155;text-align:right;}.sl-gz .hr{color:#B91C1C;}.sl-gz .ef{font-weight:500;color:#64748B;}.sl-gr{margin-left:calc(var(--d) * 16px);font-size:12.5px;font-weight:800;color:#1B4FD8;padding:2px 4px;}'
     + '.sl-inf{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;}.sl-inf p{display:grid;grid-template-columns:22px 1fr;column-gap:6px;margin:0;font-size:13px;line-height:1.35;color:#334155;}.sl-inf p span{grid-row:span 2;}.sl-inf p b{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#64748B;}.sl-tips{margin:0 0 10px;}.sl-tips summary{cursor:pointer;font-size:13px;font-weight:700;color:#1B4FD8;}'
@@ -232,6 +232,7 @@ function _slInfoHtml(D){
     + (D.tips && D.tips.length ? '<details class="sl-tips"><summary>Conseils pour la réussir</summary><ul class="sl-ul">' + D.tips.map(function(t){ return '<li>' + _slEsc(t) + '</li>'; }).join('') + '</ul></details>' : '');
 }
 
+const _slRo0 = function(s){ return (typeof _prepView !== 'undefined' && _prepView && !_prepView.next) || s.done || s.skip; };
 function openSessionDetail(key, view){
   if(view === 'pick') return openSessionPicker(key);
   const s0 = _slFindSession(key); if(!s0) return;
@@ -243,7 +244,8 @@ function openSessionDetail(key, view){
   const day = s.date ? new Date(s.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   const PH = typeof slPhases === 'function' ? slPhases(state, today, b.ctx.cat) : {}, ph = PH[s.w] ? SL_PHASE[PH[s.w].phase] : '';
   let h = _slChoiceHtml(s0, C, !!altV) + (s0.done ? _slCheckHtml(s0) : '');
-  h += _slTilesHtml(b, D.rpe) + (L ? '<p class="sl-chips"><span class="sl-chip">' + SL_STIM_IC[L.stim] + ' ' + SL_STIM[L.stim] + '</span>' + (ph ? '<span class="sl-chip" style="background:#EEF3FC;color:#1B4FD8;">' + ph + '</span>' : '') + (L.lvl ? '<span class="sl-chip" style="background:#F1F5F9;color:#334155;">Palier ' + (b.r + 1) + '/' + b.rungs + '</span>' : '') + '</p>' : '');
+  const KM = !altV && !_slRo0(s) ? slKmModel(s0) : null;
+  h += _slTilesHtml(b, D.rpe) + (KM ? _slKmStepHtml(s0.kmPlan, KM.min, 'slSetKm(\'' + s0.key + '\',' + (Math.ceil(s0.kmPlan) - 1) + ')', 'slSetKm(\'' + s0.key + '\',' + (Math.floor(s0.kmPlan) + 1) + ')', KM.cool) : '') + (L ? '<p class="sl-chips"><span class="sl-chip">' + SL_STIM_IC[L.stim] + ' ' + SL_STIM[L.stim] + '</span>' + (ph ? '<span class="sl-chip" style="background:#EEF3FC;color:#1B4FD8;">' + ph + '</span>' : '') + (L.lvl ? '<span class="sl-chip" style="background:#F1F5F9;color:#334155;">Palier ' + (b.r + 1) + '/' + b.rungs + '</span>' : '') + '</p>' : '');
   h += _slGarminHtml(b) + _slInfoHtml(D);
   // autres séances possibles pour ce créneau (même effet recherché)
   const ro = typeof _prepView !== 'undefined' && _prepView && !_prepView.next;
@@ -268,13 +270,13 @@ function openSessionDetail(key, view){
   _slSheet('sl-ov', day, s.title, b.title !== s.title ? b.title : (L ? L.n : ''), h);
 }
 // changer la séance du créneau pour une autre de la bibliothèque (annulable)
-function slSwap(key, id, r){
+function slSwap(key, id, r, km){
   const s = _slFindSession(key); if(!s || s.done) return;
   const lib = s.x && s.x.lib, ctx = slCtx(state, lib ? { v: lib.v, ef: lib.ef, cat: lib.cat } : {}); if(!ctx) return;
   const T = SL_BY_ID[id]; if(!T) return;
   slLearn(id);
   const b = r != null ? slBuild(id, r, ctx, s.kmPlan) : slFit(id, lib && lib.r != null ? Math.min(lib.r, T.prog.length - 1) : 0, ctx, s.kmPlan); if(!b) return;
-  const A = slAsSession(b); A.lib.at = prTodayIso();
+  const bf = km ? slAdjustCool(b, km) : b, A = slAsSession(bf); A.lib.at = prTodayIso(); if(km && bf !== b) A.lib.fit = 1;
   prApplyChanges([{ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, kind: 'lib', sub: 'swap', src: 'calcul', before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: A, short: 'Séance changée : ' + T.n }], { kind: 'lib', at: new Date().toISOString() });
   save();
   if(typeof rendered !== 'undefined'){ rendered.plan = false; }
@@ -414,8 +416,78 @@ function slMySession(m, ctx){
   const km = Math.round((w + c + workKm + recKm) * 2) / 2, min = Math.round(((w + c) * E + workS + recS) / 60);
   const pace = prPace(P[0]) + ' — ' + prPace(P[1]) + ' /km';
   const d = (w ? w + ' km EF · ' : '') + n + ' × ' + q + ' à ' + pace + SL_MY_Z[m.z][1] + (n > 1 && m.r ? ' · récup ' + _slSecTxt(m.r) + ' trot' : '') + (c ? ' · ' + c + ' km EF' : '');
-  return { t: String(m.name || '').trim() || SL_MY_Z[m.z][0] + (n > 1 ? ' ' + n + ' × ' + q : ' ' + q + ' continu'), d: d, km: km, min: min, workMin: Math.round(workS / 60), type: m.z === 'I' || m.z === 'R' ? 'frac' : 'tempo' };
+  return { base: w + workKm + recKm, cool: c, t: String(m.name || '').trim() || SL_MY_Z[m.z][0] + (n > 1 ? ' ' + n + ' × ' + q : ' ' + q + ' continu'), d: d, km: km, min: min, workMin: Math.round(workS / 60), type: m.z === 'I' || m.z === 'R' ? 'frac' : 'tempo' };
 }
+// ─── Distance ajustée (demandé) : l'échauffement et le cœur de la séance ne bougent jamais, seul le retour au calme s'adapte ───
+// séance classique / créée : retour au calme = km voulus − (échauffement + cœur), au demi-km, jamais négatif
+function slMyFit(m, ctx, km){
+  const x = m && slMySession(Object.assign({}, m, { c: 0 }), ctx); if(!x || !km) return m;
+  return Object.assign({}, m, { c: Math.max(0, Math.round((km - x.base) * 2) / 2) });
+}
+// séance de la bibliothèque : le retour au calme devient une distance (km voulus − le reste, aux 100 m : la distance choisie est atteinte) ; footing / longue = construits aux km voulus
+function slAdjustCool(b, km){
+  if(!b || !km) return b;
+  if(b.type === 'ef' || b.type === 'long') return b.id ? slBuild(b.id, b.r, b.ctx, km) || b : b;
+  const i = b.steps.map(function(x){ return x.k; }).lastIndexOf('cool'); if(i < 0) return b;
+  let d0 = 0; b.steps.forEach(function(x, j){ if(j !== i) d0 += slMeasure(x, b.ctx).d; });
+  const cd = Math.max(0, Math.round((km * 1000 - d0) / 100) * 100);
+  const steps = b.steps.slice(0, i).concat(cd ? [{ k: 'cool', n: 'Retour au calme', d: cd, p: 'E' }] : []).concat(b.steps.slice(i + 1));
+  let d = 0, sec = 0; steps.forEach(function(x){ const m = slMeasure(x, b.ctx); d += m.d; sec += m.s; });
+  const out = Object.assign({}, b, { steps: steps, km: Math.round(d / 100) / 10, min: Math.round(sec / 60) });
+  out.text = String(b.text || '').replace(/ · retour au calme \d+ min/, cd ? ' · retour au calme ' + String(cd / 1000).replace('.', ',') + ' km' : '');
+  return out;
+}
+// consigne classique « 3 km EF · … · 2 km EF » : seul le dernier « N km EF » (retour au calme) change ; null si la consigne ne s'y prête pas
+function slRetuneDetail(det, km0, km){
+  const re = /(\d+(?:[,.]\d+)?)\s*km\s+EF/g, all = []; let m; det = String(det || '');
+  while((m = re.exec(det))) all.push(m);
+  if(all.length < 2) return null;
+  const last = all[all.length - 1], c0 = parseFloat(last[1].replace(',', '.')), c = Math.max(0, Math.round((c0 + (km - km0)) * 2) / 2);
+  const tail = det.slice(last.index + last[0].length);
+  if(!c) return det.slice(0, last.index).replace(/\s*·\s*$/, '') + tail;
+  return det.slice(0, last.index) + String(c).replace('.', ',') + ' km EF' + tail;
+}
+// ce qu'on peut ajuster sur une séance du plan : {kind, cool (km), min (km au plus court)} ou null
+function slKmModel(s, st){
+  st = st || state; if(!s || s.done || s.type === 'race') return null;
+  if(s.x && s.x.lib && SL_BY_ID[s.x.lib.id]){
+    let b = slOfSession(s, st); if(!b) return null;
+    if(s.x.lib.fit) b = slAdjustCool(b, s.kmPlan);
+    if(b.type === 'ef' || b.type === 'long') return { kind: 'easy', cool: null, min: 2 };
+    const c = b.steps.filter(function(x){ return x.k === 'cool'; })[0]; if(!c && !s.x.lib.fit) return null;
+    const cd = c ? slMeasure(c, b.ctx).d / 1000 : 0;
+    return { kind: 'lib', cool: Math.round(cd * 10) / 10, min: Math.ceil(b.km - cd) };
+  }
+  if(s.type === 'ef' || s.type === 'long') return { kind: 'easy', cool: null, min: 2 };
+  const det = s.detail || '', all = det.match(/(\d+(?:[,.]\d+)?)\s*km\s+EF/g) || [];
+  if(all.length < 2) return null;
+  const c = parseFloat(all[all.length - 1].replace(',', '.'));
+  return { kind: 'classic', cool: c, min: Math.ceil(s.kmPlan - c) };
+}
+// change la distance d'une séance du plan (annulable) : seul le retour au calme bouge
+function slSetKm(key, km){
+  const s = _slFindSession(key); if(!s || s.done) return;
+  const M = slKmModel(s); if(!M) return;
+  km = Math.max(M.min, Math.min(60, Math.round(km * 2) / 2)); if(km === s.kmPlan) return;
+  const before = { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, ch = { key: s.key, w: s.w, date: s.date, title: s.title, type: s.type, kind: 'rewrite', before: before, reason: 'Distance ajustée : ' + String(km).replace('.', ',') + ' km' };
+  if(M.kind === 'lib'){
+    const b = slAdjustCool(slOfSession(s, state), km); if(!b) return;
+    Object.assign(ch, { field: 'session', after: { t: s.title, d: b.text, km: b.km, type: s.type, lib: Object.assign({}, s.x.lib, { fit: 1 }) } });
+  } else if(M.kind === 'classic'){
+    const d = slRetuneDetail(s.detail, s.kmPlan, km); if(d == null) return;
+    Object.assign(ch, { field: 'session', after: { t: s.title, d: d, km: km, type: s.type } });
+  } else Object.assign(ch, { field: 'km', after: km });
+  if(!prApplyChanges([ch], { kind: 'ask', at: new Date().toISOString() }).n) return;
+  save(); _slSelCache = null; _slA = null;
+  if(typeof rendered !== 'undefined'){ rendered.plan = false; }
+  try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'session-lib-ui:slSetKm'); }
+  openSessionDetail(key);
+}
+function _slKmStepHtml(km, min, minus, plus, cool, extra){
+  return '<div class="sl-kmst"><span>Distance</span><button type="button" aria-label="Un km de moins"' + (km <= min ? ' disabled' : '') + ' onclick="' + minus + '">−</button><b>' + String(km).replace('.', ',') + ' km</b><button type="button" aria-label="Un km de plus" onclick="' + plus + '">+</button>'
+    + (cool != null ? '<small>Retour au calme ' + String(cool).replace('.', ',') + ' km</small>' : '') + (extra || '') + '</div>';
+}
+
 function _slMine(){ return Array.isArray(state._my_sess) ? state._my_sess.filter(function(m){ return m && m.id; }) : []; }
 function _slFav(){ return state._lib_fav && typeof state._lib_fav === 'object' ? state._lib_fav : {}; }
 function _slNorm(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d)[\s\u202f\u00a0]+(?=\d{3})/g, '$1'); }
@@ -633,16 +705,18 @@ function slFavToggle(id){
 }
 // aperçu avant de prendre : séance de la bibliothèque (id, palier) ou séance créée par toi ('my', id)
 // une séance du catalogue, quelle que soit sa source : bibliothèque (id, palier), classique en variante ('pre', spec) ou créée par toi ('my', id)
-function _slItem(id, r, P, s){
+function _slItem(id, r, P, s, km){
   if(id === 'pre' || id === 'my'){
-    const m = id === 'pre' ? slPreSpec(r) : _slMine().filter(function(x){ return x.id === r; })[0], x = m && slMySession(m, P.ctx); if(!x) return null;
+    const m0 = id === 'pre' ? slPreSpec(r) : _slMine().filter(function(x){ return x.id === r; })[0], m = km ? slMyFit(m0, P.ctx, km) : m0, x = m && slMySession(m, P.ctx); if(!x) return null;
     const b = slClassic(_slAltSession(s, { t: x.t, d: x.d, km: x.km, type: x.type }), P.ctx); b.km = x.km; b.min = x.min; b.workMin = x.workMin; b.title = x.t;
     const gen = SL_GENERIC[x.type] || SL_GENERIC.tempo;
     return { kind: id, a: r, t: x.t, b: b, km: x.km, min: x.min, workMin: x.workMin, type: x.type, stim: SL_PRE_STIM[m.z], why: gen.why, ok: gen.ok, tips: gen.tips, learn: id === 'pre' ? 'pre_' + m.z : 'my_' + m.id,
-      take: id === 'pre' ? 'slTakeSpec(\'' + r + '\')' : 'slTakeMine(\'' + _slEsc(m.id) + '\')' };
+      cool: x.cool, kmMin: Math.ceil(x.base), take: (id === 'pre' ? 'slTakeSpec(\'' + r + '\',null,' : 'slTakeMine(\'' + _slEsc(m.id) + '\',null,') + (km || 0) + ')' };
   }
-  const L = SL_BY_ID[id], b = L && slBuild(id, r, P.ctx, s.kmPlan); if(!b) return null;
-  return { kind: 'lib', id: id, a: r, t: b.title, b: b, km: b.km, min: b.min, workMin: b.workMin, type: b.type, stim: L.stim, L: L, why: L.why, ok: L.ok, tips: L.tips, learn: id, take: 'slSwap(\'' + P.key + '\',\'' + id + '\',' + r + ')' };
+  const L = SL_BY_ID[id], b0 = L && slBuild(id, r, P.ctx, s.kmPlan), b = km ? slAdjustCool(b0, km) : b0; if(!b) return null;
+  const cs = b.steps.filter(function(x){ return x.k === 'cool'; })[0], cd = cs ? slMeasure(cs, b.ctx).d / 1000 : 0;
+  return { kind: 'lib', id: id, a: r, t: b.title, b: b, km: b.km, min: b.min, workMin: b.workMin, type: b.type, stim: L.stim, L: L, why: L.why, ok: L.ok, tips: L.tips, learn: id,
+    cool: b.type === 'ef' || b.type === 'long' ? null : Math.round(cd * 10) / 10, kmMin: b.type === 'ef' || b.type === 'long' ? 2 : Math.ceil(b.km - cd), take: 'slSwap(\'' + P.key + '\',\'' + id + '\',' + r + ',' + (km || 0) + ')' };
 }
 // ce que la séance changerait à ta semaine (demandé) : km avant → après, séances dures, sortie longue, alertes
 function slWeekImpact(st, s, nw){
@@ -665,17 +739,20 @@ function _slImpactHtml(I){
     + I.warn.map(function(w){ return '<em>⚠️ ' + _slEsc(w) + '</em>'; }).join('') + '</div>';
 }
 // aperçu avant de prendre : étapes prêtes pour Garmin, impact sur ta semaine, l'essentiel en lignes courtes ; Prendre / Comparer / Retour
-function openSessionPreview(id, r){
+function openSessionPreview(id, r, km){
   const P = _slPk; if(!P) return; const s = _slFindSession(P.key); if(!s) return;
-  const it = _slItem(id, r, P, s); if(!it) return;
+  const it = _slItem(id, r, P, s, km || 0); if(!it) return;
+  const ra = id === 'pre' || id === 'my' ? '\'' + _slEsc(String(r)) + '\'' : r, go = function(k){ return 'openSessionPreview(\'' + id + '\',' + ra + ',' + k + ')'; };
+  const kmH = _slKmStepHtml(it.km, it.kmMin, go(Math.max(it.kmMin, Math.ceil(it.km) - 1)), go(Math.floor(it.km) + 1), it.cool,
+    s.kmPlan && Math.abs(s.kmPlan - it.km) >= 0.5 && s.kmPlan >= it.kmMin ? '<button type="button" class="sl-kmplan" onclick="' + go(s.kmPlan) + '">' + String(s.kmPlan).replace('.', ',') + ' km du plan</button>' : '');
   const hint = it.L ? slPickHint(it.L, P.C, it.b) : { t: '' }, hl = it.kind === 'lib' ? _slHistLine(P.H[it.id]) : '';
-  let h = _slTilesHtml(it.b) + (hint.t ? '<p class="sl-chips"><em class="sl-hint ' + hint.k + '">' + (hint.k === 'ok' ? '✓ ' : '⚠️ ') + _slEsc(hint.t) + '</em></p>' : '') + (hl ? '<p class="lvp-n">' + _slEsc(hl) + '</p>' : '');
+  let h = _slTilesHtml(it.b) + kmH + (hint.t ? '<p class="sl-chips"><em class="sl-hint ' + hint.k + '">' + (hint.k === 'ok' ? '✓ ' : '⚠️ ') + _slEsc(hint.t) + '</em></p>' : '') + (hl ? '<p class="lvp-n">' + _slEsc(hl) + '</p>' : '');
   h += _slImpactHtml(slWeekImpact(state, s, it)) + _slGarminHtml(it.b, it.t);
   h += _slInfoHtml({ why: it.why, ok: it.ok, tips: it.tips, shortTxt: it.L && it.a > 0 ? (slBuild(it.id, it.a - 1, P.ctx, s.kmPlan) || {}).title || 'Raccourcir de 20 %' : 'Raccourcir de 20 % et rester en endurance' });
   let acts = '<button type="button" class="pri" onclick="' + it.take + '">Prendre cette séance</button>';
   if(it.kind === 'pre') acts += '<button type="button" onclick="openSessionBuilder(null,\'' + r + '\')">✎ Personnaliser</button>';
   if(it.kind === 'my') acts += '<button type="button" onclick="openSessionBuilder(\'' + _slEsc(r) + '\')">Modifier</button><button type="button" onclick="slMineDel(\'' + _slEsc(r) + '\')">Supprimer</button>';
-  if(it.kind === 'lib') acts += '<button type="button" class="sl-fav-b" onclick="slFavToggle(\'' + id + '\');openSessionPreview(\'' + id + '\',' + r + ')">' + (_slFav()[id] ? '★ Dans tes séances' : '☆ Ajouter à tes séances') + '</button>';
+  if(it.kind === 'lib') acts += '<button type="button" class="sl-fav-b" onclick="slFavToggle(\'' + id + '\');' + go(km || 0) + '">' + (_slFav()[id] ? '★ Dans tes séances' : '☆ Ajouter à tes séances') + '</button>';
   const inCmp = _slCmp.some(function(c){ return c.id === id && String(c.r) === String(r); });
   acts += '<button type="button" onclick="slCmpAdd(\'' + id + '\',\'' + _slEsc(String(r)) + '\')">' + (inCmp ? '⇄ Comparer (choisie)' : _slCmp.length ? '⇄ Comparer avec « ' + _slEsc(_slShort(_slCmpTitle(_slCmp[0]), 28)) + ' »' : '⇄ Comparer') + '</button>';
   acts += '<button type="button" onclick="document.getElementById(\'sl-pv\').remove()">Retour</button>';
@@ -716,11 +793,12 @@ function _slAfterSwap(key, msg){
   ['sl-pv', 'sl-pick', 'sl-new', 'sl-cmpo'].forEach(function(i){ const e = typeof document !== 'undefined' && document.getElementById(i); if(e) e.remove(); });
   openSessionDetail(key);
 }
-function slTakeMine(mid, key){ return _slTake(_slMine().filter(function(x){ return x.id === mid; })[0], key); }
-function slTakeSpec(spec, key){ return _slTake(slPreSpec(spec), key); }
-function _slTake(m, key){
+function slTakeMine(mid, key, km){ return _slTake(_slMine().filter(function(x){ return x.id === mid; })[0], key, km); }
+function slTakeSpec(spec, key, km){ return _slTake(slPreSpec(spec), key, km); }
+function _slTake(m, key, km){
   key = key || (_slPk && _slPk.key); const s = _slFindSession(key); if(!s || s.done) return;
-  const ctx = slCtx(state, {}), x = m && slMySession(m, ctx); if(!x) return;
+  const ctx = slCtx(state, {}); if(km && m) m = slMyFit(m, ctx, km);
+  const x = m && slMySession(m, ctx); if(!x) return;
   slLearn(m.id ? 'my_' + m.id : 'pre_' + m.z);
   const r = prApplyChanges([{ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, kind: 'rewrite', before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: { t: x.t, d: x.d, km: x.km, type: x.type }, short: 'Ta séance : ' + x.t }], { kind: 'ask', at: new Date().toISOString() });
   if(!r.n) return;
@@ -858,6 +936,7 @@ function slLibOff(){
 function slDetail(s, st){
   st = st || state; if(!s) return null;
   let b = slOfSession(s, st);
+  if(b && s.x && s.x.lib && s.x.lib.fit) b = slAdjustCool(b, s.kmPlan || s.km);
   const ctx = b ? b.ctx : slCtx(st, {});
   if(!b && ctx) b = slClassic(s, ctx);
   if(!b) return null;
