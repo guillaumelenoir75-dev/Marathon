@@ -77,6 +77,9 @@ function _slCss(){
     + '.sl-row{display:flex;gap:8px;font-size:12.5px;color:#334155;padding:3px 0;border-top:1px solid #F1F5F9;}.sl-row:first-of-type{border-top:0;}.sl-row b{flex:0 0 44px;color:#64748B;font-weight:800;}.sl-row s{color:#94A3B8;}'
     + '.sl-cat{background:#fff;border:1px solid #DCE5F3;border-radius:14px;margin-bottom:8px;overflow:hidden;}.sl-cat summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;flex-direction:column;gap:2px;}.sl-cat summary::-webkit-details-marker{display:none;}.sl-cat summary b{font-size:14px;color:#0F172A;}.sl-cat summary small{font-size:12px;color:#64748B;}.sl-cat .sl-steps{padding:0 10px 10px;}.sl-cat .sl-alt{padding:0 10px 10px;}.sl-alt button.mine{border-color:#1B4FD8;background:#EEF3FC;}'
     + '.sl-pth{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:4px;scrollbar-width:none;}.sl-pth::-webkit-scrollbar{display:none;}.sl-pth button{flex:none;border:1px solid #DCE5F3;background:#fff;border-radius:999px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:700;color:#334155;cursor:pointer;white-space:nowrap;}.sl-pth button small{color:#94A3B8;font-weight:600;}.sl-pth button.on{background:#1B4FD8;border-color:#1B4FD8;color:#fff;}.sl-pth button.on small{color:#DCE5F3;}'
+    + '.sl-pk-q{width:100%;box-sizing:border-box;border:1px solid #DCE5F3;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;margin:0 0 8px;background:#fff;color:#0F172A;}.sl-pdur{padding-bottom:6px;align-items:center;}.sl-pdl{flex:none;font-size:11.5px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.04em;}.sl-pdur button{padding:5px 10px;font-size:12px;}'
+    + '.sl-ct{display:flex;justify-content:space-between;align-items:center;gap:8px;}.sl-fav{border:none;background:none;font-size:20px;line-height:1;color:#94A3B8;cursor:pointer;padding:2px 4px;}.sl-fav.on{color:#D97706;}.sl-hint{font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;align-self:flex-start;}.sl-hint.ok{background:#E8F5E9;color:#166534;}.sl-hint.hard{background:#FFF4E5;color:#9A3412;}.sl-cat summary small.sl-hl{color:#1B4FD8;font-weight:600;}.sl-my{padding:8px 0 0;}'
+    + '.sl-frm{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;}.sl-frm label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#475569;}.sl-frm input,.sl-frm select{border:1px solid #DCE5F3;border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;background:#fff;color:#0F172A;min-width:0;}.sl-frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;}'
     + '.sl-ch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px;}.sl-cv{position:relative;display:flex;flex-direction:column;gap:2px;text-align:left;background:#fff;border:1.5px solid #DCE5F3;border-radius:14px;padding:9px 10px 10px;font:inherit;color:#0F172A;cursor:pointer;min-width:0;}'
     + '.sl-cv em{font-style:normal;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#64748B;}.sl-cv.pro em{color:#6D28D9;}.sl-cv b{font-size:13px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}.sl-cv small{font-size:11.5px;color:#64748B;font-variant-numeric:tabular-nums;}'
     + '.sl-cv.view{border-color:#1B4FD8;box-shadow:0 0 0 3px rgba(27,79,216,.12);}.sl-cv.pro.view{border-color:#7C3AED;box-shadow:0 0 0 3px rgba(124,58,237,.14);}.sl-cv .sl-cur{position:absolute;top:-8px;right:8px;font-size:10px;font-weight:900;border-radius:8px;padding:1px 7px;background:#0F172A;color:#fff;}'
@@ -227,7 +230,7 @@ function slSwap(key, id, r){
   if(typeof rendered !== 'undefined'){ rendered.plan = false; }
   try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'session-lib-ui:slSwap'); }
   if(typeof showToast === 'function') showToast('Séance changée : ' + T.n, '✦');
-  const pk = document.getElementById('sl-pick'); if(pk) pk.remove();
+  ['sl-pv', 'sl-pick'].forEach(function(i){ const e = document.getElementById(i); if(e) e.remove(); });
   openSessionDetail(key);
 }
 
@@ -305,36 +308,226 @@ function slPickDefault(s){
   if(lib && SL_BY_ID[lib.id]) return slPickTheme(SL_BY_ID[lib.id]);
   return s.type === 'long' ? 'long' : s.type === 'ef' ? 'ef' : s.type === 'frac' ? 'vo2' : /allure (marathon|semi|course)|as21|as42/i.test(s.title + ' ' + s.detail) ? 'specifique' : 'seuil';
 }
+// contexte du créneau pour les repères du catalogue : séance dure la veille, sortie longue le lendemain, semaine allégée / affûtage, phase
+function _slDay(d, n){ const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return prIso(x); }
+function slPickCtx(st, s, today){
+  st = st || state; today = today || prTodayIso();
+  const S = prSessions(st), d = s.date || today, hard = function(x){ return !x.skip && (x.type === 'tempo' || x.type === 'frac' || x.type === 'race'); };
+  let M = {}; try { M = JSON.parse(st['meta_w' + s.w] || '{}') || {}; } catch(e) {}
+  let ph = null; try { const R = typeof prepRace === 'function' && st === state ? prepRace() : {}; const P = slPhases(st, today, (typeof predRaceCat === 'function' && predRaceCat(R)) || 'Semi-marathon'); ph = P[s.w] ? P[s.w].phase : null; } catch(e) { diagSilent(e, 'session-lib-ui:slPickCtx'); }
+  return { prevHard: S.some(function(x){ return x.key !== s.key && x.date === _slDay(d, -1) && hard(x); }),
+    nextLong: S.some(function(x){ return x.key !== s.key && !x.skip && (x.type === 'long' || x.type === 'race') && x.date === _slDay(d, 1); }),
+    recov: !!M.isRecov, taper: !!M.isTaper, phase: ph };
+}
+// repère d'une séance du catalogue pour ce créneau : {k: 'ok' | 'hard' | '', t}
+function slPickHint(L, C){
+  if(!L || !C) return { k: '', t: '' };
+  if(L.type === 'ef') return C.prevHard && L.stim === 'recup' ? { k: 'ok', t: 'Idéale après la séance dure de la veille' } : { k: '', t: '' };
+  if(C.prevHard) return { k: 'hard', t: 'Séance dure la veille' };
+  if(L.type !== 'long' && C.nextLong) return { k: 'hard', t: 'Sortie longue le lendemain' };
+  if(C.taper && (L.ph || []).indexOf('taper') < 0) return { k: 'hard', t: 'Trop dure en affûtage' };
+  if(C.recov && L.type !== 'long' && (L.lvl || 1) > 1) return { k: 'hard', t: 'Semaine allégée' };
+  if(C.recov && L.type === 'long') return { k: 'hard', t: 'Semaine allégée' };
+  if(C.phase && (L.ph || []).indexOf(C.phase) >= 0 && (L.type === 'long' || (SL_PLAN[C.phase] || []).indexOf(L.stim) >= 0)) return { k: 'ok', t: 'Conseillée maintenant · ' + SL_PHASE[C.phase].toLowerCase() };
+  return { k: '', t: '' };
+}
+// ce que tu as déjà fait de chaque séance du catalogue (toutes prépas) : {id: [{date, label}]} du plus récent au plus ancien
+function slPickHist(st, today){
+  st = st || state; today = today || prTodayIso();
+  let D = []; try { D = typeof prAllDone === 'function' && st === state ? prAllDone(today) : prSessions(st); } catch(e) { D = prSessions(st); }
+  const H = {};
+  D.forEach(function(x){ const l = x.done && x.x && x.x.lib; if(!l || !SL_BY_ID[l.id]) return;
+    let lab = ''; try { const c = slCheck(x, st); lab = c ? c.label : ''; } catch(e) { diagSilent(e, 'session-lib-ui:slPickHist'); }
+    (H[l.id] = H[l.id] || []).push({ date: x.date, label: lab }); });
+  Object.keys(H).forEach(function(k){ H[k].sort(function(a, b){ return b.date.localeCompare(a.date); }); });
+  return H;
+}
+function _slHistLine(h){
+  if(!h || !h.length) return '';
+  const d = new Date(h[0].date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return 'Faite ' + (h.length > 1 ? h.length + ' fois · dernière le ' : 'le ') + d + (h[0].label ? ' · ' + h[0].label : '');
+}
+// séances créées par toi : allures de ta VMA (ou de ton niveau), consigne lisible par la validation (« N × 1000 m », « N × 8 min »)
+const SL_MY_Z = { T: ['Seuil', ' (seuil)'], I: ['VMA', ' (VMA)'], R: ['Vitesse', ' (vitesse)'], K10: ['Rythme 10 km', ' (rythme 10 km)'], H: ['Rythme semi', ' (ton rythme du semi)'], M: ['Allure marathon', ' (allure marathon)'] };
+const SL_MY_REC = [30, 45, 60, 75, 90, 120, 150, 180, 240];
+function _slSecTxt(sec){ sec = +sec || 0; return sec < 60 ? sec + ' s' : sec % 60 ? Math.floor(sec / 60) + "'" + String(sec % 60).padStart(2, '0') : sec / 60 + ' min'; }
+function slMySession(m, ctx){
+  if(!m || !ctx || !SL_MY_Z[m.z]) return null;
+  const P = ctx.P[m.z]; if(!P) return null;
+  const n = Math.max(1, Math.min(30, m.n | 0)), v = +m.v || 0, mid = (P[0] + P[1]) / 2, E = ctx.P.E ? (ctx.P.E[0] + ctx.P.E[1]) / 2 : 330, trot = ctx.P.trot || E + 20;
+  if(!v) return null;
+  const q = m.u === 'min' ? v + ' min' : v >= 1000 && v % 1000 === 0 && v > 1000 ? v / 1000 + ' km' : v + ' m';
+  const workS = m.u === 'min' ? n * v * 60 : n * v / 1000 * mid, workKm = m.u === 'min' ? workS / mid : n * v / 1000;
+  const recS = (n - 1) * (+m.r || 0), recKm = recS / trot, w = +m.w || 0, c = +m.c || 0;
+  const km = Math.round((w + c + workKm + recKm) * 2) / 2, min = Math.round(((w + c) * E + workS + recS) / 60);
+  const pace = prPace(P[0]) + ' — ' + prPace(P[1]) + ' /km';
+  const d = (w ? w + ' km EF · ' : '') + n + ' × ' + q + ' à ' + pace + SL_MY_Z[m.z][1] + (n > 1 && m.r ? ' · récup ' + _slSecTxt(m.r) + ' trot' : '') + (c ? ' · ' + c + ' km EF' : '');
+  return { t: String(m.name || '').trim() || SL_MY_Z[m.z][0] + ' ' + n + ' × ' + q, d: d, km: km, min: min, workMin: Math.round(workS / 60), type: m.z === 'I' || m.z === 'R' ? 'frac' : 'tempo' };
+}
+function _slMine(){ return Array.isArray(state._my_sess) ? state._my_sess.filter(function(m){ return m && m.id; }) : []; }
+function _slFav(){ return state._lib_fav && typeof state._lib_fav === 'object' ? state._lib_fav : {}; }
+function _slNorm(t){ return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/(\d)[\s\u202f\u00a0]+(?=\d{3})/g, '$1'); }
+function slPickMatch(q, txt){ const w = _slNorm(q).split(/\s+/).filter(Boolean), t = _slNorm(txt); return w.every(function(x){ return t.indexOf(x) >= 0; }); }
+
+// ─── Choisir une autre séance (demandé) : tout le catalogue rangé par thème, à tes allures et pour ce créneau ;
+// repères « conseillée / trop dure ce jour-là », recherche, filtre de durée, favoris, tes séances, ce que tu en as déjà fait ;
+// toucher = aperçu, rien ne change avant « Prendre cette séance » (annulable) ; « Revenir à la séance du plan » d'un toucher
+let _slPk = null;
 function openSessionPicker(key, th){
   const s = _slFindSession(key); if(!s) return;
   if(s.done || s.skip || s.type === 'race'){ if(typeof showToast === 'function') showToast('Séance faite ou course : rien à changer', 'ℹ️'); return; }
   const lib = s.x && s.x.lib, ctx = slCtx(state, lib ? { v: lib.v, ef: lib.ef, cat: lib.cat } : {});
   if(!ctx){ if(typeof showToast === 'function') showToast('Ton niveau n\'est pas encore connu', 'ℹ️'); return; }
-  th = th || slPickDefault(s);
+  const keep = _slPk && _slPk.key === key ? _slPk : null;
+  _slPk = { key: key, th: th || (keep && keep.th) || slPickDefault(s), q: keep ? keep.q : '', dur: keep ? keep.dur : 0, ctx: ctx, C: slPickCtx(state, s), H: slPickHist(state) };
   const day = s.date ? new Date(s.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+  const C0 = _slPk.C, ctxL = [C0.prevHard ? 'séance dure la veille' : '', C0.nextLong ? 'sortie longue le lendemain' : '', C0.recov ? 'semaine allégée' : '', C0.taper ? 'affûtage' : ''].filter(Boolean);
   let h = '<div class="lvp-card"><p class="sl-p" style="margin:0;"><b>Ta séance :</b> ' + _slEsc(s.title) + ' · ' + String(s.kmPlan).replace('.', ',') + ' km</p>'
-    + '<p class="lvp-n" style="margin:4px 0 0;">Choisis un thème, puis une séance. Rien ne change tant que tu n\'en touches pas une.</p>';
-  const C = lib && typeof _slChoiceOf === 'function' ? _slChoiceOf(s) : null;
-  if(C && C.classic && C.classic.t) h += '<div class="sl-acts" style="margin-top:8px;"><button type="button" onclick="slPick(\'' + key + '\',\'classic\')">↩ Revenir à la séance du plan : ' + _slEsc(C.classic.t) + '</button></div>';
-  h += '</div><div class="sl-pth" role="tablist">' + SL_PICK_TH.map(function(T){
-    const n = slPickList(T[0]).length; if(!n) return '';
-    return '<button type="button" role="tab" aria-selected="' + (T[0] === th) + '"' + (T[0] === th ? ' class="on"' : '') + ' onclick="openSessionPicker(\'' + key + '\',\'' + T[0] + '\')">' + T[1] + ' ' + T[2] + ' <small>' + n + '</small></button>';
-  }).join('') + '</div>';
-  slPickList(th).forEach(function(L){
-    const seen = {}, rows = [];
-    L.prog.forEach(function(_, r){
-      const b = slBuild(L.id, r, ctx, s.kmPlan); if(!b || seen[b.title]) return; seen[b.title] = 1;
-      const mine = lib && lib.id === L.id && lib.r === r;
-      rows.push('<button type="button"' + (mine ? ' class="mine"' : '') + ' onclick="slSwap(\'' + key + '\',\'' + L.id + '\',' + r + ')"><span><b>' + _slEsc(b.title) + '</b><br><small>'
-        + String(b.km).replace('.', ',') + ' km · ~' + b.min + ' min' + (b.workMin ? ' · ' + b.workMin + ' min de travail' : '') + '</small></span><span>' + (mine ? '✓' : '›') + '</span></button>');
-    });
-    if(!rows.length) return;
-    const open = lib && lib.id === L.id;
-    h += '<details class="sl-cat"' + (open ? ' open' : '') + '><summary><b>' + _slEsc(L.n) + (L.hill ? ' · côte' : '') + '</b><small>' + _slEsc(String(L.why).split(':')[0].slice(0, 90)) + '</small><small>'
-      + L.ph.map(function(p){ return SL_PHASE[p]; }).join(' · ') + ' · ' + rows.length + ' version' + (rows.length > 1 ? 's' : '') + '</small></summary><div class="sl-alt">' + rows.join('') + '</div></details>';
-  });
+    + (ctxL.length ? '<p class="lvp-n" style="margin:4px 0 0;">Ce jour-là : ' + _slEsc(ctxL.join(' · ')) + '</p>' : '')
+    + '<p class="lvp-n" style="margin:4px 0 0;">Touche une séance pour la voir. Rien ne change avant « Prendre cette séance ».</p>';
+  const Ch = lib && typeof _slChoiceOf === 'function' ? _slChoiceOf(s) : null, ui = slLastSwap(state, key);
+  if(Ch && Ch.classic && Ch.classic.t) h += '<div class="sl-acts" style="margin-top:8px;"><button type="button" onclick="slPick(\'' + key + '\',\'classic\')">↩ Revenir à la séance du plan : ' + _slEsc(Ch.classic.t) + '</button></div>';
+  else if(ui >= 0) h += '<div class="sl-acts" style="margin-top:8px;"><button type="button" onclick="slSwapUndo(\'' + key + '\')">↩ Revenir à la séance d\'avant</button></div>';
+  h += '</div><input id="sl-pk-q" class="sl-pk-q" type="search" placeholder="Rechercher : 30/30, côte, 1000…" value="' + _slEsc(_slPk.q) + '" oninput="slPkSet(\'q\',this.value)" aria-label="Rechercher une séance">'
+    + '<div id="sl-pk-dur" class="sl-pth sl-pdur"></div><div id="sl-pk-tabs" class="sl-pth" role="tablist"></div><div id="sl-pk-list"></div>';
   _slSheet('sl-pick', day, 'Choisir une autre séance', 'Catalogue rangé par thème, à tes allures', h);
   const old = document.getElementById('sl-ov'); if(old) old.remove();
+  _slPkRender();
+}
+function slPkSet(k, v){ if(!_slPk) return; _slPk[k] = k === 'dur' ? +v || 0 : v; _slPkRender(); }
+function _slPkRender(){
+  const P = _slPk; if(!P) return;
+  const dEl = document.getElementById('sl-pk-dur'), tEl = document.getElementById('sl-pk-tabs'), lEl = document.getElementById('sl-pk-list'); if(!lEl) return;
+  if(dEl) dEl.innerHTML = '<span class="sl-pdl">Temps dispo</span>' + [[0, 'Tout'], [45, '45 min'], [60, '1 h'], [75, '1 h 15'], [90, '1 h 30']].map(function(x){ return '<button type="button"' + (P.dur === x[0] ? ' class="on"' : '') + ' onclick="slPkSet(\'dur\',' + x[0] + ')">' + x[1] + '</button>'; }).join('');
+  const fav = _slFav(), mine = _slMine(), nFav = Object.keys(fav).filter(function(id){ return SL_BY_ID[id]; }).length + mine.length;
+  if(tEl){ tEl.style.display = P.q ? 'none' : ''; tEl.innerHTML = [['mine', '⭐', 'Mes séances', nFav]].concat(SL_PICK_TH.map(function(T){ return [T[0], T[1], T[2], slPickList(T[0]).length]; })).map(function(T){
+    return '<button type="button" role="tab" aria-selected="' + (T[0] === P.th) + '"' + (T[0] === P.th ? ' class="on"' : '') + ' onclick="slPkSet(\'th\',\'' + T[0] + '\')">' + T[1] + ' ' + T[2] + ' <small>' + T[3] + '</small></button>';
+  }).join(''); }
+  let Ls, Ms = [];
+  if(P.q){ Ls = SL_LIB.filter(function(L){ return L.stim !== 'test' && slPickMatch(P.q, L.n + ' ' + L.why + ' ' + SL_STIM[L.stim] + ' ' + L.prog.map(function(_, r){ const b = slBuild(L.id, r, P.ctx, 10); return b ? b.title : ''; }).join(' ')); }); Ms = mine.filter(function(m){ const x = slMySession(m, P.ctx); return x && slPickMatch(P.q, x.t + ' ' + x.d); }); }
+  else if(P.th === 'mine'){ Ls = SL_LIB.filter(function(L){ return fav[L.id]; }); Ms = mine; }
+  else Ls = slPickList(P.th);
+  let h = '';
+  if(P.th === 'mine' && !P.q) h += '<div class="sl-acts" style="margin:0 0 8px;"><button type="button" class="pri" onclick="openSessionBuilder()">＋ Créer ma séance</button></div>';
+  Ms.forEach(function(m){ const x = slMySession(m, P.ctx); if(!x || (P.dur && x.min > P.dur)) return;
+    h += '<div class="sl-cat sl-my"><div class="sl-alt"><button type="button" onclick="openSessionPreview(\'my\',\'' + _slEsc(m.id) + '\')"><span><b>✎ ' + _slEsc(x.t) + '</b><br><small>' + String(x.km).replace('.', ',') + ' km · ~' + x.min + ' min · ' + x.workMin + ' min de travail</small></span><span>›</span></button></div></div>'; });
+  let shown = 0;
+  Ls.forEach(function(L){
+    const seen = {}, rows = [], lib = (_slFindSession(P.key) || {}).x; const cur = lib && lib.lib;
+    L.prog.forEach(function(_, r){
+      const b = slBuild(L.id, r, P.ctx, (_slFindSession(P.key) || {}).kmPlan); if(!b || seen[b.title] || (P.dur && b.min > P.dur)) return; seen[b.title] = 1;
+      const mine1 = cur && cur.id === L.id && cur.r === r;
+      rows.push('<button type="button"' + (mine1 ? ' class="mine"' : '') + ' onclick="openSessionPreview(\'' + L.id + '\',' + r + ')"><span><b>' + _slEsc(b.title) + '</b><br><small>'
+        + String(b.km).replace('.', ',') + ' km · ~' + b.min + ' min' + (b.workMin ? ' · ' + b.workMin + ' min de travail' : '') + '</small></span><span>' + (mine1 ? '✓' : '›') + '</span></button>');
+    });
+    if(!rows.length) return; shown++;
+    const hint = slPickHint(L, P.C), hl = _slHistLine(P.H[L.id]), open = cur && cur.id === L.id;
+    h += '<details class="sl-cat"' + (open ? ' open' : '') + '><summary><span class="sl-ct"><b>' + _slEsc(L.n) + (L.hill ? ' · côte' : '') + '</b><button type="button" class="sl-fav' + (fav[L.id] ? ' on' : '') + '" aria-label="' + (fav[L.id] ? 'Retirer des favoris' : 'Ajouter aux favoris') + '" onclick="event.preventDefault();event.stopPropagation();slFavToggle(\'' + L.id + '\')">' + (fav[L.id] ? '★' : '☆') + '</button></span>'
+      + (hint.t ? '<em class="sl-hint ' + hint.k + '">' + (hint.k === 'ok' ? '✓ ' : '⚠️ ') + _slEsc(hint.t) + '</em>' : '')
+      + '<small>' + _slEsc(String(L.why).split(':')[0].slice(0, 90)) + '</small>' + (hl ? '<small class="sl-hl">' + _slEsc(hl) + '</small>' : '')
+      + '<small>' + (P.q ? SL_STIM_IC[L.stim] + ' ' + SL_STIM[L.stim] + ' · ' : '') + L.ph.map(function(p){ return SL_PHASE[p]; }).join(' · ') + ' · ' + rows.length + ' version' + (rows.length > 1 ? 's' : '') + '</small></summary><div class="sl-alt">' + rows.join('') + '</div></details>';
+  });
+  if(!h || (!shown && !Ms.length && !(P.th === 'mine' && !P.q))) h += '<p class="sl-p" style="text-align:center;color:#64748B;">' + (P.q ? 'Aucune séance pour « ' + _slEsc(P.q) + ' ».' : P.dur ? 'Aucune séance de ce thème en ' + P.dur + ' min au plus.' : 'Rien ici pour l\'instant.') + '</p>';
+  if(P.th === 'mine' && !P.q && !nFav) h += '<p class="sl-p" style="text-align:center;color:#64748B;">Touche ☆ sur une séance pour la retrouver ici, ou crée la tienne.</p>';
+  lEl.innerHTML = h;
+}
+function slFavToggle(id){
+  const f = Object.assign({}, _slFav()); if(f[id]) delete f[id]; else f[id] = 1;
+  state._lib_fav = f; save();
+  if(typeof showToast === 'function') showToast(f[id] ? 'Ajoutée à tes séances' : 'Retirée de tes séances', f[id] ? '⭐' : '☆');
+  _slPkRender();
+}
+// aperçu avant de prendre : séance de la bibliothèque (id, palier) ou séance créée par toi ('my', id)
+function openSessionPreview(id, r){
+  const P = _slPk; if(!P) return; const s = _slFindSession(P.key); if(!s) return;
+  let h = '', title = '', acts = '';
+  if(id === 'my'){
+    const m = _slMine().filter(function(x){ return x.id === r; })[0], x = m && slMySession(m, P.ctx); if(!x) return;
+    title = x.t;
+    h += '<div class="sl-tiles"><div class="sl-tile"><b>' + String(x.km).replace('.', ',') + '</b><small>km</small></div><div class="sl-tile"><b>~' + x.min + '</b><small>min</small></div><div class="sl-tile"><b>' + x.workMin + '</b><small>min de travail</small></div></div>'
+      + '<p class="sl-sec">Ta séance</p><p class="sl-p">' + _slEsc(x.d) + '</p><p class="lvp-n">Allures d\'après ' + (typeof vmaFresh === 'function' && vmaFresh(state) ? 'ta VMA' : 'ton niveau') + '. À la validation, tu saisiras tes blocs.</p>';
+    acts = '<button type="button" class="pri" onclick="slTakeMine(\'' + _slEsc(m.id) + '\')">Prendre cette séance</button><button type="button" onclick="openSessionBuilder(\'' + _slEsc(m.id) + '\')">Modifier</button><button type="button" onclick="slMineDel(\'' + _slEsc(m.id) + '\')">Supprimer</button>';
+  } else {
+    const L = SL_BY_ID[id], b = L && slBuild(id, r, P.ctx, s.kmPlan); if(!b) return;
+    title = b.title;
+    const hint = slPickHint(L, P.C), hl = _slHistLine(P.H[id]);
+    h += '<div class="sl-tiles"><div class="sl-tile"><b>' + String(b.km).replace('.', ',') + '</b><small>km</small></div><div class="sl-tile"><b>~' + b.min + '</b><small>min</small></div><div class="sl-tile"><b>' + (b.workMin || '–') + '</b><small>min de travail</small></div></div>'
+      + (hint.t ? '<p><em class="sl-hint ' + hint.k + '">' + (hint.k === 'ok' ? '✓ ' : '⚠️ ') + _slEsc(hint.t) + '</em></p>' : '') + (hl ? '<p class="lvp-n">' + _slEsc(hl) + '</p>' : '')
+      + _slBar(b) + '<div class="sl-steps">' + b.steps.map(function(x){ return _slStepHtml(x, b.ctx); }).join('') + '</div>'
+      + (L.why ? '<p class="sl-sec">Pourquoi</p><p class="sl-p">' + _slEsc(L.why) + '</p>' : '')
+      + (L.tips && L.tips.length ? '<p class="sl-sec">Comment la réussir</p><ul class="sl-ul">' + L.tips.map(function(t){ return '<li>' + _slEsc(t) + '</li>'; }).join('') + '</ul>' : '')
+      + (L.ok ? '<p class="sl-sec">Réussie si</p><p class="sl-p">' + _slEsc(L.ok) + '</p>' : '');
+    acts = '<button type="button" class="pri" onclick="slSwap(\'' + P.key + '\',\'' + id + '\',' + r + ')">Prendre cette séance</button><button type="button" class="sl-fav-b" onclick="slFavToggle(\'' + id + '\');openSessionPreview(\'' + id + '\',' + r + ')">' + (_slFav()[id] ? '★ Dans tes séances' : '☆ Ajouter à tes séances') + '</button>';
+  }
+  acts += '<button type="button" onclick="document.getElementById(\'sl-pv\').remove()">Retour</button>';
+  _slSheet('sl-pv', 'Aperçu', title, 'Rien ne change avant « Prendre cette séance »', h + '<div class="sl-acts">' + acts + '</div>');
+}
+function _slAfterSwap(key, msg){
+  save(); _slSelCache = null; _slA = null;
+  if(typeof rendered !== 'undefined'){ rendered.plan = false; }
+  try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'session-lib-ui:_slAfterSwap'); }
+  if(typeof showToast === 'function') showToast(msg, '✦');
+  ['sl-pv', 'sl-pick', 'sl-new'].forEach(function(i){ const e = typeof document !== 'undefined' && document.getElementById(i); if(e) e.remove(); });
+  openSessionDetail(key);
+}
+function slTakeMine(mid, key){
+  key = key || (_slPk && _slPk.key); const s = _slFindSession(key); if(!s || s.done) return;
+  const m = _slMine().filter(function(x){ return x.id === mid; })[0], ctx = slCtx(state, {}), x = m && slMySession(m, ctx); if(!x) return;
+  const r = prApplyChanges([{ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, kind: 'rewrite', before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: { t: x.t, d: x.d, km: x.km, type: x.type }, short: 'Ta séance : ' + x.t }], { kind: 'ask', at: new Date().toISOString() });
+  if(!r.n) return;
+  _slAfterSwap(s.key, 'Séance changée : ' + x.t);
+}
+// dernier changement de séance fait depuis le catalogue pour ce créneau (annulable) : index dans _plan_reviews, sinon −1
+function slLastSwap(st, key){
+  const H = (st || state)._plan_reviews || [];
+  for(let i = H.length - 1; i >= 0; i--){ const h = H[i]; if(h.undone || ['lib', 'ask', 'pick'].indexOf(h.kind) < 0) continue; if((h.changes || []).some(function(c){ return c.ref === key && c.field !== 'title'; })) return i; }
+  return -1;
+}
+function slSwapUndo(key){
+  const i = slLastSwap(state, key); if(i < 0) return;
+  prUndoReview(i); _slAfterSwap(key, 'Séance d\'avant remise');
+}
+function slMineDel(mid){
+  state._my_sess = _slMine().filter(function(x){ return x.id !== mid; }); save();
+  const e = document.getElementById('sl-pv'); if(e) e.remove();
+  if(typeof showToast === 'function') showToast('Séance supprimée de tes séances', '🗑'); _slPkRender();
+}
+// créer (ou modifier) ta propre séance : allure, blocs, récupération, échauffement et retour au calme ; aperçu en direct
+function openSessionBuilder(mid){
+  const m0 = mid ? _slMine().filter(function(x){ return x.id === mid; })[0] : null, m = m0 || { z: 'T', n: 3, u: 'min', v: 10, r: 120, w: 3, c: 2, name: '' };
+  const opt = function(arr, val){ return arr.map(function(o){ return '<option value="' + o[0] + '"' + (String(o[0]) === String(val) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join(''); };
+  const h = '<input type="hidden" id="sl-nw-id" value="' + _slEsc(m0 ? m0.id : '') + '">'
+    + '<div class="sl-frm"><label>Nom (facultatif)<input id="sl-nw-name" type="text" maxlength="40" value="' + _slEsc(m.name || '') + '" placeholder="Ex. : Seuil du jeudi" oninput="slNewPreview()"></label>'
+    + '<label>Allure<select id="sl-nw-z" onchange="slNewPreview()">' + opt(Object.keys(SL_MY_Z).map(function(k){ return [k, SL_MY_Z[k][0]]; }), m.z) + '</select></label>'
+    + '<div class="sl-frow"><label>Blocs<input id="sl-nw-n" type="number" inputmode="numeric" min="1" max="30" value="' + m.n + '" oninput="slNewPreview()"></label>'
+    + '<label>De<input id="sl-nw-v" type="number" inputmode="numeric" min="1" value="' + m.v + '" oninput="slNewPreview()"></label>'
+    + '<label>&nbsp;<select id="sl-nw-u" onchange="slNewPreview()">' + opt([['min', 'min'], ['m', 'mètres']], m.u) + '</select></label></div>'
+    + '<label>Récupération entre les blocs<select id="sl-nw-r" onchange="slNewPreview()">' + opt(SL_MY_REC.map(function(x){ return [x, _slSecTxt(x) + ' trot']; }), m.r) + '</select></label>'
+    + '<div class="sl-frow"><label>Échauffement (km EF)<input id="sl-nw-w" type="number" inputmode="decimal" min="0" max="10" step="0.5" value="' + m.w + '" oninput="slNewPreview()"></label>'
+    + '<label>Retour au calme (km)<input id="sl-nw-c" type="number" inputmode="decimal" min="0" max="10" step="0.5" value="' + m.c + '" oninput="slNewPreview()"></label></div></div>'
+    + '<div id="sl-nw-pv" class="lvp-card"></div>'
+    + '<div class="sl-acts">' + (_slPk ? '<button type="button" class="pri" onclick="slNewSave(true)">Enregistrer et prendre pour cette séance</button>' : '') + '<button type="button" onclick="slNewSave(false)">Enregistrer dans mes séances</button><button type="button" onclick="document.getElementById(\'sl-new\').remove()">Annuler</button></div>';
+  _slSheet('sl-new', 'Mes séances', m0 ? 'Modifier ma séance' : 'Créer ma séance', 'Allures calculées d\'après ta VMA', h);
+  slNewPreview();
+}
+function _slNewRead(){
+  const g = function(i){ const e = document.getElementById(i); return e ? e.value : ''; };
+  return { id: g('sl-nw-id') || 'm' + Date.now().toString(36), name: String(g('sl-nw-name')).trim().slice(0, 40), z: g('sl-nw-z'), n: Math.max(1, Math.min(30, parseInt(g('sl-nw-n')) || 1)), u: g('sl-nw-u') === 'm' ? 'm' : 'min',
+    v: Math.max(1, parseFloat(g('sl-nw-v')) || 1), r: parseInt(g('sl-nw-r')) || 60, w: Math.max(0, Math.min(10, parseFloat(g('sl-nw-w')) || 0)), c: Math.max(0, Math.min(10, parseFloat(g('sl-nw-c')) || 0)) };
+}
+function slNewPreview(){
+  const el = document.getElementById('sl-nw-pv'); if(!el) return;
+  const x = slMySession(_slNewRead(), slCtx(state, {}));
+  el.innerHTML = x ? '<p class="sl-p" style="margin:0;"><b>' + _slEsc(x.t) + '</b></p><p class="sl-p" style="margin:4px 0;">' + _slEsc(x.d) + '</p><p class="lvp-n" style="margin:0;">' + String(x.km).replace('.', ',') + ' km · ~' + x.min + ' min · ' + x.workMin + ' min de travail</p>' : '<p class="sl-p">Ton niveau n\'est pas encore connu.</p>';
+}
+function slNewSave(take){
+  const m = _slNewRead(); if(!slMySession(m, slCtx(state, {}))) return;
+  const L = _slMine().filter(function(x){ return x.id !== m.id; }); L.push(m); state._my_sess = L.slice(-30); save();
+  if(take && _slPk){ slTakeMine(m.id, _slPk.key); return; }
+  const e = document.getElementById('sl-new'); if(e) e.remove();
+  const pv = document.getElementById('sl-pv'); if(pv) pv.remove();
+  if(typeof showToast === 'function') showToast('Enregistrée dans tes séances', '⭐');
+  if(_slPk){ _slPk.th = 'mine'; _slPk.q = ''; _slPk.dur = 0; const q = document.getElementById('sl-pk-q'); if(q) q.value = ''; _slPkRender(); }
 }
 
 // ─── La bibliothèque ─────────────────────────────────────────────────────────

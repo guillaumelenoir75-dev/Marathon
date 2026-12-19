@@ -922,23 +922,60 @@ test('choisir une autre séance : Modifier → catalogue par thème → une séa
   const before = await page.evaluate(() => { const o = {}; Object.keys(state).filter((x) => /^extra_w\d+_s\d+$/.test(x)).forEach((x) => { o[x] = state[x]; }); return o; });
   await page.evaluate(() => openEditExtraModal(window.__w[0], window.__w[1]));
   await page.click('#modal-container button:has-text("Choisir une autre séance")');
-  await page.waitForSelector('#sl-pick .sl-pth button.on', { timeout: 10000 });
-  assert.match(await page.textContent('#sl-pick .sl-pth button.on'), /Footings/, 'thème de la séance ouvert');
-  assert.equal(await page.locator('#sl-pick .sl-pth button').count(), 8, '8 thèmes');
+  await page.waitForSelector('#sl-pk-tabs button.on', { timeout: 10000 });
+  assert.match(await page.textContent('#sl-pk-tabs button.on'), /Footings/, 'thème de la séance ouvert');
+  assert.equal(await page.locator('#sl-pk-tabs button').count(), 9, 'Mes séances + 8 thèmes');
   // rien n'a changé en ouvrant le catalogue
   assert.deepEqual(await page.evaluate(() => { const o = {}; Object.keys(state).filter((x) => /^extra_w\d+_s\d+$/.test(x)).forEach((x) => { o[x] = state[x]; }); return o; }), before);
-  await page.click('#sl-pick .sl-pth button:has-text("Seuil")');
-  await page.waitForSelector('#sl-pick .sl-pth button.on:has-text("Seuil")', { timeout: 5000 });
+  await page.click('#sl-pk-tabs button:has-text("Seuil")');
+  await page.waitForSelector('#sl-pk-tabs button.on:has-text("Seuil")', { timeout: 5000 });
   assert.ok(await page.locator('#sl-pick details.sl-cat').count() >= 5, 'séances de seuil');
+  if (process.env.SHOTS) { await page.click('#sl-pick details.sl-cat summary >> nth=1'); await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/pick.png' }); await page.click('#sl-pick details.sl-cat summary >> nth=1'); }
   await page.click('#sl-pick details.sl-cat summary >> nth=0');
   await page.click('#sl-pick details.sl-cat[open] .sl-alt button >> nth=0');
+  // aperçu : rien ne change avant « Prendre cette séance »
+  await page.waitForSelector('#sl-pv .sl-steps', { timeout: 10000 });
+  if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/preview.png' }); }
+  assert.equal(await page.evaluate((k) => state[k], k), before[k], 'aperçu sans changement');
+  await page.click('#sl-pv button:has-text("Prendre cette séance")');
   await page.waitForSelector('#sl-ov', { timeout: 10000 });
+  assert.equal(await page.locator('#sl-pv').count(), 0, 'aperçu fermé');
   assert.equal(await page.locator('#sl-pick').count(), 0, 'catalogue fermé');
   const after = await page.evaluate((k) => { const x = JSON.parse(state[k]); return { lib: x.lib && x.lib.id, type: x.type, kind: state._plan_reviews.slice(-1)[0].kind }; }, k);
   assert.ok(after.lib, 'séance de seuil prise'); assert.equal(after.type, 'tempo'); assert.equal(after.kind, 'lib');
   const others = await page.evaluate((k) => Object.keys(state).filter((x) => /^extra_w\d+_s\d+$/.test(x) && x !== k), k);
   for (const x of others) assert.equal(await page.evaluate((x) => state[x], x), before[x], 'les autres séances ne bougent pas : ' + x);
+  // favori, recherche, filtre de durée, séance créée
+  await page.evaluate((k) => openSessionPicker(k), k);
+  await page.waitForSelector('#sl-pick details.sl-cat', { timeout: 10000 });
+  await page.click('#sl-pick details.sl-cat .sl-fav >> nth=0');
+  assert.equal(await page.evaluate(() => Object.keys(state._lib_fav || {}).length), 1, 'favori enregistré');
+  await page.click('#sl-pk-tabs button:has-text("Mes séances")');
+  assert.equal(await page.locator('#sl-pk-list details.sl-cat').count(), 1, 'favori dans « Mes séances »');
+  await page.fill('#sl-pk-q', '30/30');
+  assert.ok(await page.locator('#sl-pk-list details.sl-cat').count() >= 1, 'recherche « 30/30 »');
+  await page.fill('#sl-pk-q', '');
+  await page.click('#sl-pk-tabs button:has-text("Seuil")');
+  const nAll = await page.locator('#sl-pk-list .sl-alt button').count();
+  await page.click('#sl-pk-dur button:has-text("45 min")');
+  assert.ok(await page.locator('#sl-pk-list .sl-alt button').count() < nAll, 'filtre de durée');
+  await page.click('#sl-pk-tabs button:has-text("Mes séances")');
+  await page.click('#sl-pk-list button:has-text("Créer ma séance")');
+  await page.waitForSelector('#sl-new #sl-nw-pv b', { timeout: 5000 });
+  await page.selectOption('#sl-nw-z', 'I'); await page.fill('#sl-nw-n', '6'); await page.fill('#sl-nw-v', '800'); await page.selectOption('#sl-nw-u', 'm');
+  assert.match(await page.textContent('#sl-nw-pv'), /VMA 6 × 800 m/);
+  if (process.env.SHOTS) { await page.waitForTimeout(200); await page.screenshot({ path: process.env.SHOTS + '/builder.png' }); }
+  await page.click('#sl-new button:has-text("Enregistrer dans mes séances")');
+  assert.equal(await page.evaluate(() => state._my_sess.length), 1);
+  assert.ok(await page.locator('#sl-pk-list button:has-text("VMA 6 × 800 m")').count() === 1, 'séance créée dans « Mes séances »');
+  await page.click('#sl-pk-list button:has-text("VMA 6 × 800 m")');
+  await page.click('#sl-pv button:has-text("Prendre cette séance")');
+  await page.waitForSelector('#sl-ov', { timeout: 10000 });
+  assert.equal(await page.evaluate((k) => JSON.parse(state[k]).d.split('|')[0], k), 'VMA 6 × 800 m');
   // retour à la séance du plan depuis le catalogue
+  await page.evaluate((k) => openSessionPicker(k), k);
+  await page.click('#sl-pick button:has-text("Revenir à la séance")'); await page.waitForTimeout(400);
+  assert.equal(await page.evaluate((k) => state[k], k).then((v) => JSON.parse(v).lib ? 'lib' : JSON.parse(v).type), 'lib', 'séance d\'avant (seuil de la bibliothèque) remise');
   await page.evaluate((k) => openSessionPicker(k), k);
   await page.click('#sl-pick button:has-text("Revenir à la séance du plan")'); await page.waitForTimeout(400);
   assert.equal(await page.evaluate((k) => state[k], k).then((v) => JSON.parse(v).type), 'ef');

@@ -356,3 +356,66 @@ test('choisir une autre séance : catalogue par thème, choix d\'un palier préc
   app.prUndoReview(st._plan_reviews.length - 1);
   assert.ok(!JSON.parse(st[s.key]).lib, 'séance du plan rétablie'); assert.equal(JSON.parse(st[s.key]).d, d0);
 });
+
+test('catalogue : repères du créneau (veille dure, longue le lendemain, allégée, affûtage, conseillée)', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 25] });
+  st.record_10km = '40:21';
+  const app = loadApp({ now: '2026-12-19T10:30:00+01:00', state: st });
+  const L = app.SL_LIB.find((x) => x.stim === 'seuil' && x.type === 'tempo');
+  const E = app.SL_LIB.find((x) => x.stim === 'recup');
+  assert.equal(app.slPickHint(L, { prevHard: true }).k, 'hard');
+  assert.match(app.slPickHint(L, { nextLong: true }).t, /Sortie longue le lendemain/);
+  assert.match(app.slPickHint(L, { taper: true }).t, /affûtage/);
+  assert.equal(app.slPickHint(E, { prevHard: true }).k, 'ok', 'récupération conseillée après une séance dure');
+  const L2 = app.SL_LIB.find((x) => x.stim === 'seuil' && x.type === 'tempo' && x.ph.includes('dev'));
+  assert.deepEqual(JSON.parse(JSON.stringify(app.slPickHint(L2, { phase: 'dev' }))), { k: 'ok', t: 'Conseillée maintenant · développement' });
+  assert.equal(app.slPickHint(L2, { phase: 'dev', prevHard: true }).k, 'hard', 'la contrainte du jour passe avant la phase');
+  // contexte réel : séance du mercredi (tempo), sortie longue le dimanche
+  const s = app.prSessions(st).find((x) => x.type === 'tempo' && x.date > '2026-12-19');
+  const C = app.slPickCtx(st, s, '2026-12-19');
+  assert.equal(C.prevHard, false); assert.equal(C.nextLong, false);
+  const lg = app.prSessions(st).find((x) => x.type === 'long' && x.date > '2026-12-19');
+  st[lg.key] = JSON.stringify(Object.assign(JSON.parse(st[lg.key]), { sched_date: app.prSessions(st).find((x) => x.key === s.key).date.replace(/\d\d$/, (d) => String(+d + 1).padStart(2, '0')) }));
+  assert.equal(app.slPickCtx(st, s, '2026-12-19').nextLong, true);
+});
+
+test('catalogue : séance créée par toi — consigne lue par la validation, allures de la VMA, prise pour un créneau, annulable', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 25] });
+  st.record_10km = '40:21'; st._vma_manual = [{ date: '2026-12-17', m: 1640, hr: 188 }];
+  const app = loadApp({ now: '2026-12-19T10:30:00+01:00', state: st });
+  const ctx = app.slCtx(st, {});
+  const x = app.slMySession({ z: 'I', n: 5, u: 'm', v: 1000, r: 120, w: 3, c: 2 }, ctx);
+  assert.match(x.d, /^3 km EF · 5 × 1000 m à \d'\d\d — \d'\d\d \/km \(VMA\) · récup 2 min trot · 2 km EF$/);
+  assert.equal(x.type, 'frac'); assert.equal(x.t, 'VMA 5 × 1000 m'); assert.ok(x.km >= 10 && x.km <= 11.5, x.km);
+  assert.deepEqual(JSON.parse(JSON.stringify(app.prBlocSpec(x.t, x.d, x.type))), { n: 5, dist: 1000, dur: null, fixed: true });
+  const t = app.slMySession({ z: 'T', n: 2, u: 'min', v: 15, r: 180, w: 3, c: 2, name: 'Seuil du jeudi' }, ctx);
+  assert.equal(t.t, 'Seuil du jeudi'); assert.equal(t.type, 'tempo'); assert.equal(t.workMin, 30);
+  assert.equal(app.slMySession({ z: 'M', n: 2, u: 'm', v: 5000, r: 60, w: 2, c: 1 }, ctx).t, 'Allure marathon 2 × 5 km');
+  // prise pour un créneau
+  st._my_sess = [{ id: 'm1', z: 'I', n: 5, u: 'm', v: 1000, r: 120, w: 3, c: 2 }];
+  const s = app.prSessions(st).find((y) => y.type === 'tempo' && y.date > '2026-12-19');
+  const d0 = JSON.parse(st[s.key]).d;
+  app.slTakeMine('m1', s.key);
+  const y = JSON.parse(st[s.key]);
+  assert.equal(y.d.split('|')[0], 'VMA 5 × 1000 m'); assert.equal(y.type, 'frac'); assert.equal(st._plan_reviews.slice(-1)[0].kind, 'ask');
+  assert.equal(app.slLastSwap(st, s.key), st._plan_reviews.length - 1, 'changement retrouvé pour « Revenir à la séance d\'avant »');
+  app.prUndoReview(st._plan_reviews.length - 1);
+  assert.equal(JSON.parse(st[s.key]).d, d0);
+  assert.equal(app.slLastSwap(st, s.key), -1);
+});
+
+test('catalogue : recherche sans accents ni espaces dans les nombres, historique des séances faites', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 25] });
+  st.record_10km = '40:21';
+  const app = loadApp({ now: '2026-12-19T10:30:00+01:00', state: st });
+  assert.ok(app.slPickMatch('cote', 'Côtes longues'));
+  assert.ok(app.slPickMatch('1000', '5 × 1 000 m'));
+  assert.ok(app.slPickMatch('seuil 2 km', 'Blocs de 2 km au seuil'));
+  assert.ok(!app.slPickMatch('vma', 'Footing de récupération'));
+  const L = app.SL_LIB.find((x) => x.stim === 'seuil' && x.type === 'tempo');
+  const k = app.prSessions(st).find((y) => y.type === 'tempo' && y.date < '2026-12-19').key;
+  st[k] = JSON.stringify(Object.assign(JSON.parse(st[k]), { lib: { id: L.id, r: 0 } }));
+  st[k + '_done'] = true; st[k + '_km'] = '10'; st[k + '_perf'] = JSON.stringify({ date: JSON.parse(st[k]).sched_date, dur: '50:00', pace: "5'00" });
+  const H = app.slPickHist(st, '2026-12-19');
+  assert.equal(H[L.id].length, 1);
+});
