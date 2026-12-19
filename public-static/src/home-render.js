@@ -895,7 +895,7 @@ function renderHome(){
       const row=document.createElement('div');
       row.className='hs-row'+(skip?' skip':''); row.style.setProperty('--c',skip?'#C0392B':typeC);
       row.setAttribute('role','button'); row.setAttribute('aria-expanded','false');
-      row.onclick=()=>{ if(!skip&&typeof phIsOn==='function'&&phIsOn()&&typeof openSessionPiste==='function'){ openSessionPiste('extra_w'+w+'_s'+ei); return; }   // Piste de nuit : écran de la séance
+      row.onclick=()=>{ if(!skip){ openSessionDetail('extra_w'+w+'_s'+ei); return; }   // séance faite : sa fiche
         homeSessToggle(row);row.setAttribute('aria-expanded',row.classList.contains('open')?'true':'false');};
       row.innerHTML='<span class="hs-ck">'+(skip?'✕':'✓')+'</span><span class="hs-tx"><b>'+title+'</b> · '+(skip?(skipReason||'non réalisée'):(String(rv!=null?rv:s2.km).replace('.',',')+' km'+(pf.pace?' · '+String(pf.pace).replace(':',"'")+'/km'+(()=>{const L=typeof prEqPaceLabel==='function'?prEqPaceLabel(pf,rv!=null?rv:s2.km):'';return L?' <i class="hs-eq">'+L+'</i>':'';})():'')))+'</span>'+(pf.auto&&!pf.rpe&&!pf.feelSkip&&!(typeof mjActive==='function'&&mjActive()&&(pf.date||s2.sched_date)===(typeof prTodayIso==='function'?prTodayIso():''))?'<button type="button" class="hs-feel" onclick="event.stopPropagation();avFeelOpen(\'extra_w'+w+'_s'+ei+'\')">🤖 ressenti ?</button>':pf.auto?'<span class="hs-d" title="Validée automatiquement">🤖</span>':'')+(dd?'<span class="hs-d">'+dd+'</span>':'')+(!skip&&typeof openSessionShare==='function'?'<button type="button" class="hs-share" aria-label="Image de la séance à partager" title="Partager la séance" onclick="event.stopPropagation();openSessionShare(\'extra_w'+w+'_s'+ei+'\')">📸</button>':'')+'<span class="hs-ch">›</span>';
       if(!skip&&typeof _wsCss==='function') _wsCss();
@@ -1234,8 +1234,8 @@ function openValidationModalExtra(w,ei){
       </div>
       </div><!-- /val-manual -->
       ${s.type!=='race'&&typeof prBlocsHtml==='function'?prBlocsHtml(s,prev):''}<!-- blocs (temps + allure) : toujours visibles dès que la séance en a (plan-daily.js) -->
-      ${s.type!=='race'&&typeof jvHtml==='function'?jvHtml(prev,{title:(s.d||'').split('|')[0],type:s.type,km:s.km}):''}
-      ${s.type!=='race'&&typeof prRpeHtml==='function'?prRpeHtml(prev):''}
+      ${s.type!=='race'&&typeof prRpeHtml==='function'?prRpeHtml(prev):''}<!-- demandé : valider en 3 touchers — effort, douleur, Valider ; le récit est replié -->
+      ${s.type!=='race'&&typeof jvHtml==='function'?'<details class="jv-fold"'+(prev.journal?' open':'')+'><summary>🎙️ Raconter ta séance <small>facultatif</small></summary>'+jvHtml(prev,{title:(s.d||'').split('|')[0],type:s.type,km:s.km})+'</details>':''}
     </div>
     <div style="padding:0 0 28px;">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px;">

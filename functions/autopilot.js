@@ -25,10 +25,14 @@ async function runAutopilot(db, uid, today) {
   const before = JSON.parse(JSON.stringify(state));
   const E = loadEngine({ state, now: today + 'T03:00:00Z', prepIndex: idx, snaps, strava, admin: uid === ADMIN_UID });
   const r = E.apRun(today);
-  if (!r) return { skip: 'rien à faire' };
+  // risque de blessure à 2 semaines (progres-ui.js du moteur) : gardé pour l'accueil et le Coach
+  let ir = null;
+  try { const R = E.injRisk ? E.injRisk(state, today) : null; if (R) ir = { date: R.date, score: R.score, level: R.level, top: R.factors[0] ? R.factors[0].t : '', adv: R.adv ? R.adv.t : '' }; } catch (e) { ir = null; }
+  if (!r) { if (ir) await db.ref(base + '/state/_inj_risk').set(ir); return { skip: 'rien à faire' }; }
   const up = {};
   Object.keys(state).forEach((k) => { if (JSON.stringify(state[k]) !== JSON.stringify(before[k])) up[k] = state[k]; });
   up._autopilot_last = JSON.parse(JSON.stringify(r));
+  if (ir) up._inj_risk = ir;
   up._server_rev = Date.now();
   await db.ref(base + '/state').update(up);
   return { applied: r.applied, n: r.changes.length, mode: r.mode, keys: Object.keys(up).length };

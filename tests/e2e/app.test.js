@@ -50,6 +50,7 @@ async function open(dateIso, db, opts) {
   await ctx.route(/firebase-(auth|database|messaging)-compat/, (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await ctx.route(/chart\.umd/, (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.Chart=function(){return{destroy(){},update(){},data:{datasets:[]},options:{}}};window.Chart.register=function(){};' }));
   await ctx.addInitScript((t) => { const real = Date.now.bind(Date), off = t - real(), D = Date; class FD extends D { constructor(...a) { if (a.length === 0) super(real() + off); else super(...a); } static now() { return real() + off; } } window.Date = FD; }, new Date(dateIso).getTime());
+  if (!opts.statsFold) await ctx.addInitScript(() => { try { if (!localStorage.getItem('pm_st_more')) localStorage.setItem('pm_st_more', '1'); } catch (e) {} });   // Statistiques : tout le détail ouvert (sauf test du repli)
   if (db) await ctx.addInitScript((j) => { window.__DB = JSON.parse(j); }, db);
   if (opts.init) await ctx.addInitScript(opts.init, opts.initArg);
   const page = await ctx.newPage();
@@ -231,6 +232,18 @@ test('suivi en direct de la Novemb\'Run : préparé depuis l\'app avec le tracé
   assert.equal(await o3.page.evaluate(() => !!document.querySelector('#lv-race .lv-go[onclick^="liveUsePresetRoute"]')), false, 'plus de bouton : tout est en place');
   await o3.page.evaluate(() => closeLivePanel());
   assert.equal(await o3.page.evaluate(() => getComputedStyle(document.getElementById('home-live-btn')).display), 'none', 'la veille : pas de bouton sur l\'accueil');
+  // mode course (J-3 au jour J) : une ligne sur l'accueil → tout au même endroit, liste cochée gardée
+  await o3.page.evaluate(() => showScreen('home'));
+  await o3.page.waitForSelector('#home-form-card .pd-raceb[onclick="openRaceMode()"]', { timeout: 8000 });
+  assert.match(await o3.page.textContent('#home-form-card .pd-raceb'), /Mode course.*demain/s);
+  await o3.page.click('#home-form-card .pd-raceb'); await o3.page.waitForSelector('#rm-ov .rm-check button', { timeout: 8000 });
+  const RM = await o3.page.textContent('#rm-ov');
+  assert.match(RM, /Demain/); assert.match(RM, /Départ 10h00/); assert.match(RM, /Temps visé/); assert.match(RM, /Dossard/); assert.match(RM, /Réveil/); assert.match(RM, /Tes passages/);
+  if (process.env.SHOTS) await o3.page.screenshot({ path: process.env.SHOTS + '/mode-course.png' });
+  await o3.page.click('#rm-ov .rm-check button >> nth=0'); await o3.page.waitForTimeout(200);
+  assert.match(await o3.page.textContent('#rm-ov .rm-sec'), /1 sur \d+/);
+  assert.equal(await o3.page.evaluate(() => Object.keys(state._race_check.done).length), 1);
+  await o3.page.evaluate(() => document.getElementById('rm-ov').remove());
   assert.deepEqual(o3.errors, []); await o3.ctx.close();
   // jour de la course, avant le départ (Piste de nuit) : bouton « Course en direct » sur l'accueil pour démarrer le suivi des amis
   const o4 = await open('2026-11-22T08:30:00+01:00', saved, { init: () => { localStorage.setItem('pm_theme', 'piste'); } });
@@ -1244,6 +1257,7 @@ test('journal dicté, signaux du corps, chaussure du jour, carte de la semaine, 
   const { ctx, page, errors } = await open('2026-11-01T15:00:00+01:00', savedDb);
   // journal : le texte remplit l'effort et la douleur, enregistrés avec la note
   await page.evaluate(() => { showScreen('home'); openValidationModalExtra(1, 0); });
+  await page.waitForSelector('#jv-text', { state: 'attached' }); await page.evaluate(() => document.querySelectorAll('.jv-fold').forEach((d) => { d.open = true; }));
   await page.waitForSelector('#jv-text');
   assert.equal(await page.$('.jv-go'), null, 'plus de bouton : rempli tout seul');
   await page.fill('#jv-text', 'Dur sur la fin, mollet un peu tendu'); await page.waitForTimeout(1000);
@@ -1530,6 +1544,7 @@ test('analyse du Coach après validation : ton ressenti et l\'écart à la consi
   const det = await page.evaluate(() => JSON.parse(state.extra_w2_s0).d);
   await page.click('#avf-man');   // champs cachés tant que rien n'est importé : « Remplir à la main »
   await page.fill('#val-km', '8'); await page.fill('#val-pace', '4:53'); await page.fill('#val-hr', '157');
+  await page.waitForSelector('#jv-text', { state: 'attached' }); await page.evaluate(() => document.querySelectorAll('.jv-fold').forEach((d) => { d.open = true; }));
   await page.fill('#jv-text', 'Super séance, après le premier km je me sentais bien alors j\'ai accéléré, très content');
   await page.evaluate(() => { prRpePick(6); saveValidationExtra(2, 0); });
   await page.waitForFunction(() => true); await page.waitForTimeout(2500);
@@ -1920,12 +1935,15 @@ test('accueil compact : objectif sur une ligne, en-tête sans débordement, proc
   assert.match(await page.textContent('#home-day-card .mj-done'), /Footing EF.*8,1 km/s);
   assert.match(await page.textContent('#home-day-card'), /Jeu 5 6h30 · Footing EF.*9 km/s);
   assert.equal((await page.innerHTML('#home-next-card')).trim(), '');
-  // séance faite : une ligne compacte, carte complète au toucher
+  // séance faite : une ligne compacte, sa fiche au toucher (chiffres, ressenti, Corriger, Partager)
   const row = page.locator('#home-sessions .hs-row').first();
   assert.match(await row.textContent(), /✓\s*Footing EF · 8,1 km · 5'43\/km/);
   assert.equal(await page.locator('#hs-2-0').isVisible(), false);
   await row.click();
-  assert.equal(await page.locator('#hs-2-0').isVisible(), true);
+  await page.waitForSelector('#sl-ov .sl-rpe', { timeout: 10000 });
+  assert.match(await page.textContent('#sl-ov .sl-tiles'), /8,1.*5'43/s);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/fiche-faite.png' });
+  await page.evaluate(() => document.getElementById('sl-ov').remove());
   // forme du jour : 4 mini-valeurs colorées
   assert.equal(await page.locator('#home-form-card .pd-mini > span').count(), 4);
   assert.match(await page.textContent('#home-form-card .pd-mini'), /Récup\s*58 %.*Sommeil\s*79 %.*FC repos\s*54.*VFC\s*66 ms/s);
@@ -2129,6 +2147,58 @@ test('thème « Piste de nuit » : accueil apaisé — Ta course, Outils replié
   await ctx.close();
 });
 
+test('Progrès en 3 cartes : niveau, volume, allure EF en tête des Statistiques, tout le détail replié', async () => {
+  assert.ok(savedDb, 'dépend du premier test');
+  const { ctx, page, errors } = await open('2026-11-03T19:12:00+01:00', savedDb, { statsFold: true, init: () => { localStorage.setItem('pm_theme', 'piste'); } });
+  await page.evaluate(() => showScreen('stats'));
+  await page.waitForSelector('#st-prog .sp-card', { timeout: 10000 });
+  assert.equal(await page.locator('#st-prog .sp-card[data-k="level"], #st-prog .sp-card[data-k="volume"], #st-prog .sp-card[data-k="ef"]').count(), 3);
+  // risque de blessure : 4e carte → détail (facteurs, conseil), gardé pour l'accueil et le Coach
+  if (await page.locator('#st-prog .sp-card[data-k="inj"]').count()) {
+    await page.click('#st-prog .sp-card[data-k="inj"]'); await page.waitForSelector('#ir-ov .ir-top', { timeout: 10000 });
+    assert.match(await page.textContent('#ir-ov'), /Risque de blessure.*\/ 100.*Appris sur/s);
+    assert.ok(await page.evaluate(() => !!state._inj_risk && !!state._inj_risk.level));
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/risque.png' });
+    await page.evaluate(() => document.getElementById('ir-ov').remove());
+  }
+  const t = await page.textContent('#st-prog');
+  assert.match(t, /Niveau/); assert.match(t, /Volume.*km \/ semaine/s); assert.match(t, /Allure EF/);
+  assert.equal(await page.isVisible('#st-detail'), false, 'détail replié');
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/progres.png' });
+  await page.click('#st-more-t'); assert.equal(await page.isVisible('#st-detail'), true);
+  assert.equal(await page.evaluate(() => localStorage.getItem('pm_st_more')), '1', 'choix gardé');
+  await page.click('#st-more-t'); assert.equal(await page.isVisible('#st-detail'), false);
+  // toucher la carte Volume : le détail s'ouvre sur l'onglet Entraînement
+  await page.click('#st-prog .sp-card[data-k="volume"]'); await page.waitForTimeout(300);
+  assert.equal(await page.isVisible('#st-detail'), true);
+  assert.equal(await page.evaluate(() => document.querySelector('#st-tabs button.on').dataset.st), 'train');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('Notifications : un seul écran (heure, exemple, interrupteur), mode calme', async () => {
+  assert.ok(savedDb, 'dépend du premier test');
+  const { ctx, page, errors } = await open('2026-11-03T19:12:00+01:00', savedDb);
+  await page.evaluate(() => showScreen('compte'));
+  await page.click('#notif-row'); await page.waitForSelector('#ns-ov .ns-row', { timeout: 10000 });
+  assert.equal(await page.locator('#ns-ov .ns-row').count(), 11);
+  assert.match(await page.textContent('#ns-ov'), /Heure de coucher.*Tous les soirs à 21h.*Couche-toi vers/s);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/notifs.png' });
+  // un interrupteur
+  await page.click('#ns-ov .ns-row:has-text("Shaker") .ns-sw'); await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => JSON.parse(state._prefs).notif_shaker), false);
+  // mode calme : seulement brief, séance, coucher
+  await page.click('#ns-ov .ns-calm .ns-sw'); await page.waitForTimeout(200);
+  const P = await page.evaluate(() => JSON.parse(window.__DB.users.ADMINUID.state._prefs));
+  assert.equal(P._calm, true); assert.equal(P.notif_missed, false); assert.notEqual(P.notif_bedtime, false);
+  assert.match(await page.textContent('#ns-ov .ns-sec'), /3 sur 11/);
+  await page.click('#ns-ov .ns-calm .ns-sw'); await page.waitForTimeout(200);
+  const Q = await page.evaluate(() => JSON.parse(state._prefs));
+  assert.equal(Q._calm, undefined); assert.equal(Q.notif_missed, true); assert.equal(Q.notif_shaker, false, 'réglage d\'avant gardé');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('Plan plus fluide : le jour montre la séance et ses étapes, une fiche avec Valider · Changer · Ajuster, gestes', async () => {
   assert.ok(savedDb, 'dépend du premier test');
   const SH = process.env.SHOTS;
@@ -2219,15 +2289,16 @@ test('Piste de nuit · plan en couloirs, séance faite (ressenti), Progrès, pla
   assert.match(await page.textContent('#plan-piste .ps-card'), /Dim/);
   await page.click('#plan-piste .ps-wk:nth-child(3)'); await page.waitForTimeout(150);
   assert.match(await page.textContent('#plan-piste .ps-eb'), /^Semaine 3/);
-  // séance faite : écran dédié, ressenti enregistré
+  // séance faite : sa fiche (même fiche partout), ressenti enregistré
   const key = await page.evaluate(() => (prSessions(state).find((s) => s.done && !s.skip) || {}).key);
   assert.ok(key, 'une séance faite');
-  await page.evaluate((k) => openSessionPiste(k), key); await page.waitForSelector('#ps-sess .ps-bigkm');
-  await page.click('#ps-sess .ps-rpe button:nth-child(7)'); await page.waitForTimeout(400);
+  await page.evaluate((k) => openSessionPiste(k), key); await page.waitForSelector('#sl-ov .sl-rpe button');
+  assert.match(await page.textContent('#sl-ov .sl-dockb'), /Ressenti.*Corriger.*Partager/s);
+  await page.click('#sl-ov .sl-rpe button:nth-child(7)'); await page.waitForTimeout(400);
   assert.equal(await page.evaluate((k) => JSON.parse(state[k + '_perf'] || '{}').rpe, key), 7);
-  assert.match(await page.textContent('#ps-sess .ps-rv'), /7\/10 · Soutenu/);
+  assert.match(await page.textContent('#sl-ov .sl-rpel'), /7\/10 · Soutenu/);
   if (SH) await page.screenshot({ path: SH + '/piste-seance.png' });
-  await page.click('#ps-sess .ps-ic[aria-label=Fermer]'); assert.equal(await page.locator('#ps-sess').count(), 0);
+  await page.click('#sl-ov .ros-x'); assert.equal(await page.locator('#sl-ov').count(), 0);
   // Progrès
   await page.evaluate(() => showScreen('stats')); await page.waitForTimeout(700); await page.evaluate(() => window.scrollTo(0, 0));
   const S = await page.evaluate(() => ({ vis: getComputedStyle(document.getElementById('stats-piste')).display, lvl: getComputedStyle(document.getElementById('bs-level-card')).display,
@@ -2302,7 +2373,10 @@ test('« Mon ressenti » après « J\'ai fini » : les blocs du fractionné lus 
   // validée automatiquement aujourd'hui, sans ressenti, avec des blocs lus dans les tours Strava
   S[k + '_done'] = true; S[k + '_km'] = 9; S[k + '_perf'] = JSON.stringify({ date: '2026-11-03', dur: '45:00', pace: '5:00', auto: { at: '2026-11-03T18:00:00Z', src: 'scan' }, blocsAllure: ['4:10', '4:12', '4:08'], blocsAuto: true });
   const { ctx, page, errors } = await open('2026-11-03T19:12:00+01:00', JSON.stringify(D));
-  await page.evaluate((key) => avFeelOpen(key), k); await page.waitForSelector('#av-feel #val-blocs-container');
+  await page.evaluate((key) => avFeelOpen(key), k);
+  // 3 touchers : effort et douleur d'abord, blocs / récit / voix repliés
+  await page.waitForSelector('#av-feel #pd-rpe'); assert.equal(await page.isVisible('#av-feel #val-blocs-container'), false, 'blocs repliés');
+  await page.click('#av-feel .jv-fold summary'); await page.waitForSelector('#av-feel #val-blocs-container');
   assert.equal(await page.inputValue('#av-feel #val-bloc-1'), '4:12', 'blocs pré-remplis');
   // « Plus tard » sans rien toucher : les blocs restent ceux de Strava
   await page.click('#av-feel .av-skip'); await page.waitForTimeout(300);
@@ -2310,7 +2384,7 @@ test('« Mon ressenti » après « J\'ai fini » : les blocs du fractionné lus 
   assert.equal(p.blocsAuto, true); assert.equal(p.blocsTemps, undefined);
   // reprise : correction du bloc 2 + temps du bloc 1, puis ressenti
   await page.evaluate((key) => { const st = JSON.parse(state[key + '_perf']); delete st.feelSkip; state[key + '_perf'] = JSON.stringify(st); avFeelOpen(key); }, k);
-  await page.waitForSelector('#av-feel #val-blocs-container');
+  await page.click('#av-feel .jv-fold summary'); await page.waitForSelector('#av-feel #val-blocs-container');
   if (await page.evaluate(() => window._valBlocMode) === 't') await page.click('#av-feel .vb-seg[data-m="p"]');
   await page.fill('#av-feel #val-bloc-1', '');
   await page.locator('#av-feel #val-bloc-1').pressSequentially('405');
@@ -2416,7 +2490,7 @@ test('fenêtre « Valider la séance » : un appui importe tout ; ce qui manque 
   assert.equal(await page.locator('text=Remplis automatiquement').count(), 0);
   assert.equal(await page.locator('#avf-btn').count(), 1);
   assert.equal(await page.isVisible('#val-km'), false); assert.equal(await page.isVisible('#val-hr'), false);
-  assert.equal(await page.isVisible('.jv'), true); assert.equal(await page.isVisible('#pd-rpe'), true);
+  assert.equal(await page.isVisible('.jv-fold'), true); assert.equal(await page.isVisible('.jv'), false, 'récit replié'); assert.equal(await page.isVisible('#pd-rpe'), true);
   // Valider sans rien importer : rien n'est enregistré, les champs s'ouvrent
   await page.evaluate(() => saveValidationExtra(2, 0)); await page.waitForTimeout(300);
   assert.equal(await page.evaluate(() => !!state.extra_w2_s0_done), false);
@@ -2439,7 +2513,11 @@ test('fenêtre « Valider la séance » : un appui importe tout ; ce qui manque 
   assert.match(await page.textContent('#avf-msg'), /✓ Strava, WHOOP et météo importés/);
   assert.equal(await page.locator('.avf-src.ok').count(), 3);
   assert.equal(await page.inputValue('#val-km'), '8.2');
+  // tout est importé : les chiffres se replient, il ne reste que l'effort, la douleur et Valider
+  assert.equal(await page.isVisible('#val-km'), false, 'chiffres repliés'); assert.match(await page.textContent('#avf-man'), /Voir ou corriger les chiffres/);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/valider-3.png' });
   // il ne reste que le ressenti
+  await page.waitForSelector('#jv-text', { state: 'attached' }); await page.evaluate(() => document.querySelectorAll('.jv-fold').forEach((d) => { d.open = true; }));
   await page.fill('#jv-text', 'Bonnes jambes, facile');
   await page.evaluate(async () => { prRpePick(4); await saveValidationExtra(2, 0); });
   await page.waitForTimeout(600);

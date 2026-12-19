@@ -273,6 +273,10 @@
     <div style="width:22px;height:22px;border:2.5px solid rgba(27,79,216,0.2);border-top-color:#1B4FD8;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
   </div>
   <p id="stats-title" style="font-size:20px;font-weight:700;color:var(--text);margin-bottom:12px;">Statistiques</p>
+  <!-- Progrès en 3 cartes (progres-ui.js, chargé à l'ouverture) ; tout le détail replié -->
+  <div id="st-prog"></div>
+  <button type="button" id="st-more-t" class="st-more-t" hidden aria-expanded="false" aria-controls="st-detail" onclick="stProgMore()">📊 Tout le détail · forme du jour, charge, zones, historique<span> ▾</span></button>
+  <div id="st-detail">
   <!-- Thème « Piste de nuit » : Progrès (piste-screens.js psStatsRender) -->
   <div id="stats-piste" style="display:none;"></div>
   <div id="st-tabs" class="st-tabs" role="tablist">
@@ -349,6 +353,7 @@
   <div id="perf-rows" style="margin-bottom:20px;display:flex;flex-direction:column;gap:6px;"></div>
 
   </div>
+  </div><!-- /st-detail -->
 </div>
 
 <!-- RENFO -->
@@ -521,7 +526,8 @@
   <p class="cp-sec">Réglages</p>
   <div class="cp-group">
     <button type="button" class="cp-row" onclick="openProfileModal()"><span class="cp-ic" style="background:#EBF0FF;">👤</span><span class="cp-txt"><b>Mes informations</b><span id="info-subtitle">Prénom, email, genre, mot de passe</span></span><svg class="cp-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
-    <button type="button" class="cp-row" onclick="openPrefsModal()"><span class="cp-ic" style="background:#F5F0FF;">🔔</span><span class="cp-txt"><b>Préférences</b><span>Affichage et notifications</span></span><svg class="cp-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+    <button type="button" class="cp-row" id="notif-row" onclick="openNotifSettings()"><span class="cp-ic" style="background:#FEF3EE;">🔔</span><span class="cp-txt"><b>Notifications</b><span>Lesquelles, à quelle heure · mode calme</span></span><svg class="cp-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+    <button type="button" class="cp-row" onclick="openPrefsModal()"><span class="cp-ic" style="background:#F5F0FF;">⚙️</span><span class="cp-txt"><b>Préférences</b><span>Affichage, tests</span></span><svg class="cp-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
     <button type="button" class="cp-row" onclick="themeOpen()"><span class="cp-ic" style="background:#E0E7FF;">🌗</span><span class="cp-txt"><b>Thème</b><span>Auto, clair ou sombre</span></span><svg class="cp-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
   </div>
 
@@ -727,6 +733,7 @@
 .st-tabs button{border:none;background:transparent;border-radius:10px;padding:9px 4px;font:inherit;font-size:13px;font-weight:700;color:#475569;cursor:pointer;}
 .st-tabs button.on{background:#fff;color:#1B4FD8;box-shadow:0 1px 3px rgba(15,23,42,.12);}
 .st-tabs button:focus-visible,.ph-row:focus-visible,.st-more:focus-visible{outline:2px solid #1B4FD8;outline-offset:2px;}
+.st-more-t{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:0 0 14px;padding:12px;border-radius:14px;border:1px dashed #B8C6E0;background:transparent;font:inherit;font-size:13px;font-weight:800;color:#1B4FD8;cursor:pointer;}.st-more-t[hidden]{display:none;}#st-detail[hidden]{display:none;}
 .st-today{background:#fff;border:1px solid #E2E8F0;border-radius:18px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,.06);display:flex;flex-direction:column;gap:12px;}
 .st-td-h{display:flex;align-items:center;gap:14px;}.st-td-h>div{min-width:0;display:flex;flex-direction:column;gap:2px;}.st-td-h b{font-size:16px;font-weight:850;color:#0F172A;line-height:1.25;}.st-td-h small{font-size:12px;font-weight:600;color:#64748B;}.st-td-h small .up{color:#16A34A;font-weight:800;}.st-td-h small .dn{color:#DC2626;font-weight:800;}.st-td-h small.alc{color:#7C3AED;font-weight:800;}
 .st-td-l{margin:0;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748B;}

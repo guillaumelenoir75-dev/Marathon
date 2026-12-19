@@ -301,7 +301,9 @@ async function avFill(w, ei, activityId){
   else _avfSet('meteo', 'ko', 'manquante');
   const M = avFillMsg(F, admin);
   msg(M.st, M.lines, M.st !== 'ok');
-  if(M.st === 'ok'){ const j = document.getElementById('jv-text') || document.querySelector('.jv'); if(j && j.scrollIntoView) setTimeout(function(){ try { j.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(e) {} }, 250); }
+  // tout est importé : les chiffres se replient, il ne reste que l'effort, la douleur et Valider (demandé : 3 touchers)
+  if(M.st === 'ok'){ const vm = document.getElementById('val-manual'), mb = document.getElementById('avf-man'); if(vm) vm.style.display = 'none'; if(mb) mb.textContent = '✏️ Voir ou corriger les chiffres';
+    const j = document.getElementById('pd-rpe'); if(j && j.scrollIntoView) setTimeout(function(){ try { j.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(e) {} }, 250); }
 }
 
 // ─── App : ressenti après une validation automatique, pastille, réglage ──────────
@@ -323,10 +325,11 @@ function avFeelOpen(key){
     + '<div class="av-chips">' + chip('🟠 ' + String(s.km).replace('.', ',') + ' km · ' + String(p.pace || '').replace(':', "'") + '/km')
     + (p.whoop && p.whoop.workout_strain != null ? chip('💚 WHOOP ' + String(Math.round(p.whoop.workout_strain * 10) / 10).replace('.', ',')) : '')
     + (p.meteo ? chip('🌡️ ' + Math.round(p.meteo.temperature) + '°') : '') + (p.hr ? chip('❤️ ' + p.hr) : '') + '</div>'
+    + (typeof prRpeHtml === 'function' ? prRpeHtml({}) : '') + '<button type="button" class="av-save" onclick="avFeelSave()">Enregistrer mon ressenti</button>'   // demandé : 3 touchers (effort, douleur, Enregistrer)
+    + '<details class="jv-fold"' + (typeof vmaIsTest === 'function' && vmaIsTest(s) ? ' open' : '') + '><summary>➕ Blocs, récit, à la voix <small>facultatif</small></summary>'
     + (typeof prBlocsHtml === 'function' && s.type !== 'race' ? prBlocsHtml({ type: s.type, d: (s.x && s.x.d) || '' }, p) : '')   // blocs du fractionné / tempo : lus dans les tours Strava, à corriger ou compléter (plan-daily.js)
     + (typeof coachAI === 'function' && coachAI() && typeof openCoachVoice === 'function' ? '<button type="button" class="av-voice" onclick="document.getElementById(\'av-feel\').remove();openCoachVoice({debrief:\'' + s.key + '\'})">🎙️ Le raconter au Coach, à la voix</button>' : '')   // débrief à la voix (coach-voice.js)
-    + (typeof jvHtml === 'function' ? jvHtml() : '') + (typeof prRpeHtml === 'function' ? prRpeHtml({}) : '')
-    + '<button type="button" class="av-save" onclick="avFeelSave()">Enregistrer mon ressenti</button>'
+    + (typeof jvHtml === 'function' ? jvHtml() : '') + '</details>'
     + '<button type="button" class="av-skip" onclick="avFeelSkip()">Plus tard</button></div></div></div>';
   ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
   mc.appendChild(ov);
@@ -377,7 +380,8 @@ function avSet(v){
 function _avCss(){
   if(typeof document === 'undefined' || document.getElementById('av-css')) return;
   const st = document.createElement('style'); st.id = 'av-css';
-  st.textContent = '.av-head{flex-shrink:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px;border-radius:24px 24px 0 0;color:#fff;background:linear-gradient(135deg,#047857,#2563EB);}'
+  st.textContent = '.jv-fold{background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:0 12px;}.jv-fold>summary{list-style:none;cursor:pointer;padding:11px 0;font-size:13.5px;font-weight:800;color:#0F172A;}.jv-fold>summary::-webkit-details-marker{display:none;}.jv-fold>summary small{font-weight:600;color:#64748B;}.jv-fold[open]{padding-bottom:10px;}.jv-fold .jv-h{display:none;}'
+    + '.av-head{flex-shrink:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px;border-radius:24px 24px 0 0;color:#fff;background:linear-gradient(135deg,#047857,#2563EB);}'
     + '.av-eb{margin:0;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85;}.av-title{margin:2px 0;font-size:20px;font-weight:900;}.av-sub{margin:0;font-size:12.5px;opacity:.9;}'
     + '.av-x{background:rgba(255,255,255,.2);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:20px;cursor:pointer;flex-shrink:0;}'
     + '.av-chips{display:flex;flex-wrap:wrap;gap:6px;}.av-chip{background:#fff;border:1px solid #E2E8F0;border-radius:20px;padding:6px 11px;font-size:13px;font-weight:800;color:#0F172A;}'

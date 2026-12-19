@@ -357,7 +357,10 @@ function phDayHtml(L, nowMin){
     const title = x.id === 'next' ? (x.title || x.t) + (x.s ? ' · ' + x.s : '') : x.t;
     ens.push({ t: tcol, n: title, a: x.act });
   });
-  if(raceRow) ens.push({ t: dR === 0 ? 'Auj.' : dR === 1 ? 'Demain' : _phCap(new Date(R.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' })), n: 'La course : ton plan km par km', a: 'openRacePlan()' });
+  const IR = state._inj_risk; if(IR && IR.level !== 'low' && IR.date && today && _phDay(IR.date, today) <= 1) ens.unshift({ t: '🩹', n: 'Risque de blessure ' + (IR.level === 'high' ? 'élevé' : 'modéré') + ' · ' + IR.top, a: 'openInjuryRisk()' });
+  const RM = typeof rmNext === 'function' ? rmNext() : null;
+  if(RM) ens.unshift({ t: RM.d === 0 ? 'Auj.' : RM.d === 1 ? 'Demain' : 'J-' + RM.d, n: '🏁 Mode course · ' + RM.title, a: 'openRaceMode()' });
+  else if(raceRow) ens.push({ t: dR === 0 ? 'Auj.' : dR === 1 ? 'Demain' : _phCap(new Date(R.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' })), n: 'La course : ton plan km par km', a: 'openRacePlan()' });
   if(ens.length){
     const open = typeof _mjOpen !== 'undefined' && _mjOpen, shown = open ? ens : ens.slice(0, 3);
     h += '<div class="ph-ens"><p class="ph-h3">Ensuite</p><div class="ph-el">' + shown.map(function(r){

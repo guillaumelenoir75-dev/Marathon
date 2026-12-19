@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadApp, synthPlan } = require('../helpers/frontend');
+const J = (x) => JSON.parse(JSON.stringify(x));
 
 const RACE = { name: 'Semi test', course: 'Semi-marathon', date: '2027-01-24', km: 21.1, objectif: '1:30:00' };
 function semi(){
@@ -533,4 +534,24 @@ test('distance ajustée : seul le retour au calme change (échauffement et cœur
   // footing : km seuls
   const ef = app.prSessions(st).find((y) => y.type === 'ef' && y.date >= '2026-12-23' && !y.x.lib);
   assert.equal(app.slKmModel(ef, st).kind, 'easy');
+});
+
+test('fiche d\'une séance faite : comparaison avec la dernière séance comparable (même forme, allure des blocs, FC)', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38] });
+  const done = (k, date, perf) => { st[k + '_done'] = true; st[k + '_km'] = '10'; st[k + '_perf'] = JSON.stringify(Object.assign({ date: date, dur: '50:00' }, perf)); };
+  // deux tempos « 3 × 8 min » : la 2e plus vite à FC plus basse
+  done('extra_w1_s1', '2026-12-02', { pace: "5'05", hr: 150, blocsAllure: ['4:40', '4:38', '4:39'] });
+  done('extra_w2_s1', '2026-12-09', { pace: "4'58", hr: 147, blocsAllure: ['4:33', '4:31', '4:32'] });
+  // footings : comparés à la même distance (±35 %)
+  done('extra_w1_s0', '2026-11-30', { pace: "5'50", hr: 140 });
+  done('extra_w2_s0', '2026-12-07', { pace: "5'40", hr: 138 });
+  const app = loadApp({ now: '2026-12-10T10:00:00+01:00', state: st });
+  const S = app.prSessions(st), t2 = S.find((x) => x.key === 'extra_w2_s1');
+  const M = J(app.slSimilarDone(st, t2));
+  assert.equal(M.date, '2026-12-02'); assert.equal(M.what, 'blocs'); assert.equal(M.same, true);
+  assert.equal(M.dPace, -7, 'blocs 7 s/km plus vite'); assert.equal(M.dHr, -3);
+  assert.match(app._slCmpLine(M), /Mieux que la dernière fois/);
+  const e2 = S.find((x) => x.key === 'extra_w2_s0'), M2 = J(app.slSimilarDone(st, e2));
+  assert.equal(M2.what, 'allure'); assert.equal(M2.dPace, -10);
+  assert.equal(app.slSimilarDone(st, S.find((x) => x.key === 'extra_w1_s1')), null, 'pas de séance avant');
 });

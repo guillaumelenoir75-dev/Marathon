@@ -7,6 +7,7 @@ function renderStats(){
   if(typeof fmRenderStatsCard === 'function') fmRenderStatsCard();         // forme / fatigue, jour J, affûtage (fitness-model.js)
   { const _ac = document.getElementById('alc-stats-card'); if(_ac) _ac.innerHTML = typeof alcStatsHtml === 'function' ? alcStatsHtml() : ''; }   // alcool et récupération (alcohol.js)
   if(typeof psStatsRender === 'function') psStatsRender();                  // thème Piste de nuit : Progrès en tête (piste-screens.js)
+  { const sc=document.getElementById('sc-stats'); if(sc&&sc.style.display!=='none') stProgFill(); }   // Progrès en 3 cartes (progres-ui.js, à la demande)
   statsTodayRender();                                                        // Forme › « Aujourd'hui » : forme du jour, à retenir, 4 mesures
   const monthNames=['JANV.','FÉVR.','MARS','AVR.','MAI','JUIN','JUIL.','AOÛT','SEPT.','OCT.','NOV.','DÉC.'];
 
@@ -307,7 +308,7 @@ function statsTodayMsgs(F, AS){
     if(S && S.level >= 2) add(3, '🦶', 'Foulée qui se dégrade : pas de hausse de volume', 'bad', 'statsTab(\'train\')'); } catch(e) { diagSilent(e, 'stats:statsTodayMsgs'); }
   return out.sort(function(a, b){ return a.p - b.p; }).slice(0, 4);
 }
-function statsGo(id){ let el = document.getElementById(id); if(el && !el.offsetParent && id === 'bs-level-card') el = document.getElementById('stats-piste'); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function statsGo(id){ const dt = document.getElementById('st-detail'); if(dt && dt.hidden && typeof stProgMore === 'function') stProgMore(true); let el = document.getElementById(id); if(el && !el.offsetParent && id === 'bs-level-card') el = document.getElementById('stats-piste'); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function statsTodayRender(){
   const el = document.getElementById('st-today'); if(!el) return;
   try {
@@ -351,15 +352,16 @@ function statsTodayRender(){
 }
 
 // ── Statistiques en onglets : Forme · Entraînement · Historique (dernier onglet mémorisé) ──
-function statsTab(t){
+function statsTab(t, init){
   if(['forme','train','hist'].indexOf(t)<0) t='forme';
+  if(!init){ const d=document.getElementById('st-detail'); if(d&&d.hidden&&typeof stProgMore==='function') stProgMore(true); }   // un onglet choisi : le détail s'ouvre
   document.querySelectorAll('#sc-stats .st-pane').forEach(el=>{ el.style.display=el.dataset.st===t?'':'none'; });
   document.querySelectorAll('#st-tabs button').forEach(b=>{ const on=b.dataset.st===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
   try{ localStorage.setItem('stats_tab',t); }catch(e){}
   // graphiques dessinés dans un onglet caché : remis à la bonne taille
   setTimeout(()=>{ try{ if(chartKm) chartKm.resize(); if(_whoopChart) _whoopChart.resize(); }catch(e){} },30);
 }
-function statsTabInit(){ let t='forme'; try{ t=localStorage.getItem('stats_tab')||'forme'; }catch(e){} statsTab(t); }
+function statsTabInit(){ let t='forme'; try{ t=localStorage.getItem('stats_tab')||'forme'; }catch(e){} statsTab(t, 1); }
 // récupération WHOOP : le graphique 7 jours s'ouvre en touchant le score ou une tuile, sur la bonne courbe
 function whoopChartOpen(mode){
   const box=document.getElementById('whoop-chart-box'), lnk=document.getElementById('whoop-chart-link'); if(!box) return;

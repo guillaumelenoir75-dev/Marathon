@@ -167,40 +167,8 @@ function openPrefsModal(){
         ${row('VO2max','Afficher la valeur VO2max','show_vo2max')}
       </div>
 
-      <!-- Notifications -->
-      <div style="background:#fff;border-radius:14px;padding:16px;border:1px solid #e8e8e8;">
-        <p style="font-size:12px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 8px;">🔔 Notifications</p>
-        ${(()=>{
-          const perm=('Notification' in window)?Notification.permission:'unavailable';
-          const pushOk='PushManager' in window && 'serviceWorker' in navigator;
-          if(!pushOk) return '<p style="font-size:12px;color:#888;padding:8px 0;">Les notifications push nécessitent iOS 16.4+ et l\'app installée sur l\'écran d\'accueil.</p>';
-          const ctaBanner = perm !== 'granted' ? `<div onclick="handleNotifBtn();document.getElementById('prefs-modal-overlay')?.remove()" style="background:${perm==='denied'?'#FFF0F0':'#FEF3EE'};border:1.5px solid ${perm==='denied'?'#E24B4A40':'#E8530A40'};border-radius:12px;padding:10px 14px;margin-bottom:12px;cursor:pointer;display:flex;align-items:center;gap:10px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${perm==='denied'?'#E24B4A':'#E8530A'}" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
-            <div style="flex:1;">
-              <p style="font-size:13px;font-weight:700;color:${perm==='denied'?'#E24B4A':'#E8530A'};margin:0;">${perm==='denied'?'Notifications bloquées':'Notifications non activées'}</p>
-              <p style="font-size:11px;color:#888;margin:2px 0 0;">${perm==='denied'?"Va dans Réglages > Marathon pour les débloquer":"Appuie ici pour les activer — obligatoire"}</p>
-            </div>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${perm==='denied'?'#E24B4A':'#E8530A'}" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-          </div>` : '';
-          const rowN=(label,sub,key,defVal=true)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f5f5f5;gap:8px;">
-            <div style="flex:1;min-width:0;"><p style="font-size:14px;font-weight:600;color:#1a1a1a;margin:0;">${label}</p>${sub?`<p style="font-size:11px;color:#888;margin:2px 0 0;">${sub}</p>`:''}</div>
-            <button id="test-notif-btn-${key}" onclick="event.stopPropagation();testLocalNotif('${key}')" style="padding:4px 10px;background:#EEF2FD;border:1.5px solid #d0dff5;border-radius:10px;font-size:11px;font-weight:700;color:#1B4FD8;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all 0.2s;">Tester</button>
-            ${tog(key,defVal)}
-          </div>`;
-          return ctaBanner
-            + (isAdmin()?rowN('Brief du matin','Résumé chaque matin avant de courir','notif_brief_matin'):'')
-            + rowN('Rappel 1h avant séance','Notification avant chaque entraînement','notif_seance')
-            + (isAdmin()?rowN('Bilan de semaine','Dimanche 17h — km, séances, récup → semaine suivante · image à partager','notif_bilan_semaine'):'')
-            + (isAdmin()?rowN('Séance clé manquée','Le lendemain vers midi — proposition de la caser plus tard dans la semaine','notif_missed'):'')
-            + (isAdmin()?rowN('Relecture du plan','Dimanche 18h30 — le Coach ajuste la semaine suivante','notif_plan_review'):'')
-            + rowN('Planification semaine','Rappel de planification le dimanche','notif_planif')
-            + rowN('Félicitations semaine','Notification quand la semaine est complète','notif_congrats')
-            + (isAdmin()?rowN('Rappel de réveil','Le matin, si ton réveil n\'est pas encore déclaré','notif_fc_repos'):'')
-            + (isAdmin()?rowN('Heure de coucher','21h tous les soirs — besoin appris sur tes nuits WHOOP','notif_bedtime'):'')
-            + (isAdmin()?rowN('Rappel shaker','Protéines 30 min après la séance, et à 14h les jours sans séance','notif_shaker'):'')
-            + rowN('Séances non validées','Rappel si des séances ne sont pas cochées','notif_unvalidated');
-        })()}
-      </div>
+      <!-- Notifications : leur écran (settings-ui.js) -->
+      <button type="button" onclick="document.getElementById('prefs-modal-overlay').remove();openNotifSettings()" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border-radius:14px;padding:14px 16px;border:1px solid #e8e8e8;cursor:pointer;font:inherit;"><span style="font-size:18px;">🔔</span><span style="flex:1;"><b style="display:block;font-size:14px;color:#1a1a1a;">Notifications</b><span style="font-size:12px;color:#888;">Lesquelles, à quelle heure, mode calme</span></span><span style="color:#94A3B8;font-weight:800;">›</span></button>
       ${isAdmin()&&typeof wakeResetMorning==='function'?`<div style="margin-top:18px;">
         <p style="font-size:12px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:0.06em;margin:0 0 8px;">🧪 Tests</p>
         <button type="button" onclick="wakeResetMorning()" style="width:100%;text-align:left;background:#FFF7ED;border:1px solid #FED7AA;border-radius:12px;padding:12px 14px;cursor:pointer;font:inherit;">

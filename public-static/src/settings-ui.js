@@ -354,3 +354,160 @@ function livePastRaceHtml(r, race, live){
     + '<button type="button" onclick="closeLivePastRace();openLivePanel()">⏱ Corriger le temps</button></div>';
   return h;
 }
+
+// ─── Mode course (demandé) : de J-3 au jour J, tout ce qui sert pour la course au même endroit ───
+// compte à rebours, le jour J heure par heure, liste à cocher (gardée par course), plan (temps, allure, passages), ravito,
+// météo et tenue, coucher de la veille, suivi des amis. Course = prochaine séance « course » à 3 jours au plus (objectif ou étape).
+const RM_CAT = function(km){ return Math.abs(km - 42.2) < 1 ? 'Marathon' : Math.abs(km - 21.1) < 1 ? 'Semi-marathon' : Math.abs(km - 10) < 0.8 ? '10 km' : Math.abs(km - 5) < 0.6 ? '5 km' : null; };
+const RM_HM = function(m){ m = ((Math.round(m) % 1440) + 1440) % 1440; return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); };
+function rmData(st, today, wx){
+  st = st || state; today = today || prTodayIso();
+  const N = rmNext(st, today); if(!N) return null;
+  const s = prSessions(st).filter(function(x){ return x.key === N.key; })[0]; if(!s) return null;
+  let sc = {}; try { sc = JSON.parse(st[s.key + '_sched'] || '{}') || {}; } catch(e) {}
+  const time = sc.time || (s.x && s.x.sched_time) || '09:00', t0 = (+time.slice(0, 2)) * 60 + (+time.slice(3, 5) || 0);
+  const R = typeof prepRace === 'function' ? prepRace() : {}, obj = !!R.date && R.date === s.date;
+  const km = obj && R.km ? +R.km : +s.kmPlan || 0, cat = RM_CAT(km), long = cat === 'Marathon' || cat === 'Semi-marathon';   // course objectif : sa vraie distance (sans l'échauffement compté dans la séance)
+  // temps visé : plan de course enregistré, sinon objectif (course objectif), sinon temps prévu par ton niveau
+  let target = null, src = '';
+  const P = st._race_plan && st._race_plan.date === s.date ? st._race_plan : null;
+  if(P && P.target){ target = Math.round(P.target); src = 'ton plan de course'; }
+  if(!target && obj && st.target_time){ const p = String(st.target_time).split(':').map(Number); if(p.length >= 2) target = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; src = 'ton objectif'; }
+  if(!target && cat && typeof predRace === 'function'){ const pr = predRace(cat, today); if(pr){ target = Math.round(pr.now); src = 'ton niveau du moment'; } }
+  const pace = target && km ? target / km : null;
+  // le jour J heure par heure
+  const plan = [[t0 - (long ? 180 : 150), '☕', 'Petit-déjeuner (le dernier vrai repas)'], [t0 - 75, '🚗', 'Arrivée sur place'], [t0 - (cat === 'Marathon' ? 20 : 30), '🔥', cat === 'Marathon' ? 'Échauffement léger : 10 min + 3 lignes droites' : 'Échauffement : 15 min + 3 lignes droites'],
+    [t0 - 8, '📍', 'Dans ton sas'], [t0, '🏁', 'Départ'], [target ? t0 + target / 60 : null, '🎉', 'Arrivée prévue']].filter(function(x){ return x[0] != null; })
+    .map(function(x){ return { at: x[0], h: RM_HM(x[0]), ic: x[1], t: x[2] }; });
+  const wake = t0 - (long ? 210 : 165);
+  // ravito : un gel toutes les 40 min à partir de la 40e (marathon, semi de plus d'1h15)
+  const gels = [];
+  if(target && pace && (cat === 'Marathon' || (cat === 'Semi-marathon' && target > 4500))){ for(let m = 40; m * 60 < target - 15 * 60; m += 40) gels.push({ min: m, km: Math.round(m * 60 / pace) }); }
+  // passages tous les 5 km (10 km : chaque 2 km)
+  const step = km >= 20 ? 5 : 2, pass = [];
+  if(pace){ for(let k = step; k < km - 0.5; k += step) pass.push({ km: k, t: Math.round(k * pace) }); pass.push({ km: Math.round(km * 10) / 10, t: target, fin: true }); }
+  // météo du départ et tenue
+  let W = null;
+  if(wx && typeof prWxAt === 'function'){ const w = prWxAt(s.date, time, wx); if(w && w.t != null) W = { t: Math.round(w.t), wind: Math.round(w.w || 0) }; }
+  const wear = !W ? 'Regarde la météo la veille au soir' : W.t < 6 ? 'Manches longues, gants, vieux pull à jeter au départ' : W.t < 12 ? 'T-shirt + manchettes, vieux pull à jeter au départ' : W.t < 18 ? 'T-shirt léger' : 'Débardeur, casquette, bois à chaque ravito';
+  // chaussures : la paire choisie pour la séance, sinon la paire de course
+  let shoe = s.x && s.x.shoe || ''; if(!shoe){ try { shoe = (JSON.parse(st._shoe_rules || '{}') || {}).race || ''; } catch(e) {} }
+  const items = [['dossard', 'Dossard retiré' + (N.d >= 1 ? ' (au village de la course)' : '')], ['epingles', 'Dossard épinglé, puce au bon endroit'], ['tenue', 'Tenue prête : ' + wear.toLowerCase()],
+    ['chaussures', 'Chaussures : ' + (shoe || 'ta paire de course') + ', lacets vérifiés'], ['montre', 'Montre chargée, séance « course » prête']];
+  if(gels.length) items.push(['gels', gels.length + ' gel' + (gels.length > 1 ? 's' : '') + ' + 1 de secours']);
+  if(long) items.push(['vestiaire', 'Sac pour la consigne : vêtements secs, en-cas']);
+  items.push(['reveil', 'Réveil réglé à ' + RM_HM(wake)], ['trajet', 'Trajet prévu : sur place à ' + RM_HM(t0 - 75)]);
+  const C = st._race_check && st._race_check.key === s.key ? st._race_check.done || {} : {};
+  const check = items.map(function(x){ return { id: x[0], t: x[1], ok: !!C[x[0]] }; });
+  return { key: s.key, name: N.title, date: s.date, time: time, d: N.d, km: km, cat: cat, obj: obj, target: target, src: src, pace: pace, plan: plan, wake: RM_HM(wake),
+    gels: gels, pass: pass, wx: W, wear: wear, check: check, done: check.filter(function(x){ return x.ok; }).length };
+}
+let _rmWx = null;
+function rmCheck(id){
+  const D = rmData(); if(!D) return;
+  const C = state._race_check && state._race_check.key === D.key ? Object.assign({}, state._race_check.done || {}) : {};
+  if(C[id]) delete C[id]; else C[id] = 1;
+  state._race_check = { key: D.key, done: C }; save(); openRaceMode();
+}
+function openRaceMode(){
+  const D = rmData(state, null, _rmWx); if(!D){ if(typeof showToast === 'function') showToast('Pas de course dans les 3 prochains jours', 'ℹ️'); return; }
+  _rmCss();
+  const E = prEsc, old = document.getElementById('rm-ov'), keep = old ? (old.querySelector('.ros-body') || {}).scrollTop || 0 : 0; if(old) old.remove();
+  const day = new Date(D.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const T = function(s){ return typeof prTime === 'function' ? prTime(s) : s; }, PC = function(p){ return typeof prPace === 'function' ? prPace(p) : p; };
+  let h = '<div class="rm-count"><b>' + (D.d === 0 ? 'C\'est aujourd\'hui' : D.d === 1 ? 'Demain' : 'J-' + D.d) + '</b><span>Départ ' + E(D.time.replace(':', 'h')) + ' · ' + String(D.km).replace('.', ',') + ' km</span></div>';
+  if(D.target) h += '<div class="rm-goal"><div><small>Temps visé</small><b>' + T(D.target) + '</b></div><div><small>Allure</small><b>' + PC(D.pace) + '/km</b></div><p>D\'après ' + E(D.src) + (D.obj ? '' : ' · course de préparation') + '</p></div>';
+  h += '<p class="rm-sec">Prêt ? <span>' + D.done + ' sur ' + D.check.length + '</span></p><div class="rm-check">' + D.check.map(function(c){
+    return '<button type="button" class="' + (c.ok ? 'ok' : '') + '" aria-pressed="' + c.ok + '" onclick="rmCheck(\'' + c.id + '\')"><i aria-hidden="true">' + (c.ok ? '✓' : '') + '</i><span>' + E(c.t) + '</span></button>'; }).join('') + '</div>';
+  h += '<p class="rm-sec">Le jour J</p><div class="rm-plan"><p><b>' + D.wake + '</b><span>⏰ Réveil</span></p>' + D.plan.map(function(x){ return '<p><b>' + x.h + '</b><span>' + x.ic + ' ' + E(x.t) + '</span></p>'; }).join('') + '</div>';
+  if(D.pass.length) h += '<p class="rm-sec">Tes passages</p><div class="rm-pass">' + D.pass.map(function(p){ return '<span' + (p.fin ? ' class="fin"' : '') + '><small>' + (p.fin ? 'Arrivée' : 'km ' + p.km) + '</small><b>' + T(p.t) + '</b></span>'; }).join('') + '</div>';
+  if(D.gels.length) h += '<p class="rm-sec">Ravito</p><div class="rm-plan">' + D.gels.map(function(g, i){ return '<p><b>' + g.min + ' min</b><span>🍯 Gel ' + (i + 1) + ' · vers le km ' + g.km + ', avec de l\'eau au ravito</span></p>'; }).join('') + '</div>';
+  h += '<p class="rm-sec">Météo et tenue</p><div class="rm-card">' + (D.wx ? '<b>' + D.wx.t + ' °C au départ</b>' + (D.wx.wind >= 20 ? ' · vent ' + D.wx.wind + ' km/h : abrite-toi dans un groupe' : '') + '<br>' : '') + E(D.wear) + '</div>';
+  if(D.d >= 1 && typeof bsBedtime === 'function'){ try { const B = D.d === 1 ? bsBedtime() : null; if(B && B.bed) h += '<p class="rm-sec">La veille</p><div class="rm-card">🌙 Couche-toi vers <b>' + E(B.bed) + '</b> · dîner riche en glucides, rien de nouveau</div>'; else if(D.d > 1) h += '<p class="rm-sec">Ces jours-ci</p><div class="rm-card">Dors bien les deux nuits d\'avant : c\'est celle-là qui compte le plus. Mange un peu plus de glucides, bois régulièrement.</div>'; } catch(e) { diagSilent(e, 'settings-ui:openRaceMode'); } }
+  const acts = [];
+  if(D.obj) acts.push('<button type="button" class="pri" onclick="document.getElementById(\'rm-ov\').remove();openRacePlan()">🏁 Mon plan km par km</button>');
+  if(typeof isAdmin === 'function' && isAdmin() && typeof openLivePanel === 'function') acts.push('<button type="button" onclick="document.getElementById(\'rm-ov\').remove();openLivePanel()">📡 Suivi de tes amis</button>');
+  if(acts.length) h += '<div class="rm-acts">' + acts.join('') + '</div>';
+  const ov = document.createElement('div'); ov.id = 'rm-ov'; ov.className = 'ros pe rm' + (old ? ' rm-re' : '');
+  ov.innerHTML = '<div class="ros-box" role="dialog" aria-modal="true" aria-labelledby="rm-t"><div class="ros-head"><div class="ros-top"><button type="button" class="ros-x" onclick="document.getElementById(\'rm-ov\').remove()" aria-label="Fermer">×</button>'
+    + '<div style="min-width:0;"><p class="ros-eb">Mode course · ' + E(day) + '</p><p class="ros-title" id="rm-t">' + E(D.name) + '</p></div></div></div><div class="ros-body">' + h + '</div></div>';
+  document.body.appendChild(ov);
+  if(keep){ const b = ov.querySelector('.ros-body'); if(b) b.scrollTop = keep; }
+  // météo du jour J (7 jours de prévision) : chargée une fois, puis l'écran se redessine
+  if(!_rmWx && D.d <= 6 && typeof prWxLoad === 'function') prWxLoad().then(function(w){ if(w){ _rmWx = w; if(document.getElementById('rm-ov')) openRaceMode(); } }).catch(function(){});
+}
+function _rmCss(){
+  if(document.getElementById('rm-css')) return;
+  const s = document.createElement('style'); s.id = 'rm-css';
+  s.textContent = '.rm .ros-head{background:linear-gradient(135deg,#C2410C,#7C2D12);}.rm-re,.rm-re .ros-box{animation:none;}'
+    + '.rm-count{display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:#fff;border:1px solid #DCE5F3;border-radius:16px;padding:14px 16px;margin:0 0 10px;}.rm-count b{font-size:28px;font-weight:900;color:#0F172A;}.rm-count span{font-size:13px;font-weight:700;color:#475569;}'
+    + '.rm-goal{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:16px;padding:12px 14px;margin:0 0 6px;}.rm-goal small{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#9A3412;}.rm-goal b{font-size:22px;font-weight:900;color:#0F172A;font-variant-numeric:tabular-nums;}.rm-goal p{grid-column:1/-1;margin:0;font-size:12px;color:#7C2D12;}'
+    + '.rm-sec{display:flex;justify-content:space-between;margin:16px 2px 8px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:#64748B;}.rm-sec span{color:#C2410C;}'
+    + '.rm-check{display:flex;flex-direction:column;gap:6px;}.rm-check button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #DCE5F3;border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;color:#0F172A;cursor:pointer;}.rm-check i{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid #CBD5E1;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;color:#fff;font-size:13px;}.rm-check button.ok{background:#F0FDF4;border-color:#BBF7D0;color:#166534;}.rm-check button.ok i{background:#16A34A;border-color:#16A34A;}'
+    + '.rm-plan{background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:4px 12px;}.rm-plan p{display:flex;gap:12px;margin:0;padding:9px 0;border-bottom:1px solid #EEF2F7;font-size:14px;color:#0F172A;}.rm-plan p:last-child{border-bottom:none;}.rm-plan b{flex:0 0 58px;font-variant-numeric:tabular-nums;color:#C2410C;}'
+    + '.rm-pass{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;}.rm-pass span{background:#fff;border:1px solid #DCE5F3;border-radius:12px;padding:8px 10px;}.rm-pass span.fin{background:#FFF7ED;border-color:#FED7AA;}.rm-pass small{display:block;font-size:11px;color:#64748B;font-weight:700;}.rm-pass b{font-size:15px;font-variant-numeric:tabular-nums;color:#0F172A;}'
+    + '.rm-card{background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:12px 14px;font-size:14px;color:#334155;line-height:1.45;}'
+    + '.rm-acts{display:flex;flex-direction:column;gap:8px;margin:16px 0 4px;}.rm-acts button{border:1px solid #DCE5F3;background:#fff;color:#C2410C;border-radius:12px;padding:12px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;}.rm-acts button.pri{background:#C2410C;border-color:#C2410C;color:#fff;}';
+  document.head.appendChild(s);
+}
+
+// ─── Notifications (demandé) : un seul écran — chaque notification, son heure, un exemple, un interrupteur ; mode calme ───
+// [clé de préférence, icône, nom, quand, admin seulement, gardée en mode calme, exemple]
+const NS_LIST = [
+  ['notif_brief_matin', '☀️', 'Brief du matin', 'Après ton réveil, jusqu\'à midi', 1, 1, 'Footing EF 8 km à 12h · 9 °C · bonne forme (72)'],
+  ['notif_seance', '⏱️', 'Séance dans 1 heure', '1 h avant chaque séance', 0, 1, 'Footing EF 8 km dans 1 heure. Prépare tes affaires !'],
+  ['notif_bedtime', '🌙', 'Heure de coucher', 'Tous les soirs à 21h', 1, 1, 'Couche-toi vers 22h40 · demain 7h30 : Footing EF · 8h20 de sommeil'],
+  ['notif_fc_repos', '⏰', 'Rappel de réveil', '12h30 en semaine, 13h30 le week-end, si pas encore déclaré', 1, 0, 'Réveillé ? Déclare ton réveil : synchro WHOOP et forme du jour.'],
+  ['notif_shaker', '🥤', 'Shaker', '30 min après la séance, 14h les jours sans séance', 1, 0, 'Belle séance ! Pense à ton shaker de récupération.'],
+  ['notif_missed', '⏭️', 'Séance clé manquée', 'Le lendemain à 11h45', 1, 0, 'Tempo 3 × 8 min pas faite hier — Réorganiser ma semaine ›'],
+  ['notif_bilan_semaine', '📊', 'Bilan de la semaine', 'Dimanche 17h', 1, 0, 'Semaine 6 bouclée · 46/48 km · récup 62 % → S7 : 50 km'],
+  ['notif_plan_review', '🔄', 'Relecture du plan', 'Dimanche 18h30', 1, 0, '3 séances depuis la dernière relecture : le Coach ajuste ta semaine.'],
+  ['notif_planif', '📅', 'Planifier la semaine', 'Dimanche 20h', 0, 0, 'Prends 2 min pour placer tes séances de la semaine.'],
+  ['notif_congrats', '🏆', 'Semaine complète', 'Quand toutes tes séances sont validées', 0, 0, 'Semaine 6 complète ! Beau travail.'],
+  ['notif_unvalidated', '⚠️', 'Séances non validées', 'Le soir, s\'il en reste', 0, 0, '2 séances de la semaine ne sont pas encore cochées.']];
+function nsItems(admin){ return NS_LIST.filter(function(n){ return admin || !n[4]; }); }
+// mode calme : seules les notifications essentielles restent ; les autres reprennent leur réglage d'avant quand on l'enlève
+function nsCalmPrefs(prefs, on, admin){
+  const p = Object.assign({}, prefs || {}), L = nsItems(admin);
+  if(on){ const prev = {}; L.forEach(function(n){ prev[n[0]] = p[n[0]] !== false; if(!n[5]) p[n[0]] = false; }); p._calm = true; p._calm_prev = prev; }
+  else { const prev = p._calm_prev || {}; L.forEach(function(n){ if(!n[5]) p[n[0]] = prev[n[0]] !== false; }); delete p._calm; delete p._calm_prev; }
+  return p;
+}
+function nsToggle(key){
+  const p = getPrefs(); p[key] = p[key] === false; if(p._calm && p[key]){ delete p._calm; delete p._calm_prev; }
+  savePrefs(p); openNotifSettings();
+}
+function nsCalm(){ const p = getPrefs(); savePrefs(nsCalmPrefs(p, !p._calm, typeof isAdmin === 'function' && isAdmin())); openNotifSettings(); }
+function openNotifSettings(){
+  _nsCss();
+  const p = getPrefs(), admin = typeof isAdmin === 'function' && isAdmin(), L = nsItems(admin), old = document.getElementById('ns-ov'), keep = old ? (old.querySelector('.ros-body') || {}).scrollTop || 0 : 0; if(old) old.remove();
+  const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unavailable', on = L.filter(function(n){ return p[n[0]] !== false; }).length;
+  const sw = function(o, js, lbl){ return '<button type="button" class="ns-sw' + (o ? ' on' : '') + '" role="switch" aria-checked="' + o + '" aria-label="' + prEsc(lbl) + '" onclick="' + js + '"><i></i></button>'; };
+  let h = '';
+  if(perm !== 'granted') h += '<button type="button" class="ns-perm" onclick="document.getElementById(\'ns-ov\').remove();handleNotifBtn()"><b>' + (perm === 'denied' ? 'Notifications bloquées' : 'Notifications pas encore activées') + '</b><span>' + (perm === 'denied' ? 'Réglages de l\'iPhone › Prépa Marathon › Notifications' : 'Touche ici pour les activer') + '</span></button>';
+  h += '<div class="ns-calm' + (p._calm ? ' on' : '') + '"><div><b>🌙 Mode calme</b><span>Seulement ' + L.filter(function(n){ return n[5]; }).map(function(n){ return n[2].toLowerCase(); }).join(', ') + '</span></div>' + sw(!!p._calm, 'nsCalm()', 'Mode calme') + '</div>';
+  h += '<p class="ns-sec">Tes notifications <span>' + on + ' sur ' + L.length + '</span></p><div class="ns-list">' + L.map(function(n){
+    const o = p[n[0]] !== false;
+    return '<div class="ns-row' + (o ? '' : ' off') + '"><span class="ns-ic">' + n[1] + '</span><div class="ns-tx"><b>' + prEsc(n[2]) + '</b><span>' + prEsc(n[3]) + '</span><em>« ' + prEsc(n[6]) + ' »</em>'
+      + (typeof testLocalNotif === 'function' ? '<button type="button" class="ns-try" onclick="testLocalNotif(\'' + n[0] + '\')">Tester</button>' : '') + '</div>' + sw(o, 'nsToggle(\'' + n[0] + '\')', n[2]) + '</div>'; }).join('') + '</div>';
+  const ov = document.createElement('div'); ov.id = 'ns-ov'; ov.className = 'ros pe ns' + (old ? ' ns-re' : '');
+  ov.innerHTML = '<div class="ros-box" role="dialog" aria-modal="true" aria-labelledby="ns-t"><div class="ros-head"><div class="ros-top"><button type="button" class="ros-x" onclick="document.getElementById(\'ns-ov\').remove()" aria-label="Fermer">×</button>'
+    + '<div><p class="ros-eb">Réglages</p><p class="ros-title" id="ns-t">Notifications</p></div></div></div><div class="ros-body">' + h + '</div></div>';
+  ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
+  document.body.appendChild(ov);
+  if(keep){ const b = ov.querySelector('.ros-body'); if(b) b.scrollTop = keep; }
+}
+function _nsCss(){
+  if(document.getElementById('ns-css')) return;
+  const s = document.createElement('style'); s.id = 'ns-css';
+  s.textContent = '.ns .ros-head{background:linear-gradient(135deg,#B45309,#7C2D12);}.ns-re,.ns-re .ros-box{animation:none;}'
+    + '.ns-perm{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:#FFF7ED;border:1px solid #FED7AA;border-radius:14px;padding:12px 14px;margin:0 0 10px;font:inherit;cursor:pointer;}.ns-perm b{color:#9A3412;font-size:14px;}.ns-perm span{color:#9A3412;font-size:12.5px;}'
+    + '.ns-calm{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #DCE5F3;border-radius:16px;padding:14px 16px;}.ns-calm.on{background:#EEF2FF;border-color:#C7D2FE;}.ns-calm>div{flex:1;min-width:0;}.ns-calm b{display:block;font-size:15px;color:#0F172A;}.ns-calm span{font-size:12.5px;color:#475569;}'
+    + '.ns-sec{display:flex;justify-content:space-between;margin:16px 2px 8px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;color:#64748B;}.ns-sec span{color:#B45309;}'
+    + '.ns-list{display:flex;flex-direction:column;gap:6px;}.ns-row{display:flex;align-items:flex-start;gap:10px;background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:12px;}.ns-row.off{opacity:.6;}.ns-ic{font-size:20px;line-height:1.2;}'
+    + '.ns-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}.ns-tx b{font-size:14px;color:#0F172A;}.ns-tx span{font-size:12.5px;color:#475569;}.ns-tx em{font-size:12px;color:#64748B;}'
+    + '.ns-try{align-self:flex-start;margin-top:4px;border:1px solid #DCE5F3;background:#F5F8FD;color:#1B4FD8;border-radius:999px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;}'
+    + '.ns-sw{flex-shrink:0;width:48px;height:28px;border-radius:14px;border:none;background:#CBD5E1;position:relative;cursor:pointer;padding:0;}.ns-sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s;}.ns-sw.on{background:#16A34A;}.ns-sw.on i{left:23px;}';
+  document.head.appendChild(s);
+}
+

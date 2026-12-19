@@ -453,6 +453,12 @@ function prRaceSplits(totalSec, distKm, startW){
   let cum = 0;
   return lens.map(function(L, i){ const p = base * w[i]; cum += p * L; return { km: Math.round((i + L) * 100) / 100, len: L, pace: p, cum: cum }; });
 }
+// prochaine course (objectif ou étape de la saison) à 3 jours au plus : mode course (settings-ui.js)
+function rmNext(st, today){
+  st = st || state; today = today || prTodayIso();
+  const s = prSessions(st).filter(function(x){ return x.type === 'race' && !x.done && !x.skip && x.date && x.date >= today && prDays(today, x.date) <= 3; }).sort(function(a, b){ return a.date.localeCompare(b.date); })[0];
+  return s ? { key: s.key, d: prDays(today, s.date), date: s.date, title: String(s.title).replace(/^[^\p{L}\d]+/u, '') } : null;
+}
 function prRaceInfo(){
   const R = typeof prepRace === 'function' ? prepRace() : {}, cat = PD_CAT(R), dist = R.km || (cat ? PR_RACE_M[cat] / 1000 : null);
   if(!dist || !R.date) return null;
@@ -671,7 +677,10 @@ function prRenderHomeCard(){
     if(typeof apCardHtml === 'function') h += apCardHtml();                    // ajustements de la nuit (pilote automatique)
     if(typeof raHomeLine === 'function') h += raHomeLine();                    // analyse de la course (10 jours après)
     if(typeof wsHeaderBtn === 'function') wsHeaderBtn();                       // ta semaine en image : bouton de l'en-tête (week-share.js)
-    if(dRace != null && dRace >= 0 && dRace <= 6) h += '<button type="button" class="pd-raceb" onclick="openRacePlan()">🏁 <b>' + prEsc(R.name) + '</b> dans ' + dRace + ' jour' + (dRace > 1 ? 's' : '') + ' · ton plan de course ›</button>';
+    const IR = state._inj_risk; if(IR && IR.level !== 'low' && IR.date && prDays(IR.date, prTodayIso()) <= 1) h += '<button type="button" class="pd-raceb" onclick="openInjuryRisk()">🩹 <b>Risque de blessure ' + (IR.level === 'high' ? 'élevé' : 'modéré') + '</b> · ' + prEsc(IR.top) + ' ›</button>';
+    const RM = rmNext();
+    if(RM) h += '<button type="button" class="pd-raceb" onclick="openRaceMode()">🏁 <b>Mode course</b> · ' + prEsc(RM.title) + ' · ' + (RM.d === 0 ? 'aujourd\'hui' : RM.d === 1 ? 'demain' : 'J-' + RM.d) + ' ›</button>';
+    else if(dRace != null && dRace >= 0 && dRace <= 6) h += '<button type="button" class="pd-raceb" onclick="openRacePlan()">🏁 <b>' + prEsc(R.name) + '</b> dans ' + dRace + ' jour' + (dRace > 1 ? 's' : '') + ' · ton plan de course ›</button>';
     el.innerHTML = h + '</div>';
     if(typeof phRender === 'function') phRender();                             // thème Piste de nuit : tuile « Forme » de l'en-tête
   } catch(e) { el.innerHTML = ''; }

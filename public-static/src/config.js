@@ -305,6 +305,11 @@ function openImprevu(){ return _lazyCall('settings', 'openImprevu', openImprevu,
 function openBadges(){ return _lazyCall('settings', 'openBadges', openBadges, arguments); }
 function openEditEFModal(){ return _lazyCall('settings', 'openEditEFModal', openEditEFModal, arguments); }
 function openRacePlan(){ return _lazyCall('settings', 'openRacePlan', openRacePlan, arguments); }
+function openRaceMode(){ return _lazyCall('settings', 'openRaceMode', openRaceMode, arguments); }
+function openNotifSettings(){ return _lazyCall('settings', 'openNotifSettings', openNotifSettings, arguments); }
+function stProgFill(){ return _lazyCall('progres', 'stProgFill', stProgFill, arguments); }
+function stProgMore(){ return _lazyCall('progres', 'stProgMore', stProgMore, arguments); }
+function openInjuryRisk(){ return _lazyCall('progres', 'openInjuryRisk', openInjuryRisk, arguments); }
 function openAddShoeModal(){ return _lazyCall('settings', 'openAddShoeModal', openAddShoeModal, arguments); }
 function openEditShoeModal(){ return _lazyCall('settings', 'openEditShoeModal', openEditShoeModal, arguments); }
 function showCalendarUrl(){ return _lazyCall('settings', 'showCalendarUrl', showCalendarUrl, arguments); }
@@ -330,7 +335,7 @@ function deleteAthletePlan(){ return _lazyCall('admin', 'deleteAthletePlan', del
 function exportPlanDocument(){ return _lazyCall('admin', 'exportPlanDocument', exportPlanDocument, arguments); }
 function openSessionDetail(){ return _lazyCall('sdui', 'openSessionDetail', openSessionDetail, arguments); }
 function slStepsFill(){ return _lazyCall('sdui', 'slStepsFill', slStepsFill, arguments); }
-function openSessionPiste(){ return _lazyCall('pisteui', 'openSessionPiste', openSessionPiste, arguments); }
+function openSessionPiste(k){ return openSessionDetail(k); }   // séance faite : la même fiche partout (session-lib-ui.js)
 function openRunnerProfile(){ return _lazyCall('sdui', 'openRunnerProfile', openRunnerProfile, arguments); }
 function openLibCatalog(){ return _lazyCall('sdui', 'openLibCatalog', openLibCatalog, arguments); }
 function openLibPreview(){ return _lazyCall('sdui', 'openLibPreview', openLibPreview, arguments); }

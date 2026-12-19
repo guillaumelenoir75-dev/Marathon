@@ -31,6 +31,7 @@ const lazyGroups = {
   voice: ['coach-voice.js'],                                  // Coach › parler à la voix
   cquality: ['coach-quality-ui.js'],                          // Diagnostic › Qualité du Coach
   selftest: ['selftest-ui.js'],                               // Diagnostic › Tester l'app
+  progres: ['progres-ui.js'],                                 // Statistiques › Progrès en 3 cartes, risque de blessure
   pisteui: ['piste-ui.js'],                                   // Piste de nuit › détail de la forme du jour
   admin: ['plan-admin.js'],                                  // Compte › Administration, vue Coach sur un athlète, FC max, export
   sdui: ['session-lib-ui.js'],
