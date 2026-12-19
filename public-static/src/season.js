@@ -343,7 +343,7 @@ const SE_EF = "5'20 — 5'45 /km · aisance respiratoire", SE_LG = "5'20 — 5'4
 const SE_FIX_PH = [['2026-12-21', 'Semaine allégée', 'r'], ['2026-12-28', 'Développement', ''], ['2027-01-04', 'Développement', ''], ['2027-01-11', 'Développement', ''],
   ['2027-01-18', 'Semaine allégée', 'r'], ['2027-01-25', 'Spécifique marathon', ''], ['2027-02-01', 'Spécifique marathon', ''], ['2027-02-08', 'Semaine allégée', 'r'],
   ['2027-02-15', 'Pic : 30 km', ''], ['2027-02-22', 'Spécifique semi', ''], ['2027-03-01', 'Semaine du semi', ''], ['2027-03-08', 'Récupération du semi', 'r'],
-  ['2027-03-15', 'Pic : 32 km', 'p'], ['2027-03-22', 'Affûtage', 't'], ['2027-03-29', 'Semaine du marathon', 't']];
+  ['2027-03-15', 'Pic : 30 km', 'p'], ['2027-03-22', 'Affûtage', 't'], ['2027-03-29', 'Semaine du marathon', 't']];
 const SE_FIX = [
   ['2026-12-21', 'ef', 8, 'Footing facile', SE_EF], ['2026-12-23', 'ef', 7, 'Footing facile', SE_EF + ' · très facile'],
   ['2026-12-24', 'frac', 8, 'Fartlek 8 × 1 min', "2 km EF · 8 × 1 min à 3'28 — 3'36 /km · récup 1 min trot · 2 km EF"], ['2026-12-26', 'long', 14, 'Sortie longue', SE_LG],
@@ -367,7 +367,7 @@ const SE_FIX = [
   ['2027-02-20', 'long', 30, 'Sortie longue 30 km', "30 km EF à 5'20 — 5'45 /km · teste ton ravito : un gel toutes les 40-45 min"],
   ['2027-02-22', 'ef', 10, 'Footing facile', SE_EF + ' · récupère des 30 km'], ['2027-02-24', 'ef', 9, 'Footing facile', SE_EF],
   ['2027-02-25', 'tempo', 12, 'Rythme semi 3 × 2 km', "3 km EF · 3 × 2 km à 4'12 — 4'15 /km (ton rythme du semi) · récup 2 min · 2 km EF"],
-  ['2027-02-27', 'long', 22, 'Sortie longue 22 km', "14 km EF à 5'20 — 5'45 /km puis 8 km à 4'30 /km (allure marathon)"],
+  ['2027-02-27', 'long', 20, 'Sortie longue 20 km', "14 km EF à 5'20 — 5'45 /km puis 6 km à 4'30 /km (allure marathon)"],
   ['2027-03-01', 'ef', 9, 'Footing facile', SE_EF], ['2027-03-03', 'ef', 8, 'Footing facile', SE_EF],
   ['2027-03-04', 'tempo', 8, 'Rappel rythme semi 3 × 1 km', "2 km EF · 3 × 1 km à 4'15 /km · récup 1'30 · 2 km EF · rester frais"],
   ['2027-03-06', 'ef', 4, 'Footing veille de course', "4 km très facile · 3 lignes droites"],
@@ -375,7 +375,7 @@ const SE_FIX = [
   ['2027-03-11', 'ef', 8, 'Footing + lignes droites', SE_EF + ' · 4 lignes droites à la fin · pas encore d\'intensité'], ['2027-03-13', 'long', 18, 'Sortie longue', SE_LG],
   ['2027-03-15', 'ef', 10, 'Footing facile', SE_EF], ['2027-03-17', 'ef', 8, 'Footing facile', SE_EF],
   ['2027-03-18', 'ef', 9, 'Footing + lignes droites', SE_EF + ' · 6 lignes droites à la fin · garde tes jambes pour samedi'],
-  ['2027-03-20', 'long', 32, 'Sortie longue 32 km', "22 km EF à 5'20 — 5'45 /km puis 10 km à 4'30 /km (allure marathon) · ravito comme le jour J : un gel toutes les 40-45 min"],
+  ['2027-03-20', 'long', 30, 'Sortie longue 30 km', "22 km EF à 5'20 — 5'45 /km puis 8 km à 4'30 /km (allure marathon) · ravito comme le jour J : un gel toutes les 40-45 min"],
   ['2027-03-22', 'ef', 8, 'Footing facile', SE_EF], ['2027-03-24', 'ef', 8, 'Footing facile', SE_EF],
   ['2027-03-25', 'tempo', 11, 'Allure marathon 2 × 4 km', "2 km EF · 2 × 4 km à 4'30 /km (allure marathon) · récup 1 km EF · 1 km EF"], ['2027-03-27', 'long', 18, 'Sortie longue', SE_LG],
   ['2027-03-29', 'ef', 8, 'Footing facile', SE_EF], ['2027-03-31', 'tempo', 8, 'Rappel allure marathon 3 × 1 km', "2 km EF · 3 × 1 km à 4'30 /km (allure marathon) · récup 500 m trot · 2 km EF"],
@@ -408,6 +408,27 @@ function seasonMaraFix(st, today){
   if(!sel.length) return { n: 0 };
   const r = prApplyChanges(sel, { kind: 'marafix', at: new Date().toISOString() });
   return { n: r.n, add: sel.filter(function(p){ return p.field === 'add'; }).length };
+}
+// audit des sorties longues (demandé, 19 déc.) : une fois, annulable (kind ask) — seulement si la séance est encore celle de la prépa revue
+//  • 27 févr. : 22 km dont 8 à allure marathon → 20 km dont 6 (rythme semi 2 jours avant, semi 8 jours après)
+//  • 20 mars : 32 km dont 10 à allure marathon → 30 km dont 8 (fin de la récup du semi, 15 jours avant le marathon)
+const SE_LFIX = [{ date: '2027-02-27', km: 22 }, { date: '2027-03-20', km: 32 }];   // semaine de la séance (jour du plan de l'athlète)
+function seasonLongFix(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._long_fix_v1 || !st._mara_fix_v1) return null;
+  st._long_fix_v1 = today;
+  const sel = [];
+  SE_LFIX.forEach(function(L){
+    const f = SE_FIX.filter(function(x){ return x[0] === L.date; })[0], m = prIso(prMonday(L.date)), s = prSessions(st).filter(function(x){ return !x.done && !x.skip && x.type === 'long' && x.date && prIso(prMonday(x.date)) === m && +x.kmPlan === L.km; })[0];
+    if(!f || !s || s.date < today) return;
+    sel.push({ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: { t: f[3], d: f[4], km: f[2], type: f[1] }, kind: 'rewrite', reason: 'Audit des sorties longues : ' + L.km + ' → ' + f[2] + ' km' });
+    // le moteur ne la rallonge plus (ni km, ni allure marathon en plus) jusqu'à sa date : refus retenu, effaçable dans MAJ le plan
+    const R = st._plan_refused = Object.assign({}, st._plan_refused || {});
+    ['km', 'detail', 'session'].forEach(function(fd){ R[s.key + '|' + fd + '|up'] = { at: today, until: s.date, title: f[3], t: 'Gardée à ' + f[2] + ' km (audit des sorties longues)' }; });
+  });
+  if(SE_FIX_PH.some(function(P){ return P[0] === '2027-03-15'; })){ const w = prWeekOfDate(st, '2027-03-15'); let m = null; try { m = JSON.parse(st['meta_w' + w] || 'null'); } catch(e) {} if(m && /32 km/.test(m.phase || '')){ m.phase = 'Pic : 30 km'; st['meta_w' + w] = JSON.stringify(m); } }
+  if(!sel.length) return { n: 0 };
+  return { n: prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n };
 }
 // demandé (19 déc.) : le « Test 5 km » du week-end du 19-20 déc. devient un seuil 2 × 8 min (10 km), une fois, annulable
 function seasonSeuilFix(st, today){

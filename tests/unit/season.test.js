@@ -124,17 +124,51 @@ test('marathon de Paris : prépa revue (audit) — progression ≤ +12 %/sem., l
   W.forEach((w) => { assert.ok(w.km <= best * 1.12 + 0.5, w.m + ' : ' + w.km + ' km après ' + best); best = Math.max(best, w.km);
     assert.ok(w.long <= bestL + 4, w.m + ' : longue ' + w.long + ' après ' + bestL); bestL = Math.max(bestL, w.long); });
   const last = W[W.length - 1]; assert.equal(last.m, '2027-03-29'); assert.ok(last.n >= 5, 'semaine du marathon : 4 séances + la course');
-  assert.equal(Math.max(...W.map((w) => w.long)), 32);
+  assert.equal(Math.max(...W.map((w) => w.long)), 30);
   // recalage des allures sur la VMA : rien ne bouge (allures déjà à ta VMA), allure marathon des longues jamais prise pour de l'EF
   // (allure marathon des séances à allure course : allure réaliste du moment tant que le niveau n'atteint pas l'objectif)
   const P = J(app.prAnalyze().proposals.filter((p) => p.field === 'detail' && !/allure marathon\)/.test(p.after) || (p.field === 'detail' && p.type === 'long')));
   assert.deepEqual(P.map((p) => p.title + ' : ' + p.after), []);
-  const s32 = S.find((s) => s.kmPlan === 32); assert.match(s32.detail, /10 km à 4'30 \/km \(allure marathon\)/);
+  const s30 = S.filter((s) => s.kmPlan === 30 && s.type === 'long').pop(); assert.match(s30.detail, /8 km à 4'30 \/km \(allure marathon\)/);
   assert.equal(app.prIntent ? app.prIntent(S.find((s) => /Rythme semi 3/.test(s.title))) : 'H', 'H');
   // annulable d'un coup
   const before = st.extra_w7_s1;
   assert.ok(app.prUndoReview(st._plan_reviews.length - 1) !== false);
   assert.notEqual(st.extra_w7_s1, before);
+});
+
+test('audit des sorties longues : 27 févr. 22 → 20 km (6 à allure marathon), 20 mars 32 → 30 km (8), une fois, annulable ; pas de test à 10 semaines du marathon ni sur une séance à allure marathon', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
+  st.onboarding = { course: 'Semi-marathon', date: '2027-03-07', race_name: 'Semi Paris 2027', sessions: '4', niveau: 'Intermédiaire', km_semaine: '35', target_time: '01:28:30' };
+  let app = loadApp({ now: '2026-12-18T10:00:00+01:00', state: st });
+  app.seasonToMarathon(st, '2026-12-18'); app.seasonLongPeaks(st, '2026-12-18'); app.seasonMaraFix(st, '2026-12-18');
+  // le plan déjà installé chez l'athlète : les anciennes longues (22 km dont 8, 32 km dont 10)
+  const L = (d) => app.prSessions(st).find((s) => s.type === 'long' && app.prMonday(s.date).getTime() === app.prMonday(d).getTime());
+  const put = (d, km, det) => { const s = L(d), x = JSON.parse(st[s.key]); x.km = km; x.d = 'Sortie longue ' + km + ' km|' + det; st[s.key] = JSON.stringify(x); };
+  put('2027-02-27', 22, "14 km EF à 5'20 — 5'45 /km puis 8 km à 4'30 /km (allure marathon)");
+  put('2027-03-20', 32, "22 km EF à 5'20 — 5'45 /km puis 10 km à 4'30 /km (allure marathon)");
+  const w17 = app.prWeekOfDate(st, '2027-03-15'); st['meta_w' + w17] = JSON.stringify({ phase: 'Pic : 32 km', isPeak: true });
+  app = loadApp({ now: '2026-12-19T10:00:00+01:00', state: st });
+  const r = app.seasonLongFix(st, '2026-12-19');
+  assert.equal(r.n, 2, J(r));
+  assert.equal(L('2027-02-27').kmPlan, 20); assert.match(L('2027-02-27').detail, /14 km EF .* puis 6 km à 4'30 \/km \(allure marathon\)/);
+  assert.equal(L('2027-03-20').kmPlan, 30); assert.match(L('2027-03-20').detail, /22 km EF .* puis 8 km à 4'30 \/km \(allure marathon\)/);
+  assert.equal(JSON.parse(st['meta_w' + w17]).phase, 'Pic : 30 km');
+  assert.equal(st._plan_reviews.slice(-1)[0].kind, 'ask');
+  assert.equal(app.seasonLongFix(st, '2026-12-20'), null, 'une fois');
+  // pas de test (5 km ou VMA) à moins de 10 semaines du marathon, ni à la place d'une séance à allure marathon
+  const R = { date: '2027-04-04', course: 'Marathon', km: 42.195 };
+  assert.equal(app.prTestLatest(R, 21), '2027-01-24'); assert.equal(app.prTestLatest({ date: '2027-03-07', course: 'Semi-marathon', km: 21.1 }, 21), '2027-02-14');
+  assert.equal(app.prTestKeep(app.prSessions(st).find((s) => /^Allure marathon 2 × 5/.test(s.title))), true);
+  assert.equal(app.prTestKeep(app.prSessions(st).find((s) => /^Seuil 3 × 10/.test(s.title))), false);
+  const A = app.prAnalyze(), T = A.proposals.filter((p) => p.kind === 'test' || p.kind === 'vmatest');
+  const keys = [L('2027-02-27').key, L('2027-03-20').key];
+  const up = A.proposals.filter((p) => keys.includes(p.key) && app.paDir(p) === 'up');
+  assert.equal(up.length, 0, 'le moteur ne les rallonge plus : ' + J(up.map((p) => p.field)));
+  assert.ok(T.every((p) => p.date <= '2027-01-24' && !/Allure marathon/.test(p.title)), J(T.map((p) => p.date + ' ' + p.title)));
+  // annulable
+  app.prUndoReview(st._plan_reviews.length - 1);
+  assert.equal(L('2027-03-20').kmPlan, 32);
 });
 
 test('« Test 5 km » du 19 déc. → seuil 2 × 8 min (10 km), une fois, annulable', () => {

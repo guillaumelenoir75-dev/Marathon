@@ -381,6 +381,9 @@ function prDrift(today){
 
 // ─── 6. Séance test (5 km) toutes les ~6 semaines sans repère ───────────────
 const PR_TEST = { t: 'Test 5 km', d: '3 km EF · 5 km test : à fond, régulier · 2 km EF', km: 10, type: 'tempo' };
+// pas de test à moins de 10 semaines d'un marathon (sinon 3 semaines), ni à la place d'une séance à allure marathon / course / semi (demandé)
+function prTestLatest(R, d){ return prAddDays(R.date, predRaceCat(R) === 'Marathon' ? -70 : -d); }
+function prTestKeep(s){ return /allure (marathon|course)|rythme (du )?semi|\bAM\b/i.test(s.title + ' ' + (s.detail || '')); }
 function prTestProposal(st, a){
   const today = a.opt.today, raceDate = a.race && a.race.date; if(!raceDate) return null;
   const sess = prSessions(st);
@@ -391,8 +394,8 @@ function prTestProposal(st, a){
   if(typeof vmaIsTest === 'function' && sess.some(function(s){ return !s.done && !s.skip && vmaIsTest(s); })) return null;   // un test VMA est déjà prévu : un test à la fois
   if(typeof vmaTests === 'function') vmaTests(st, today).forEach(function(t){ if(!lastB || t.date > lastB) lastB = t.date; });
   if(raceDate <= today) return null;
-  const W = prWeeks(st, today), due = lastB ? prAddDays(lastB, 35) : today, latest = prAddDays(raceDate, -21), soon = prAddDays(today, 5);
-  const cand = sess.filter(function(s){ const o = W[s.w]; return !s.done && !s.skip && (s.type === 'tempo' || s.type === 'frac') && s.date && s.date >= soon && s.date >= due && s.date <= latest && o && o.kind !== 'recov' && o.kind !== 'taper' && !o.race; })
+  const W = prWeeks(st, today), due = lastB ? prAddDays(lastB, 35) : today, latest = prTestLatest(a.race, 21), soon = prAddDays(today, 5);
+  const cand = sess.filter(function(s){ const o = W[s.w]; return !s.done && !s.skip && (s.type === 'tempo' || s.type === 'frac') && s.date && s.date >= soon && s.date >= due && s.date <= latest && !prTestKeep(s) && o && o.kind !== 'recov' && o.kind !== 'taper' && !o.race; })
     .sort(function(x, y){ return x.date.localeCompare(y.date); });
   if(!cand.length) return null;
   const s = cand.find(function(x){ return x.type === 'tempo' && prDays(cand[0].date, x.date) <= 7; }) || cand[0];

@@ -117,12 +117,12 @@ function vmaTestProposal(st, a, loose){
   const sess = prSessions(st);
   if(sess.some(function(s){ return !s.done && !s.skip && vmaIsTest(s); })) return null;
   const last = vmaTests(st, today)[0]; if(last && prDays(last.date, today) < VMA_EVERY) return null;
-  const W = prWeeks(st, today), soon = prAddDays(today, 1), end = prAddDays(today, 13), latest = prAddDays(R.date, -42), rec = (a.opt || {}).noFasterUntil;
+  const W = prWeeks(st, today), soon = prAddDays(today, 1), end = prAddDays(today, 13), latest = prTestLatest(R, 42), rec = (a.opt || {}).noFasterUntil;
   const by = {}; sess.forEach(function(s){ if(s.date && !s.skip) (by[s.date] = by[s.date] || []).push(s); });
   const hard = function(s){ return ['frac', 'tempo', 'long', 'race'].indexOf(s.type) >= 0; };
   const ok = function(s, types){ const o = W[s.w];
     return !s.done && !s.skip && types.indexOf(s.type) >= 0 && s.date && s.date >= soon && s.date <= end && s.date <= latest && (!rec || s.date > rec) && o && !o.race && o.kind !== 'taper'
-      && (loose || o.kind !== 'recov') && !(s.x && s.x._season) && !/^Test\b/i.test(s.title)
+      && (loose || o.kind !== 'recov') && !(s.x && s.x._season) && !/^Test\b/i.test(s.title) && !prTestKeep(s)
       && !(by[prAddDays(s.date, -1)] || []).some(hard) && !(by[prAddDays(s.date, 1)] || []).some(function(x){ return x.type === 'long' || x.type === 'race'; }); };
   const pick = function(types){ return sess.filter(function(s){ return ok(s, types); }).sort(function(x, y){ return x.date.localeCompare(y.date); })[0]; };
   const s = pick(['frac']) || pick(['tempo']) || (loose ? pick(['ef']) : null); if(!s) return null;
