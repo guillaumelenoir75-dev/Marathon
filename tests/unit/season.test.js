@@ -136,3 +136,15 @@ test('marathon de Paris : prépa revue (audit) — progression ≤ +12 %/sem., l
   assert.ok(app.prUndoReview(st._plan_reviews.length - 1) !== false);
   assert.notEqual(st.extra_w7_s1, before);
 });
+
+test('« Test 5 km » du 19 déc. → seuil 2 × 8 min (10 km), une fois, annulable', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
+  st.extra_w3_s2 = JSON.stringify({ type: 'tempo', km: 10, d: 'Test 5 km|3 km EF · 5 km test : à fond, régulier · 2 km EF', sched_date: '2026-12-19', sched_day: 6 });
+  const app = loadApp({ now: '2026-12-19T10:30:00+01:00', state: st });
+  assert.equal(app.seasonSeuilFix(st, '2026-12-19').n, 1);
+  const x = JSON.parse(st.extra_w3_s2);
+  assert.equal(x.d, "Seuil 2 × 8 min|3 km EF · 2 × 8 min à 4'08 — 4'13 /km · récup 2 min · 2 km EF"); assert.equal(x.km, 10); assert.equal(x.sched_date, '2026-12-19');
+  assert.equal(app.seasonSeuilFix(st, '2026-12-19'), null, 'une fois');
+  app.prUndoReview(st._plan_reviews.length - 1);
+  assert.match(JSON.parse(st.extra_w3_s2).d, /^Test 5 km/);
+});

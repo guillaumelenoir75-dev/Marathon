@@ -409,3 +409,13 @@ function seasonMaraFix(st, today){
   const r = prApplyChanges(sel, { kind: 'marafix', at: new Date().toISOString() });
   return { n: r.n, add: sel.filter(function(p){ return p.field === 'add'; }).length };
 }
+// demandé (19 déc.) : le « Test 5 km » du week-end du 19-20 déc. devient un seuil 2 × 8 min (10 km), une fois, annulable
+function seasonSeuilFix(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._seuil_v1 || today > '2026-12-20') return null;
+  st._seuil_v1 = today;
+  const s = prSessions(st).filter(function(x){ return !x.done && !x.skip && /^Test 5 ?km/i.test(x.title) && x.date >= '2026-12-19' && x.date <= '2026-12-20'; })[0];
+  if(!s) return { n: 0 };
+  const after = { t: 'Seuil 2 × 8 min', type: 'tempo', km: 10, d: "3 km EF · 2 × 8 min à 4'08 — 4'13 /km · récup 2 min · 2 km EF" };
+  return { n: prApplyChanges([{ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: after, kind: 'rewrite', reason: 'Seuil 2 × 8 min à la place du test 5 km (demandé)' }], { kind: 'ask', at: new Date().toISOString() }).n };
+}
