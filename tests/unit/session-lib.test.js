@@ -419,3 +419,47 @@ test('catalogue : recherche sans accents ni espaces dans les nombres, historique
   const H = app.slPickHist(st, '2026-12-19');
   assert.equal(H[L.id].length, 1);
 });
+
+test('recommandées : forme, semaine, veille, phase et choix du plan pris en compte ; classiques en variantes', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 25] });
+  st.record_10km = '40:21'; st._vma_manual = [{ date: '2026-12-17', m: 1640, hr: 188 }];
+  const app = loadApp({ now: '2026-12-22T10:30:00+01:00', state: st });
+  const s = app.prSessions(st).find((y) => y.type === 'tempo' && y.date >= '2026-12-23');
+  const ctx = app.slCtx(st, {}), base = { prevHard: false, nextLong: false, recov: false, taper: false, phase: 'dev' };
+  const R0 = app.slRecommend(st, s, { ctx, C: base, form: 75 });
+  assert.ok(R0.length >= 4 && R0.length <= 6, R0.length);
+  assert.ok(R0.every((c) => ['seuil', 'vo2', 'specifique', 'mixte', 'vitesse', 'force'].includes(c.stim)), 'créneau de qualité : séances de qualité');
+  const per = {}; R0.forEach((c) => { per[c.stim] = (per[c.stim] || 0) + 1; }); assert.ok(Object.values(per).every((n) => n <= 2), 'variété');
+  assert.ok(R0.some((c) => c.kind === 'pre'), 'classiques proposées aussi');
+  // forme basse : récupération en tête, pas de VMA
+  const Rl = app.slRecommend(st, s, { ctx, C: base, form: 30 });
+  assert.equal(Rl[0].stim, 'recup', JSON.stringify(Rl.map((c) => c.stim)));
+  assert.match(Rl[0].why.join(' '), /forme est basse/);
+  assert.ok(!Rl.slice(0, 3).some((c) => c.stim === 'vo2'));
+  // séance dure la veille : ni VMA ni vitesse dans les 3 premières
+  const Rh = app.slRecommend(st, s, { ctx, C: Object.assign({}, base, { prevHard: true }), form: 70 });
+  assert.ok(!Rh.slice(0, 3).some((c) => ['vo2', 'vitesse', 'force', 'mixte'].includes(c.stim)), JSON.stringify(Rh.map((c) => c.stim)));
+  // choix du plan en tête
+  const L = app.SL_LIB.find((x) => x.stim === 'vo2' && x.type === 'frac' && x.ph.includes('dev'));
+  const Rp = app.slRecommend(st, s, { ctx, C: base, form: 70, pro: L.id });
+  assert.equal(Rp[0].id, L.id); assert.match(Rp[0].why[0], /choix du plan/);
+  // temps dispo respecté
+  assert.ok(app.slRecommend(st, s, { ctx, C: base, form: 70, dur: 45 }).every((c) => (c.b || c.x).min <= 45));
+  // sortie longue le lendemain d'une séance dure : longue facile en tête
+  const lg = app.prSessions(st).find((y) => y.type === 'long' && y.date >= '2026-12-23');
+  const RL = app.slRecommend(st, lg, { ctx, C: Object.assign({}, base, { prevHard: true }), form: 70 });
+  assert.equal(RL[0].b.workMin, 0, RL[0].id);
+  assert.equal(app.slPickHint(app.SL_BY_ID[RL[0].id], { prevHard: true }, RL[0].b).k, 'ok');
+  const ef = app.prSessions(st).find((y) => y.type === 'ef' && y.date >= '2026-12-23');
+  const RE = app.slRecommend(st, ef, { ctx, C: base, form: 70 });
+  assert.ok(RE.length && RE.every((c) => app.SL_BY_ID[c.id].ph.includes('dev')), 'footings de la phase seulement : ' + RE.map((c) => c.id).join(','));
+  // classiques en variantes
+  assert.equal(app.slMySession(app.slPreSpec('T|1|20|min|0'), ctx).t, 'Seuil 20 min continu');
+  const t = app.slMySession(app.slPreSpec('T|2|8|min|120'), ctx);
+  assert.equal(t.t, 'Seuil 2 × 8 min'); assert.match(t.d, /^3 km EF · 2 × 8 min à 4'0\d — 4'1\d \/km \(seuil\) · récup 2 min trot · 2 km EF$/);
+  assert.equal(app.slMySession(app.slPreSpec('Tc|3|10|min|90'), ctx).type, 'tempo');
+  assert.ok(app.SL_PRESETS.seuil[0].v.some((v) => v[0] === 3 && v[1] === 10), '3 × 10 min');
+  // prise d'une classique pour le créneau
+  app.slTakeSpec('T|3|10|min|120', s.key);
+  assert.equal(JSON.parse(st[s.key]).d.split('|')[0], 'Seuil 3 × 10 min');
+});
