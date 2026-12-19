@@ -40,14 +40,13 @@ function slHr(st){
 const SL_DRILLS = 'Gammes : montées de genoux, talons-fesses, pas chassés, foulées bondissantes (2 × 20 m chacune)';
 const sW = function(min){ return { k: 'warm', n: 'Échauffement', s: min * 60, p: 'E' }; };
 const sC = function(min){ return { k: 'cool', n: 'Retour au calme', s: min * 60, p: 'E' }; };
-const sDr = function(){ return { k: 'drills', n: 'Gammes', s: 300, p: null, eff: SL_DRILLS }; };
 const sSt = function(n, m){ return { rep: n, steps: [{ k: 'strides', n: 'Ligne droite', d: m || 80, p: null, eff: 'progressive jusqu\'à ~90 %, relâchée' }, { k: 'rec', n: 'Retour en marchant', d: m || 80, p: null, eff: 'marche' }] }; };
 const sWk = function(q, p, n){ return Object.assign({ k: 'work', n: n || 'Bloc', p: p }, q); };   // q = { d } ou { s }
 const sRc = function(q, eff){ return Object.assign({ k: 'rec', n: 'Récup', p: 'trot', eff: eff || 'trot très lent' }, q); };
 const sFl = function(q){ return Object.assign({ k: 'float', n: 'Récup courue', p: 'FL', eff: 'on ne s\'arrête pas' }, q); };
 const sEf = function(q, n){ return Object.assign({ k: 'steady', n: n || 'Endurance', p: 'E' }, q); };
 const sRep = function(n, steps, gap){ return { rep: n, steps: steps, gap: gap || null }; };
-const SL_Q = function(main, o){ o = o || {}; return [sW(o.w || 20), sDr(), sSt(o.st || 3)].concat(main).concat([sC(o.c || 10)]); };
+const SL_Q = function(main, o){ o = o || {}; return [sW(o.w || 20)].concat(main).concat([sC(o.c || 10)]); };   // demandé : échauffement → cœur de séance → retour au calme, sans gammes ni lignes droites
 const slM = function(m){ return m >= 1000 && m % 1000 === 0 ? (m / 1000) + ' km' : m >= 5000 ? String(Math.round(m / 100) / 10).replace('.', ',') + ' km' : String(m).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' m'; };
 const slT = function(s){ return s >= 60 ? (s % 60 ? Math.floor(s / 60) + ' min ' + (s % 60) : (s / 60) + ' min') : s + ' s'; };
 const slQ = function(x){ return x.d ? slM(x.d) : slT(x.s); };
@@ -242,7 +241,7 @@ function slText(b){
   const parts = main.map(function(x){ const hasPace = function(y){ return y.rep ? y.steps.some(hasPace) : !!slPaceOf(y, ctx) && (y.k === 'work' || y.k === 'steady'); };
     const f = !firstDone && hasPace(x); if(f) firstDone = true; return slStepTxt(x, ctx, f); });
   const warm = b.steps.filter(function(x){ return x.k === 'warm'; })[0], cool = b.steps.filter(function(x){ return x.k === 'cool'; })[0];
-  return parts.join(' · ') + (isQ && warm ? ' · échauffement ' + Math.round(warm.s / 60) + ' min EF + gammes + lignes droites' : '') + (isQ && cool ? ' · retour au calme ' + Math.round(cool.s / 60) + ' min' : '') + (L ? ' · ' + SL_STIM[L.stim].toLowerCase() : '');
+  return parts.join(' · ') + (isQ && warm ? ' · échauffement ' + Math.round(warm.s / 60) + ' min EF' : '') + (isQ && cool ? ' · retour au calme ' + Math.round(cool.s / 60) + ' min' : '') + (L ? ' · ' + SL_STIM[L.stim].toLowerCase() : '');
 }
 // séance du plan → séance détaillée ; lib = x.lib (modèle, palier, niveau et allure EF du jour où elle a été écrite)
 function slOfSession(s, st){

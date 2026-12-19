@@ -80,6 +80,12 @@ function _slCss(){
     + '.sl-pk-q{width:100%;box-sizing:border-box;border:1px solid #DCE5F3;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;margin:0 0 8px;background:#fff;color:#0F172A;}.sl-pdur{padding-bottom:6px;align-items:center;}.sl-pdl{flex:none;font-size:11.5px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:.04em;}.sl-pdur button{padding:5px 10px;font-size:12px;}'
     + '.sl-ct{display:flex;justify-content:space-between;align-items:center;gap:8px;}.sl-fav{border:none;background:none;font-size:20px;line-height:1;color:#94A3B8;cursor:pointer;padding:2px 4px;}.sl-fav.on{color:#D97706;}.sl-hint{font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;align-self:flex-start;}.sl-hint.ok{background:#E8F5E9;color:#166534;}.sl-hint.hard{background:#FFF4E5;color:#9A3412;}.sl-cat summary small.sl-hl{color:#1B4FD8;font-weight:600;}.sl-my{padding:8px 0 0;}.sl-hint.pre{background:#EEF3FC;color:#1B4FD8;}.sl-alt button.sl-cust{border-style:dashed;}'
     + '.sl-reco{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;background:#fff;border:1px solid #DCE5F3;border-radius:14px;padding:11px 12px;margin-bottom:8px;font:inherit;color:#0F172A;cursor:pointer;}.sl-reco.top{border-color:#1B4FD8;box-shadow:0 0 0 1px #1B4FD8 inset;}.sl-reco .sl-rh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}.sl-reco .sl-rh b{font-size:14.5px;}.sl-reco small{font-size:12px;color:#64748B;}.sl-rw{display:flex;flex-direction:column;gap:2px;}.sl-rw i{font-style:normal;font-size:12px;color:#166534;}.sl-rw i::before{content:"✓ ";}'
+    + '.sl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}.sl-chips .sl-chip{margin:0;}'
+    + '.sl-gm{background:#fff;border:1px solid #DCE5F3;border-radius:16px;padding:12px;margin:0 0 12px;}.sl-gmh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}.sl-gmh b{font-size:14px;color:#0F172A;}.sl-gmh button{border:1px solid #DCE5F3;background:#F5F8FD;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;font-weight:700;color:#1B4FD8;cursor:pointer;}.sl-gm .sl-bar{margin:0 0 10px;}'
+    + '.sl-gml{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}.sl-gs{display:flex;align-items:center;gap:10px;margin-left:calc(var(--d) * 16px);padding:9px 10px;border-radius:12px;background:#F7F9FC;border-left:4px solid var(--c);}.sl-gs > i{flex:none;width:22px;height:22px;border-radius:50%;background:#E8EEF8;color:#334155;font-style:normal;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;}.sl-gt{flex:1;min-width:0;display:flex;flex-direction:column;}.sl-gt b{font-size:13.5px;color:#0F172A;}.sl-gt em{font-style:normal;font-size:15px;font-weight:800;color:#0F172A;}.sl-gz{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-size:12.5px;font-weight:700;color:#334155;text-align:right;}.sl-gz .hr{color:#B91C1C;}.sl-gz .ef{font-weight:500;color:#64748B;}.sl-gr{margin-left:calc(var(--d) * 16px);font-size:12.5px;font-weight:800;color:#1B4FD8;padding:2px 4px;}'
+    + '.sl-inf{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;}.sl-inf p{display:grid;grid-template-columns:22px 1fr;column-gap:6px;margin:0;font-size:13px;line-height:1.35;color:#334155;}.sl-inf p span{grid-row:span 2;}.sl-inf p b{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:#64748B;}.sl-tips{margin:0 0 10px;}.sl-tips summary{cursor:pointer;font-size:13px;font-weight:700;color:#1B4FD8;}'
+    + '.sl-imp{display:flex;flex-direction:column;gap:3px;background:#F0F7F1;border:1px solid #CDE7D2;border-radius:12px;padding:9px 11px;margin:0 0 12px;font-size:13px;color:#14532D;}.sl-imp b{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;}.sl-imp.warn{background:#FFF7ED;border-color:#FED7AA;color:#7C2D12;}.sl-imp em{font-style:normal;font-weight:700;}'
+    + '.sl-cmp{overflow-x:auto;margin:0 0 12px;}.sl-cmp table{width:100%;border-collapse:collapse;font-size:12.5px;}.sl-cmp th,.sl-cmp td{padding:7px 6px;border-bottom:1px solid #E2E8F0;text-align:left;vertical-align:top;}.sl-cmp th{font-size:13px;color:#0F172A;}.sl-cmp td:first-child{color:#64748B;font-weight:700;white-space:nowrap;}.sl-cmpb{display:flex;flex-direction:column;gap:12px;}.sl-cmpb > div > b{display:block;margin:0 0 6px;font-size:14px;}.sl-cmpb button.pri{width:100%;border:none;border-radius:12px;padding:11px;background:#1B4FD8;color:#fff;font:inherit;font-weight:800;cursor:pointer;}'
     + '.sl-frm{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;}.sl-frm label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#475569;}.sl-frm input,.sl-frm select{border:1px solid #DCE5F3;border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;background:#fff;color:#0F172A;min-width:0;}.sl-frow{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;}'
     + '.sl-ch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px;}.sl-cv{position:relative;display:flex;flex-direction:column;gap:2px;text-align:left;background:#fff;border:1.5px solid #DCE5F3;border-radius:14px;padding:9px 10px 10px;font:inherit;color:#0F172A;cursor:pointer;min-width:0;}'
     + '.sl-cv em{font-style:normal;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#64748B;}.sl-cv.pro em{color:#6D28D9;}.sl-cv b{font-size:13px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}.sl-cv small{font-size:11.5px;color:#64748B;font-variant-numeric:tabular-nums;}'
@@ -175,6 +181,57 @@ function _slCheckHtml(s){
     + C.notes.map(function(n){ return '<p style="color:#64748B;font-size:12px;">' + _slEsc(n) + '</p>'; }).join('')
     + (C.rows.length ? '<table class="sl-ckt"><tr><th>Bloc</th><th>Prévu</th><th>Fait</th><th>Écart</th></tr>' + C.rows.map(function(r){ return '<tr><td>' + r.i + '</td><td>' + _slPx(r.lo) + ' – ' + _slPx(r.hi) + '</td><td>' + _slPx(r.v) + '</td><td class="' + r.st + '">' + sign(r.d) + '</td></tr>'; }).join('') + '</table>' : '') + '</div>';
 }
+// ─── Affichage d'une séance « prêt pour Garmin » (demandé : simple, lisible, sans gros blocs de texte) ───
+// étapes numérotées avec le vocabulaire de la montre : Échauffement, Course, Récupération, Retour au calme, Répéter × N
+const SL_GSTEP = { warm: 'Échauffement', work: 'Course', steady: 'Course', hill: 'Course en côte', rec: 'Récupération', float: 'Récupération courue', cool: 'Retour au calme', strides: 'Ligne droite', drills: 'Gammes' };
+function _slGStepLines(b){
+  const ctx = b.ctx, out = [];
+  const one = function(x, depth){
+    if(x.rep){ out.push({ rep: x.rep, depth: depth }); x.steps.forEach(function(y){ one(y, depth + 1); }); if(x.gap) one(x.gap, depth); return; }
+    const pr = x.pace || slPaceOf(x, ctx), hr = slHrOf(x, ctx);
+    out.push({ depth: depth, k: x.k, lbl: x.k === 'steady' ? (x.n === 'Endurance' ? 'Course' : x.n) : SL_GSTEP[x.k] || x.n, q: x.d || x.s ? slQ(x) : '', pace: pr && pr.length ? slPx(pr[0]) + (pr[1] && Math.round(pr[1]) !== Math.round(pr[0]) ? '–' + slPx(pr[1]) : '') + '/km' : '', hr: hr ? hr[0] + '–' + hr[1] : '', eff: !pr && x.eff ? x.eff.split(',')[0] : '' });
+  };
+  b.steps.forEach(function(x){ one(x, 0); });
+  return out;
+}
+// texte à recopier dans Garmin Connect (une étape par ligne)
+function slGarminText(b, title){
+  const L = _slGStepLines(b);
+  return [title || b.title].concat(L.map(function(l){ const ind = new Array(l.depth + 1).join('   ');
+    return l.rep ? ind + 'Répéter ' + l.rep + ' ×' : ind + '• ' + l.lbl + (l.q ? ' : ' + l.q : '') + (l.pace ? ' · ' + l.pace : '') + (l.hr ? ' · FC ' + l.hr : ''); })).join('\n');
+}
+function _slGarminHtml(b, title){
+  const L = _slGStepLines(b), col = { warm: '#22C55E', cool: '#22C55E', steady: '#22C55E', work: '#F97316', hill: '#F97316', rec: '#94A3B8', float: '#60A5FA', strides: '#38BDF8', drills: '#A78BFA' };
+  let h = '<div class="sl-gm"><div class="sl-gmh"><b>Ta séance, étape par étape</b><button type="button" onclick="slGarminCopy(this)" data-t="' + _slEsc(slGarminText(b, title)) + '">Copier</button></div>' + _slBar(b) + '<ol class="sl-gml">';
+  let n = 0;
+  L.forEach(function(l){
+    if(l.rep){ h += '<li class="sl-gr" style="--d:' + l.depth + '"><span>⟳ Répéter ' + l.rep + ' ×</span></li>'; return; }
+    n++;
+    h += '<li class="sl-gs" style="--d:' + l.depth + ';--c:' + (col[l.k] || '#94A3B8') + '"><i>' + n + '</i><span class="sl-gt"><b>' + _slEsc(l.lbl) + '</b>' + (l.q ? '<em>' + _slEsc(l.q) + '</em>' : '') + '</span>'
+      + '<span class="sl-gz">' + (l.pace ? '<span>' + _slEsc(l.pace) + '</span>' : '') + (l.hr ? '<span class="hr">♥ ' + l.hr + '</span>' : '') + (l.eff ? '<span class="ef">' + _slEsc(l.eff) + '</span>' : '') + '</span></li>';
+  });
+  return h + '</ol></div>';
+}
+function slGarminCopy(btn){
+  const t = btn && btn.getAttribute('data-t'); if(!t) return;
+  const done = function(){ btn.textContent = '✓ Copiée'; setTimeout(function(){ btn.textContent = 'Copier'; }, 1800); };
+  try { navigator.clipboard.writeText(t).then(done, function(){ if(typeof showToast === 'function') showToast('Copie impossible : recopie les étapes ci-dessous', 'ℹ️'); }); } catch(e) { if(typeof showToast === 'function') showToast('Copie impossible : recopie les étapes ci-dessous', 'ℹ️'); }
+}
+function _slTilesHtml(b, rpe){
+  return '<div class="sl-tiles"><div class="sl-tile"><b>' + String(b.km).replace('.', ',') + '</b><small>km</small></div><div class="sl-tile"><b>~' + b.min + '</b><small>min</small></div>'
+    + '<div class="sl-tile"><b>' + (b.workMin || '–') + '</b><small>min de travail</small></div>' + (rpe ? '<div class="sl-tile"><b>' + rpe[0] + '-' + rpe[1] + '</b><small>effort /10</small></div>' : '') + '</div>';
+}
+// l'essentiel en lignes courtes (une idée par ligne) ; les conseils repliés
+const _slShort = function(t, n){ t = String(t || '').split(/(?<=[.!?])\s/)[0].replace(/\s*\.$/, ''); return t.length > (n || 110) ? t.slice(0, (n || 110) - 1).replace(/\s\S*$/, '') + '…' : t; };
+function _slInfoHtml(D){
+  const rows = [['🎯', 'But', _slShort(D.why)], ['✅', 'Réussie si', _slShort(D.ok)], ['😮‍💨', 'Si tu es fatigué', _slShort(D.shortTxt)]];
+  if(D.fuel) rows.push(['💧', 'Ravito', _slShort(D.fuel)]);
+  if(D.wx && D.wx.pct >= 1) rows.push(['🌡️', 'Météo', D.wx.t + ' °C : vise ~' + Math.round(D.wx.pct) + ' % plus lent, ou suis la FC']);
+  if(D.shoe) rows.push(['👟', 'Chaussures', D.shoe]);
+  return '<div class="sl-inf">' + rows.map(function(r){ return '<p><span>' + r[0] + '</span><b>' + r[1] + '</b>' + _slEsc(r[2]) + '</p>'; }).join('') + '</div>'
+    + (D.tips && D.tips.length ? '<details class="sl-tips"><summary>Conseils pour la réussir</summary><ul class="sl-ul">' + D.tips.map(function(t){ return '<li>' + _slEsc(t) + '</li>'; }).join('') + '</ul></details>' : '');
+}
+
 function openSessionDetail(key, view){
   if(view === 'pick') return openSessionPicker(key);
   const s0 = _slFindSession(key); if(!s0) return;
@@ -186,17 +243,8 @@ function openSessionDetail(key, view){
   const day = s.date ? new Date(s.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   const PH = typeof slPhases === 'function' ? slPhases(state, today, b.ctx.cat) : {}, ph = PH[s.w] ? SL_PHASE[PH[s.w].phase] : '';
   let h = _slChoiceHtml(s0, C, !!altV) + (s0.done ? _slCheckHtml(s0) : '');
-  h += '<div class="sl-tiles"><div class="sl-tile"><b>' + String(b.km).replace('.', ',') + '</b><small>km</small></div><div class="sl-tile"><b>~' + b.min + '</b><small>min</small></div>'
-    + '<div class="sl-tile"><b>' + (b.workMin || '–') + '</b><small>min de travail</small></div><div class="sl-tile"><b>' + (D.rpe ? D.rpe[0] + '-' + D.rpe[1] : '–') + '</b><small>effort /10</small></div></div>';
-  h += (L ? '<p style="margin:0 0 6px;"><span class="sl-chip">' + SL_STIM_IC[L.stim] + ' ' + SL_STIM[L.stim] + '</span>' + (ph ? '<span class="sl-chip" style="background:#EEF3FC;color:#1B4FD8;">' + ph + '</span>' : '') + (L.lvl ? '<span class="sl-chip" style="background:#F1F5F9;color:#334155;">Niveau ' + L.lvl + ' · palier ' + (b.r + 1) + '/' + b.rungs + '</span>' : '') + '</p>' : '');
-  h += _slBar(b) + '<div class="sl-steps">' + b.steps.map(function(x){ return _slStepHtml(x, b.ctx); }).join('') + '</div>';
-  h += '<p class="sl-sec">Pourquoi cette séance</p><p class="sl-p">' + _slEsc(D.why) + '</p>';
-  if(D.tips && D.tips.length) h += '<p class="sl-sec">Comment la réussir</p><ul class="sl-ul">' + D.tips.map(function(t){ return '<li>' + _slEsc(t) + '</li>'; }).join('') + '</ul>';
-  h += '<p class="sl-sec">Réussie si</p><p class="sl-p">' + _slEsc(D.ok) + '</p>';
-  h += '<p class="sl-sec">Si tu es fatigué</p><p class="sl-p">' + _slEsc(D.shortTxt) + '</p>';
-  if(D.fuel) h += '<p class="sl-sec">Ravito</p><p class="sl-p">' + _slEsc(D.fuel) + '</p>';
-  if(D.wx && D.wx.pct >= 1) h += '<p class="sl-sec">Météo</p><p class="sl-p">' + D.wx.t + ' °C prévus (' + _slEsc(D.wx.why) + ') : vise environ ' + Math.round(D.wx.pct) + ' % plus lent, ou fie-toi à la FC.</p>';
-  if(D.shoe) h += '<p class="sl-sec">Chaussures</p><p class="sl-p">' + _slEsc(D.shoe) + '</p>';
+  h += _slTilesHtml(b, D.rpe) + (L ? '<p class="sl-chips"><span class="sl-chip">' + SL_STIM_IC[L.stim] + ' ' + SL_STIM[L.stim] + '</span>' + (ph ? '<span class="sl-chip" style="background:#EEF3FC;color:#1B4FD8;">' + ph + '</span>' : '') + (L.lvl ? '<span class="sl-chip" style="background:#F1F5F9;color:#334155;">Palier ' + (b.r + 1) + '/' + b.rungs + '</span>' : '') + '</p>' : '');
+  h += _slGarminHtml(b) + _slInfoHtml(D);
   // autres séances possibles pour ce créneau (même effet recherché)
   const ro = typeof _prepView !== 'undefined' && _prepView && !_prepView.next;
   if(L && !altV && !s.done && !s.skip && !ro && (L.type === 'tempo' || L.type === 'frac')){
@@ -224,6 +272,7 @@ function slSwap(key, id, r){
   const s = _slFindSession(key); if(!s || s.done) return;
   const lib = s.x && s.x.lib, ctx = slCtx(state, lib ? { v: lib.v, ef: lib.ef, cat: lib.cat } : {}); if(!ctx) return;
   const T = SL_BY_ID[id]; if(!T) return;
+  slLearn(id);
   const b = r != null ? slBuild(id, r, ctx, s.kmPlan) : slFit(id, lib && lib.r != null ? Math.min(lib.r, T.prog.length - 1) : 0, ctx, s.kmPlan); if(!b) return;
   const A = slAsSession(b); A.lib.at = prTodayIso();
   prApplyChanges([{ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, kind: 'lib', sub: 'swap', src: 'calcul', before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: A, short: 'Séance changée : ' + T.n }], { kind: 'lib', at: new Date().toISOString() });
@@ -231,7 +280,7 @@ function slSwap(key, id, r){
   if(typeof rendered !== 'undefined'){ rendered.plan = false; }
   try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'session-lib-ui:slSwap'); }
   if(typeof showToast === 'function') showToast('Séance changée : ' + T.n, '✦');
-  ['sl-pv', 'sl-pick'].forEach(function(i){ const e = document.getElementById(i); if(e) e.remove(); });
+  ['sl-pv', 'sl-pick', 'sl-cmpo'].forEach(function(i){ const e = document.getElementById(i); if(e) e.remove(); });
   openSessionDetail(key);
 }
 
@@ -426,6 +475,13 @@ function slRecommend(st, s, o){
     if(id && o.pro === id){ sc += 3; why.unshift('Le choix du plan pour ce créneau'); }
     return { sc: sc, why: why };
   };
+  // ce que tu choisis, ce que tu écartes, ce qui t'a réussi (state._lib_learn {t: prises, s: recommandées en tête mais pas prises})
+  const LR = o.learn || st._lib_learn || {}, learn = function(key, id, R){
+    const t = (LR.t || {})[key] || 0, sk = (LR.s || {})[key] || 0, h = id && H[id] && H[id][0];
+    R.sc += Math.min(1.5, t * 0.5) - Math.min(1.5, sk * 0.5);
+    if(h && h.label === 'Réussie'){ R.sc += 1; R.why.push('Réussie la dernière fois'); } else if(h && h.label === 'À revoir') R.sc -= 1.5;
+    if(t >= 2) R.why.push('Tu la choisis souvent');
+  };
   const pickR = function(L){
     let best = null; L.prog.forEach(function(_, r){ const b = slBuild(L.id, r, ctx, km); if(!b || (o.dur && b.min > o.dur)) return; if(!best || (b.km <= km * 1.15 && (best.km > km * 1.15 || b.r > best.r))) best = b; });
     if(best && (low || C.recov) && best.r > 0){ const b2 = slBuild(L.id, best.r - 1, ctx, km); if(b2) best = b2; }
@@ -445,7 +501,8 @@ function slRecommend(st, s, o){
       if(/lignes|activation/.test(L.id) && (C.nextLong || C.taper)){ R.sc += 1; R.why.push('Garde des jambes vives sans te fatiguer'); }
       if(slot === 'q') R.sc += 2;
     }
-    out.push({ kind: 'lib', id: L.id, r: b.r, b: b, stim: L.stim, score: R.sc, why: R.why, plan: o.pro === L.id });
+    learn(L.id, L.id, R);
+    out.push({ kind: 'lib', id: L.id, r: b.r, b: b, stim: L.stim, score: R.sc, why: R.why, plan: o.pro === L.id, learn: L.id });
   });
   if(slot === 'q') Object.keys(SL_PRESETS).forEach(function(th){ SL_PRESETS[th].forEach(function(P){
     const stim = SL_PRE_STIM[P.z]; if(P.z === 'M' && ctx.cat !== 'Marathon') return; if(P.z === 'H' && ctx.cat === 'Marathon' && ph !== 'spec') return;
@@ -455,7 +512,8 @@ function slRecommend(st, s, o){
     if(!best) return;
     if((low || C.recov) && bi > 0){ const x = slMySession(slPreSpec(_slPreKey(P.z, P.v[bi - 1])), ctx); if(x){ best = x; bi--; } }
     const R = score(stim, P.ph, 1, null); R.sc -= 0.25;                  // à égalité, la séance de la bibliothèque (plus détaillée) d'abord
-    out.push({ kind: 'pre', spec: _slPreKey(P.z, P.v[bi]), x: best, stim: stim, score: R.sc, why: R.why });
+    learn('pre_' + P.z, null, R);
+    out.push({ kind: 'pre', spec: _slPreKey(P.z, P.v[bi]), x: best, stim: stim, score: R.sc, why: R.why, learn: 'pre_' + P.z });
   }); });
   out.sort(function(a, b){ return b.score - a.score; });
   const per = {}, top = [];
@@ -549,6 +607,7 @@ function _slRecoHtml(P){
   const ctxL = [near && P.form != null ? 'forme ' + P.form + '/100' : '', C.phase ? 'phase ' + SL_PHASE[C.phase].toLowerCase() : '', wk.length ? 'ta semaine : ' + wk.join(', ') : '', C.prevHard ? 'séance dure la veille' : '', C.nextLong ? 'longue le lendemain' : '', C.recov ? 'semaine allégée' : '', C.taper ? 'affûtage' : ''].filter(Boolean);
   let h = '<div class="lvp-card sl-rctx"><p class="sl-p" style="margin:0;"><b>Choisies pour ce créneau</b></p><p class="lvp-n" style="margin:4px 0 0;">' + _slEsc(ctxL.join(' · ') || 'D\'après ta phase et ton plan') + '</p></div>';
   if(!R.length) return h + '<p class="sl-p" style="text-align:center;color:#64748B;">' + (P.dur ? 'Rien en ' + P.dur + ' min au plus pour ce créneau.' : 'Pas de recommandation pour ce créneau.') + '</p>';
+  P.recoTop = R[0].learn;
   R.forEach(function(c, i){
     const t = c.kind === 'lib' ? c.b.title : c.x.t, km = c.kind === 'lib' ? c.b.km : c.x.km, mn = c.kind === 'lib' ? c.b.min : c.x.min, wm = c.kind === 'lib' ? c.b.workMin : c.x.workMin;
     const L = c.kind === 'lib' ? SL_BY_ID[c.id] : null, on = c.kind === 'lib' ? 'openSessionPreview(\'' + c.id + '\',' + c.r + ')' : 'openSessionPreview(\'pre\',\'' + c.spec + '\')';
@@ -558,6 +617,14 @@ function _slRecoHtml(P){
   });
   return h + '<p class="lvp-n" style="text-align:center;margin-top:8px;">Les thèmes ci-dessus donnent tout le catalogue, les conseillées en tête.</p>';
 }
+// ce que tu prends (et la recommandation de tête que tu n'as pas prise) : lu par slRecommend
+function slLearn(key){
+  if(!key) return;
+  const L = state._lib_learn && typeof state._lib_learn === 'object' ? state._lib_learn : {}, t = Object.assign({}, L.t || {}), sk = Object.assign({}, L.s || {});
+  t[key] = (t[key] || 0) + 1;
+  const top = _slPk && _slPk.recoTop; if(top && top !== key) sk[top] = (sk[top] || 0) + 1;
+  state._lib_learn = { t: t, s: sk, at: prTodayIso() };
+}
 function slFavToggle(id){
   const f = Object.assign({}, _slFav()); if(f[id]) delete f[id]; else f[id] = 1;
   state._lib_fav = f; save();
@@ -565,42 +632,88 @@ function slFavToggle(id){
   _slPkRender();
 }
 // aperçu avant de prendre : séance de la bibliothèque (id, palier) ou séance créée par toi ('my', id)
+// une séance du catalogue, quelle que soit sa source : bibliothèque (id, palier), classique en variante ('pre', spec) ou créée par toi ('my', id)
+function _slItem(id, r, P, s){
+  if(id === 'pre' || id === 'my'){
+    const m = id === 'pre' ? slPreSpec(r) : _slMine().filter(function(x){ return x.id === r; })[0], x = m && slMySession(m, P.ctx); if(!x) return null;
+    const b = slClassic(_slAltSession(s, { t: x.t, d: x.d, km: x.km, type: x.type }), P.ctx); b.km = x.km; b.min = x.min; b.workMin = x.workMin; b.title = x.t;
+    const gen = SL_GENERIC[x.type] || SL_GENERIC.tempo;
+    return { kind: id, a: r, t: x.t, b: b, km: x.km, min: x.min, workMin: x.workMin, type: x.type, stim: SL_PRE_STIM[m.z], why: gen.why, ok: gen.ok, tips: gen.tips, learn: id === 'pre' ? 'pre_' + m.z : 'my_' + m.id,
+      take: id === 'pre' ? 'slTakeSpec(\'' + r + '\')' : 'slTakeMine(\'' + _slEsc(m.id) + '\')' };
+  }
+  const L = SL_BY_ID[id], b = L && slBuild(id, r, P.ctx, s.kmPlan); if(!b) return null;
+  return { kind: 'lib', id: id, a: r, t: b.title, b: b, km: b.km, min: b.min, workMin: b.workMin, type: b.type, stim: L.stim, L: L, why: L.why, ok: L.ok, tips: L.tips, learn: id, take: 'slSwap(\'' + P.key + '\',\'' + id + '\',' + r + ')' };
+}
+// ce que la séance changerait à ta semaine (demandé) : km avant → après, séances dures, sortie longue, alertes
+function slWeekImpact(st, s, nw){
+  st = st || state; if(!s || !s.date || !nw) return null;
+  const mon = prIso(prMonday(s.date)), W = prSessions(st).filter(function(x){ return !x.skip && x.date && prIso(prMonday(x.date)) === mon; });
+  const hard = function(t){ return t === 'tempo' || t === 'frac' || t === 'race'; };
+  const before = W.reduce(function(a, x){ return a + (+x.kmPlan || 0); }, 0), after = before - (+s.kmPlan || 0) + (+nw.km || 0);
+  const others = W.filter(function(x){ return x.key !== s.key; }), nHard = others.filter(function(x){ return hard(x.type); }).length + (hard(nw.type) ? 1 : 0);
+  const lg = others.filter(function(x){ return x.type === 'long'; })[0] || (nw.type === 'long' ? { date: s.date, kmPlan: nw.km } : null), warn = [];
+  if(nHard >= 3) warn.push(nHard + ' séances dures dans la semaine');
+  if(hard(nw.type)) others.forEach(function(x){ const d = prDays(s.date, x.date); if((d === 1 || d === -1) && hard(x.type)) warn.push('Séance dure ' + (d === 1 ? 'le lendemain' : 'la veille')); });
+  if(s.type === 'long' && nw.type !== 'long' && !others.some(function(x){ return x.type === 'long'; })) warn.push('Plus de sortie longue cette semaine');
+  if(after > before * 1.15 && after - before >= 3) warn.push('+' + Math.round(after - before) + ' km sur la semaine');
+  return { before: Math.round(before * 10) / 10, after: Math.round(after * 10) / 10, delta: Math.round((after - before) * 10) / 10, hard: nHard, long: lg ? { day: new Date(lg.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''), km: lg.kmPlan } : null, warn: warn };
+}
+function _slImpactHtml(I){
+  if(!I) return '';
+  const km = function(v){ return String(v).replace('.', ','); }, d = I.delta ? ' (' + (I.delta > 0 ? '+' : '−') + km(Math.abs(I.delta)) + ')' : '';
+  return '<div class="sl-imp' + (I.warn.length ? ' warn' : '') + '"><b>Ta semaine avec cette séance</b><span>' + km(I.before) + ' → ' + km(I.after) + ' km' + d + ' · ' + I.hard + ' séance' + (I.hard > 1 ? 's' : '') + ' dure' + (I.hard > 1 ? 's' : '') + (I.long ? ' · longue ' + I.long.day + ' ' + km(I.long.km) + ' km' : '') + '</span>'
+    + I.warn.map(function(w){ return '<em>⚠️ ' + _slEsc(w) + '</em>'; }).join('') + '</div>';
+}
+// aperçu avant de prendre : étapes prêtes pour Garmin, impact sur ta semaine, l'essentiel en lignes courtes ; Prendre / Comparer / Retour
 function openSessionPreview(id, r){
   const P = _slPk; if(!P) return; const s = _slFindSession(P.key); if(!s) return;
-  let h = '', title = '', acts = '';
-  if(id === 'pre'){
-    const m = slPreSpec(r), x = m && slMySession(m, P.ctx); if(!x) return;
-    title = x.t;
-    h += '<div class="sl-tiles"><div class="sl-tile"><b>' + String(x.km).replace('.', ',') + '</b><small>km</small></div><div class="sl-tile"><b>~' + x.min + '</b><small>min</small></div><div class="sl-tile"><b>' + x.workMin + '</b><small>min de travail</small></div></div>'
-      + '<p class="sl-sec">La séance</p><p class="sl-p">' + _slEsc(x.d) + '</p><p class="lvp-n">Classique du plan. Allures d\'après ' + (typeof vmaFresh === 'function' && vmaFresh(state) ? 'ta VMA' : 'ton niveau') + '. À la validation, tu saisiras tes blocs.</p>';
-    acts = '<button type="button" class="pri" onclick="slTakeSpec(\'' + r + '\')">Prendre cette séance</button><button type="button" onclick="openSessionBuilder(null,\'' + r + '\')">✎ Personnaliser</button>';
-  } else if(id === 'my'){
-    const m = _slMine().filter(function(x){ return x.id === r; })[0], x = m && slMySession(m, P.ctx); if(!x) return;
-    title = x.t;
-    h += '<div class="sl-tiles"><div class="sl-tile"><b>' + String(x.km).replace('.', ',') + '</b><small>km</small></div><div class="sl-tile"><b>~' + x.min + '</b><small>min</small></div><div class="sl-tile"><b>' + x.workMin + '</b><small>min de travail</small></div></div>'
-      + '<p class="sl-sec">Ta séance</p><p class="sl-p">' + _slEsc(x.d) + '</p><p class="lvp-n">Allures d\'après ' + (typeof vmaFresh === 'function' && vmaFresh(state) ? 'ta VMA' : 'ton niveau') + '. À la validation, tu saisiras tes blocs.</p>';
-    acts = '<button type="button" class="pri" onclick="slTakeMine(\'' + _slEsc(m.id) + '\')">Prendre cette séance</button><button type="button" onclick="openSessionBuilder(\'' + _slEsc(m.id) + '\')">Modifier</button><button type="button" onclick="slMineDel(\'' + _slEsc(m.id) + '\')">Supprimer</button>';
-  } else {
-    const L = SL_BY_ID[id], b = L && slBuild(id, r, P.ctx, s.kmPlan); if(!b) return;
-    title = b.title;
-    const hint = slPickHint(L, P.C), hl = _slHistLine(P.H[id]);
-    h += '<div class="sl-tiles"><div class="sl-tile"><b>' + String(b.km).replace('.', ',') + '</b><small>km</small></div><div class="sl-tile"><b>~' + b.min + '</b><small>min</small></div><div class="sl-tile"><b>' + (b.workMin || '–') + '</b><small>min de travail</small></div></div>'
-      + (hint.t ? '<p><em class="sl-hint ' + hint.k + '">' + (hint.k === 'ok' ? '✓ ' : '⚠️ ') + _slEsc(hint.t) + '</em></p>' : '') + (hl ? '<p class="lvp-n">' + _slEsc(hl) + '</p>' : '')
-      + _slBar(b) + '<div class="sl-steps">' + b.steps.map(function(x){ return _slStepHtml(x, b.ctx); }).join('') + '</div>'
-      + (L.why ? '<p class="sl-sec">Pourquoi</p><p class="sl-p">' + _slEsc(L.why) + '</p>' : '')
-      + (L.tips && L.tips.length ? '<p class="sl-sec">Comment la réussir</p><ul class="sl-ul">' + L.tips.map(function(t){ return '<li>' + _slEsc(t) + '</li>'; }).join('') + '</ul>' : '')
-      + (L.ok ? '<p class="sl-sec">Réussie si</p><p class="sl-p">' + _slEsc(L.ok) + '</p>' : '');
-    acts = '<button type="button" class="pri" onclick="slSwap(\'' + P.key + '\',\'' + id + '\',' + r + ')">Prendre cette séance</button><button type="button" class="sl-fav-b" onclick="slFavToggle(\'' + id + '\');openSessionPreview(\'' + id + '\',' + r + ')">' + (_slFav()[id] ? '★ Dans tes séances' : '☆ Ajouter à tes séances') + '</button>';
-  }
+  const it = _slItem(id, r, P, s); if(!it) return;
+  const hint = it.L ? slPickHint(it.L, P.C, it.b) : { t: '' }, hl = it.kind === 'lib' ? _slHistLine(P.H[it.id]) : '';
+  let h = _slTilesHtml(it.b) + (hint.t ? '<p class="sl-chips"><em class="sl-hint ' + hint.k + '">' + (hint.k === 'ok' ? '✓ ' : '⚠️ ') + _slEsc(hint.t) + '</em></p>' : '') + (hl ? '<p class="lvp-n">' + _slEsc(hl) + '</p>' : '');
+  h += _slImpactHtml(slWeekImpact(state, s, it)) + _slGarminHtml(it.b, it.t);
+  h += _slInfoHtml({ why: it.why, ok: it.ok, tips: it.tips, shortTxt: it.L && it.a > 0 ? (slBuild(it.id, it.a - 1, P.ctx, s.kmPlan) || {}).title || 'Raccourcir de 20 %' : 'Raccourcir de 20 % et rester en endurance' });
+  let acts = '<button type="button" class="pri" onclick="' + it.take + '">Prendre cette séance</button>';
+  if(it.kind === 'pre') acts += '<button type="button" onclick="openSessionBuilder(null,\'' + r + '\')">✎ Personnaliser</button>';
+  if(it.kind === 'my') acts += '<button type="button" onclick="openSessionBuilder(\'' + _slEsc(r) + '\')">Modifier</button><button type="button" onclick="slMineDel(\'' + _slEsc(r) + '\')">Supprimer</button>';
+  if(it.kind === 'lib') acts += '<button type="button" class="sl-fav-b" onclick="slFavToggle(\'' + id + '\');openSessionPreview(\'' + id + '\',' + r + ')">' + (_slFav()[id] ? '★ Dans tes séances' : '☆ Ajouter à tes séances') + '</button>';
+  const inCmp = _slCmp.some(function(c){ return c.id === id && String(c.r) === String(r); });
+  acts += '<button type="button" onclick="slCmpAdd(\'' + id + '\',\'' + _slEsc(String(r)) + '\')">' + (inCmp ? '⇄ Comparer (choisie)' : _slCmp.length ? '⇄ Comparer avec « ' + _slEsc(_slShort(_slCmpTitle(_slCmp[0]), 28)) + ' »' : '⇄ Comparer') + '</button>';
   acts += '<button type="button" onclick="document.getElementById(\'sl-pv\').remove()">Retour</button>';
-  _slSheet('sl-pv', 'Aperçu', title, 'Rien ne change avant « Prendre cette séance »', h + '<div class="sl-acts">' + acts + '</div>');
+  _slSheet('sl-pv', 'Aperçu', it.t, 'Rien ne change avant « Prendre cette séance »', h + '<div class="sl-acts">' + acts + '</div>');
+}
+// ─── Comparer deux séances côte à côte (demandé) ───
+let _slCmp = [];
+function _slCmpTitle(c){ const P = _slPk, s = P && _slFindSession(P.key), it = s && _slItem(c.id, c.id === 'pre' || c.id === 'my' ? c.r : +c.r, P, s); return it ? it.t : ''; }
+function slCmpAdd(id, r){
+  const c = { id: id, r: id === 'pre' || id === 'my' ? r : +r };
+  if(_slCmp.some(function(x){ return x.id === c.id && String(x.r) === String(c.r); })){ if(typeof showToast === 'function') showToast('Choisis une 2e séance à comparer', '⇄'); return; }
+  _slCmp = _slCmp.concat([c]).slice(-2);
+  const pv = document.getElementById('sl-pv'); if(pv) pv.remove();
+  if(_slCmp.length < 2){ if(typeof showToast === 'function') showToast('Choisis une 2e séance à comparer', '⇄'); return; }
+  openSessionCompare();
+}
+function openSessionCompare(){
+  const P = _slPk; if(!P || _slCmp.length < 2) return; const s = _slFindSession(P.key); if(!s) return;
+  const its = _slCmp.map(function(c){ return _slItem(c.id, c.r, P, s); }).filter(Boolean); if(its.length < 2) return;
+  const workPace = function(b){ let p = null; const f = function(x){ if(p) return; if(x.rep) return x.steps.forEach(f); if(x.k === 'work' || x.k === 'hill'){ const pr = x.pace || slPaceOf(x, b.ctx); if(pr) p = slPx(pr[0]) + (pr[1] ? '–' + slPx(pr[1]) : ''); } }; b.steps.forEach(f); return p || '–'; };
+  const dots = function(stim){ const v = SL_INTENS[stim] != null ? SL_INTENS[stim] : 1; return '●'.repeat(Math.max(1, Math.round(v * 2))) + '○'.repeat(Math.max(0, 5 - Math.max(1, Math.round(v * 2)))); };
+  const I = its.map(function(it){ return slWeekImpact(state, s, it); });
+  const rows = [['Distance', function(it){ return String(it.km).replace('.', ',') + ' km'; }], ['Durée', function(it){ return '~' + it.min + ' min'; }], ['Travail', function(it){ return (it.workMin || 0) + ' min'; }],
+    ['Allure de travail', function(it){ return workPace(it.b); }], ['Effet', function(it){ return (SL_STIM_IC[it.stim] || '') + ' ' + (SL_STIM[it.stim] || '–'); }], ['Intensité', function(it){ return dots(it.stim); }],
+    ['Ta semaine', function(it, i){ return I[i] ? String(I[i].after).replace('.', ',') + ' km · ' + I[i].hard + ' dure' + (I[i].hard > 1 ? 's' : '') : '–'; }],
+    ['Ce jour-là', function(it){ const k = it.L ? slPickHint(it.L, P.C, it.b) : { t: '' }; return k.t ? (k.k === 'ok' ? '✓ ' : '⚠️ ') + k.t : '—'; }]];
+  let h = '<div class="sl-cmp"><table><tr><th></th>' + its.map(function(it){ return '<th>' + _slEsc(it.t) + '</th>'; }).join('') + '</tr>'
+    + rows.map(function(r){ return '<tr><td>' + r[0] + '</td>' + its.map(function(it, i){ return '<td>' + _slEsc(r[1](it, i)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+  h += '<div class="sl-cmpb">' + its.map(function(it){ return '<div><b>' + _slEsc(it.t) + '</b>' + _slGarminHtml(it.b, it.t) + '<button type="button" class="pri" onclick="_slCmp=[];' + it.take + '">Prendre celle-ci</button></div>'; }).join('') + '</div>';
+  h += '<div class="sl-acts"><button type="button" onclick="_slCmp=[];document.getElementById(\'sl-cmpo\').remove()">Fermer et vider</button></div>';
+  _slSheet('sl-cmpo', 'Comparer', 'Deux séances côte à côte', 'Pour le même créneau', h);
 }
 function _slAfterSwap(key, msg){
   save(); _slSelCache = null; _slA = null;
   if(typeof rendered !== 'undefined'){ rendered.plan = false; }
   try { if(typeof renderHome === 'function') renderHome(); } catch(e) { diagSilent(e, 'session-lib-ui:_slAfterSwap'); }
   if(typeof showToast === 'function') showToast(msg, '✦');
-  ['sl-pv', 'sl-pick', 'sl-new'].forEach(function(i){ const e = typeof document !== 'undefined' && document.getElementById(i); if(e) e.remove(); });
+  ['sl-pv', 'sl-pick', 'sl-new', 'sl-cmpo'].forEach(function(i){ const e = typeof document !== 'undefined' && document.getElementById(i); if(e) e.remove(); });
   openSessionDetail(key);
 }
 function slTakeMine(mid, key){ return _slTake(_slMine().filter(function(x){ return x.id === mid; })[0], key); }
@@ -608,6 +721,7 @@ function slTakeSpec(spec, key){ return _slTake(slPreSpec(spec), key); }
 function _slTake(m, key){
   key = key || (_slPk && _slPk.key); const s = _slFindSession(key); if(!s || s.done) return;
   const ctx = slCtx(state, {}), x = m && slMySession(m, ctx); if(!x) return;
+  slLearn(m.id ? 'my_' + m.id : 'pre_' + m.z);
   const r = prApplyChanges([{ key: s.key, w: s.w, date: s.date, field: 'session', title: s.title, type: s.type, kind: 'rewrite', before: { t: s.title, d: s.detail, km: s.kmPlan, type: s.type }, after: { t: x.t, d: x.d, km: x.km, type: x.type }, short: 'Ta séance : ' + x.t }], { kind: 'ask', at: new Date().toISOString() });
   if(!r.n) return;
   _slAfterSwap(s.key, 'Séance changée : ' + x.t);
@@ -779,13 +893,15 @@ function slClassic(s, ctx){
   } else {
     const wm = t.match(/(\d+)\s*(?:-\s*\d+\s*)?min\s+(?:EF|d'échauffement)/i), wk = t.match(/(\d+(?:[,.]\d+)?)\s*km\s+EF/i), rp = typeof paParseReps === 'function' ? paParseReps(t) : null;
     const rc = t.match(/récup\s+(\d+(?:[,.]\d+)?)\s*(min|s|'|’)/i), cool = /retour au calme/i.test(t);
-    out.steps.push(wk ? sEf({ d: parseFloat(wk[1].replace(',', '.')) * 1000 }, 'Échauffement') : sW(wm ? +wm[1] : 15));
-    out.steps.push(sDr());
+    out.steps.push(wk ? Object.assign(sEf({ d: parseFloat(wk[1].replace(',', '.')) * 1000 }, 'Échauffement'), { k: 'warm' }) : sW(wm ? +wm[1] : 15));
     if(rp){ const wkS = Object.assign({ k: 'work', n: 'Bloc', p: null, pace: pace }, rp.unit === 'm' ? { d: rp.q } : { s: rp.q * 60 });
       const rec = rc ? sRc(/min|'|’/.test(rc[2]) ? { s: Math.round(parseFloat(rc[1].replace(',', '.')) * 60) } : { s: +rc[1] }) : sRc({ s: 120 });
       out.steps.push(sRep(rp.n, [wkS, rec])); }
     else out.steps.push({ k: 'work', n: 'Partie principale', p: null, pace: pace, eff: s.detail });
-    if(cool) out.steps.push(sC(10));
+    // retour au calme : « … · 2 km EF » en fin de consigne (2e mention de km EF), sinon « retour au calme »
+    const ce = t.match(/·\s*(\d+(?:[,.]\d+)?)\s*km\s+EF\s*(?:·[^·]*)?$/i);
+    if(ce && (!wk || ce.index > wk.index)) out.steps.push(Object.assign(sEf({ d: parseFloat(ce[1].replace(',', '.')) * 1000 }, 'Retour au calme'), { k: 'cool' }));
+    else if(cool) out.steps.push(sC(10));
   }
   let d = 0, sec = 0; out.steps.forEach(function(x){ const m = slMeasure(x, ctx); d += m.d; sec += m.s; });
   const work = function(x){ if(x.rep) return x.steps.reduce(function(t, y){ return t + work(y); }, 0) * x.rep; return x.k === 'work' && (x.d || x.s) ? slMeasure(x, ctx).s : 0; };

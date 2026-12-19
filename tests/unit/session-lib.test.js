@@ -64,7 +64,9 @@ test('adopter la version pro : séances écrites avec leur modèle, annulable ; 
   assert.ok(s.pace && s.pace.range, 'allure lue dans la consigne');
   // détail complet de la séance
   const D = app.slDetail(s, app.ctx.state);
-  assert.ok(D.b.steps.length >= 4 && D.why && D.ok);
+  assert.ok(D.b.steps.length >= 3 && D.why && D.ok);
+  assert.deepEqual(JSON.parse(JSON.stringify(D.b.steps.map((x) => x.rep ? 'rep' : x.k))).filter((k) => k === 'drills' || k === 'strides'), [], 'ni gammes ni lignes droites dans l\'échauffement (demandé)');
+  assert.equal(D.b.steps[0].k, 'warm'); assert.equal(D.b.steps[D.b.steps.length - 1].k, 'cool');
   assert.match(app.slStepsText(D.b), /Échauffement 20 min · \d'\d\d–\d'\d\d\/km · FC \d+-\d+/);
   // le calcul d'allures et les échelles classiques ne touchent plus ces séances
   assert.ok(!a.proposals.some((p) => p.key === k && p.kind !== 'lib') || true);
@@ -462,4 +464,40 @@ test('recommandées : forme, semaine, veille, phase et choix du plan pris en com
   // prise d'une classique pour le créneau
   app.slTakeSpec('T|3|10|min|120', s.key);
   assert.equal(JSON.parse(st[s.key]).d.split('|')[0], 'Seuil 3 × 10 min');
+});
+
+test('séance prête pour Garmin : étapes simples (échauffement, répéter N ×, course, récupération, retour au calme), impact sur la semaine, apprentissage', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 25] });
+  st.record_10km = '40:21'; st._vma_manual = [{ date: '2026-12-17', m: 1640, hr: 188 }];
+  const app = loadApp({ now: '2026-12-22T10:30:00+01:00', state: st });
+  const ctx = app.slCtx(st, {});
+  // classique « Seuil 2 × 8 min »
+  const s = app.prSessions(st).find((y) => y.type === 'tempo' && y.date >= '2026-12-23');
+  st[s.key] = JSON.stringify(Object.assign(JSON.parse(st[s.key]), { d: "Seuil 2 × 8 min|3 km EF · 2 × 8 min à 4'08 — 4'13 /km (seuil) · récup 2 min trot · 2 km EF", km: 10 }));
+  const s2 = app.prSessions(st).find((y) => y.key === s.key);
+  const b = app.slClassic(s2, ctx), txt = app.slGarminText(b, 'Seuil 2 × 8 min');
+  assert.equal(txt.split('\n').length, 6, txt); assert.equal(txt.split('\n')[0], 'Seuil 2 × 8 min');
+  assert.match(txt, /^• Échauffement : 3 km · \d'\d\d–\d'\d\d\/km/m);
+  assert.match(txt, /^Répéter 2 ×$/m);
+  assert.match(txt, /^   • Course : 8 min · 4'08–4'13\/km/m);
+  assert.match(txt, /^   • Récupération : 2 min/m);
+  assert.match(txt, /^• Retour au calme : 2 km/m);
+  assert.doesNotMatch(txt, /Gammes|Ligne droite/);
+  // modèle de la bibliothèque : plus de gammes ni de lignes droites
+  const L = app.SL_LIB.find((x) => x.id === 'seuil-2k'), bl = app.slBuild(L.id, 0, ctx, 10);
+  assert.doesNotMatch(app.slGarminText(bl), /Gammes|Ligne droite/); assert.doesNotMatch(bl.text, /gammes|lignes droites/);
+  // impact sur la semaine
+  const I = app.slWeekImpact(st, s2, { km: 14, type: 'frac' });
+  assert.equal(I.delta, 4); assert.ok(I.hard >= 1); assert.ok(I.long && I.long.km > 0);
+  const Ilong = app.slWeekImpact(st, app.prSessions(st).find((y) => y.type === 'long' && y.date >= '2026-12-23'), { km: 8, type: 'tempo' });
+  assert.ok(Ilong.warn.some((w) => /Plus de sortie longue/.test(w)), Ilong.warn.join(','));
+  // apprentissage : une séance prise souvent remonte, la recommandation de tête écartée recule
+  const base = { prevHard: false, nextLong: false, recov: false, taper: false, phase: 'dev' };
+  const R0 = app.slRecommend(st, s2, { ctx, C: base, form: 70 });
+  const last = R0[R0.length - 1];
+  const R1 = app.slRecommend(st, s2, { ctx, C: base, form: 70, learn: { t: { [last.learn]: 3 }, s: { [R0[0].learn]: 3 } } });
+  assert.ok(R1.findIndex((c) => c.learn === last.learn) < R0.length - 1, 'prise souvent : remonte');
+  assert.ok(R1.findIndex((c) => c.learn === R0[0].learn) !== 0, 'écartée : n\'est plus en tête');
+  assert.ok(R1.find((c) => c.learn === last.learn).why.includes('Tu la choisis souvent'));
+  app.slLearn('seuil-2k'); assert.equal(app.ctx.state._lib_learn.t['seuil-2k'], 1);
 });

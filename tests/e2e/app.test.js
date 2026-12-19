@@ -943,9 +943,22 @@ test('choisir une autre séance : Modifier → catalogue par thème → une séa
   await page.click('#sl-pk-list details.sl-cat:not(:has(em.pre)) summary >> nth=0');
   await page.click('#sl-pk-list details.sl-cat[open] .sl-alt button >> nth=0');
   // aperçu : rien ne change avant « Prendre cette séance »
-  await page.waitForSelector('#sl-pv .sl-steps', { timeout: 10000 });
+  await page.waitForSelector('#sl-pv .sl-gm .sl-gs', { timeout: 10000 });
+  assert.match(await page.textContent('#sl-pv .sl-imp'), /Ta semaine avec cette séance.*km/s, 'impact sur la semaine');
   if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/preview.png' }); }
   assert.equal(await page.evaluate((k) => state[k], k), before[k], 'aperçu sans changement');
+  // comparer deux séances
+  await page.click('#sl-pv button:has-text("Comparer")');
+  await page.click('#sl-pk-list details.sl-cat[open] .sl-alt button >> nth=1');
+  await page.waitForSelector('#sl-pv .sl-gm', { timeout: 10000 });
+  await page.click('#sl-pv button:has-text("Comparer avec")');
+  await page.waitForSelector('#sl-cmpo .sl-cmp table', { timeout: 10000 });
+  assert.match(await page.textContent('#sl-cmpo'), /Allure de travail.*Ta semaine/s);
+  assert.equal(await page.locator('#sl-cmpo button:has-text("Prendre celle-ci")').count(), 2);
+  if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/compare.png' }); }
+  await page.click('#sl-cmpo button:has-text("Fermer et vider")');
+  await page.click('#sl-pk-list details.sl-cat[open] .sl-alt button >> nth=0');
+  await page.waitForSelector('#sl-pv .sl-gm .sl-gs', { timeout: 10000 });
   await page.click('#sl-pv button:has-text("Prendre cette séance")');
   await page.waitForSelector('#sl-ov', { timeout: 10000 });
   assert.equal(await page.locator('#sl-pv').count(), 0, 'aperçu fermé');
@@ -1049,9 +1062,9 @@ test('séances de pro : deux versions par séance (classique ou pro) dans le dé
   // détail de la prochaine séance clé
   const key = await page.evaluate(() => prSessions(state).filter((s) => s.x && s.x.lib && !s.done && (s.type === 'tempo' || s.type === 'frac')).sort((a, b) => a.date.localeCompare(b.date))[0].key);
   await page.evaluate((k) => openSessionDetail(k), key);
-  await page.waitForSelector('#sl-ov .sl-st', { timeout: 10000 });
+  await page.waitForSelector('#sl-ov .sl-gm .sl-gs', { timeout: 10000 });
   const det = await page.evaluate(() => document.getElementById('sl-ov').textContent);
-  assert.match(det, /Échauffement/); assert.match(det, /Pourquoi cette séance/); assert.match(det, /Réussie si/); assert.match(det, /\/km/);
+  assert.match(det, /Échauffement/); assert.match(det, /étape par étape/); assert.match(det, /Réussie si/); assert.match(det, /\/km/); assert.doesNotMatch(det, /Gammes|Ligne droite/, 'ni gammes ni lignes droites dans l\'échauffement');
   if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOTS + '/lib-detail.png' }); }
   // changer de séance pour une autre du même effet recherché (annulable)
   const alt = await page.locator('#sl-ov .sl-alt button').count();
