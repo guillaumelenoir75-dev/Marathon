@@ -540,6 +540,30 @@ function seasonFive(st, today){
   });
   return { n: sel.length ? prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n : 0 };
 }
+// demandé (21 déc.) : semaines à 5 séances au même volume (+10 % au plus par rapport à la dernière semaine de charge) — le footing
+// ajouté passe à 5 km et prend ses km aux deux autres footings : S10 65 → 57 km (lun 8, mer 6), S13 66 → 61 km (lun 9, mer 7),
+// S17 64 → 62 km ; séance de qualité et sortie longue inchangées ; le moteur ne les rallonge plus jusqu'à leur date (refus retenu) ;
+// une fois `_five_fix_v1`, annulable (kind ask)
+const SE_FIVE_FIX = [['2027-01-25', [8, 6]], ['2027-02-15', [9, 7]], ['2027-03-15', null]];
+function seasonFiveFix(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._five_fix_v1 || !st._five_v1) return null;
+  st._five_fix_v1 = today;
+  const S = prSessions(st), sel = [], R = st._plan_refused = Object.assign({}, st._plan_refused || {});
+  SE_FIVE_FIX.forEach(function(F){
+    const W = S.filter(function(x){ return !x.done && !x.skip && x.type === 'ef' && x.date && x.date >= today && prIso(prMonday(x.date)) === F[0]; })
+      .sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    const five = function(x){ return /5e séance/.test(x.detail || ''); }, want = [];
+    W.filter(five).forEach(function(x){ want.push([x, 5]); });
+    if(F[1]) W.filter(function(x){ return !five(x); }).slice(0, 2).forEach(function(x, i){ want.push([x, F[1][i]]); });
+    want.forEach(function(P){
+      const x = P[0], km = P[1]; if(!(+x.kmPlan > km)) return;
+      sel.push({ key: x.key, w: x.w, date: x.date, field: 'km', title: x.title, type: x.type, before: +x.kmPlan, after: km, reason: 'Semaine à 5 séances au même volume (+10 % au plus)' });
+      R[x.key + '|km|up'] = { at: today, until: x.date, title: x.title, t: 'Gardée à ' + km + ' km (5 séances au même volume)' };
+    });
+  });
+  return { n: sel.length ? prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n : 0 };
+}
 // demandé (21 déc.) : Evo SL et Boston en alternance pour l'entraînement (sorties longues entre elles, autres séances entre elles :
 // jamais la même paire deux jours de suite, la moins usée d'abord), Adios Pro pour les courses ; règles de paires mises à jour
 // pour les séances ajoutées ensuite ; une fois `_shoe_alt_v1`

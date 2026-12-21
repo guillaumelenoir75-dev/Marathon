@@ -249,6 +249,18 @@ test('audit du 21 déc. : 10 km à 10h30 et 39:50, semi 1:29:30 + règle de l\'o
   assert.equal(tue.length, 4); assert.ok(tue.every((s) => s.type === 'ef' && /5e séance/.test(s.detail)));
   assert.equal(tue.reduce((a, s) => a + s.kmPlan, 0), 27);
   assert.equal(S.filter((s) => !s.skip && app.prMonday(s.date).getTime() === app.prMonday('2027-02-16').getTime()).length, 5);
+  // semaines à 5 séances au même volume : footing ajouté à 5 km, km pris aux autres footings, hausse refusée jusqu'à la date
+  const wkKm = (m) => app.prSessions(st).filter((s) => !s.skip && app.prMonday(s.date).getTime() === app.prMonday(m).getTime()).reduce((a, s) => a + (+s.kmPlan || 0), 0);
+  const k10 = wkKm('2027-01-25'), k13 = wkKm('2027-02-15');
+  const f = app.seasonFiveFix(st, '2026-12-21'); assert.ok(f.n >= 4, J(f));
+  assert.equal(app.prSessions(st).filter((s) => /5e séance/.test(s.detail)).sort((a, b) => (a.date < b.date ? -1 : 1)).map((s) => s.kmPlan).join(','), '5,5,6,5', 'S14 inchangée');
+  const ef10 = app.prSessions(st).filter((s) => s.type === 'ef' && !/5e séance/.test(s.detail) && app.prMonday(s.date).getTime() === app.prMonday('2027-01-25').getTime()).sort((a, b) => (a.date < b.date ? -1 : 1)).map((s) => s.kmPlan);
+  assert.ok(ef10[0] <= 8 && ef10[1] <= 6, J(ef10));
+  assert.ok(wkKm('2027-01-25') < k10 && wkKm('2027-02-15') < k13);
+  assert.ok(Object.keys(st._plan_refused).some((k) => /\|km\|up$/.test(k)), 'hausse refusée');
+  assert.equal(app.seasonFiveFix(st, '2026-12-22'), null, 'une fois');
+  app.prUndoReview(st._plan_reviews.length - 1); assert.equal(wkKm('2027-01-25'), k10, 'annulable');
+  app.seasonFiveFix(Object.assign(st, { _five_fix_v1: null }), '2026-12-21');
   // 4. : chaussures
   const r = app.seasonShoeAlt(st, '2026-12-21'); assert.ok(r.n > 20, J(r));
   S = app.prSessions(st).filter((s) => !s.done && !s.skip && s.date >= '2026-12-21').sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -276,6 +288,7 @@ test('audit du 21 déc. : 10 km à 10h30 et 39:50, semi 1:29:30 + règle de l\'o
   const D = app.rmData(st, '2027-02-05'); assert.equal(D.target, 2390); assert.equal(D.src, 'ton objectif'); assert.equal(D.time, '10:30');
   // annulable : les footings du mardi
   app.prUndoReview(st._plan_reviews.length - 1);
+  app.prUndoReview(st._plan_reviews.findIndex((e) => !e.undone && (e.changes || []).length && e.changes.every((c) => c.field === 'add')));
   assert.equal(app.prSessions(st).filter((s) => !s.skip && /5e séance/.test(s.detail)).length, 0);
 });
 
