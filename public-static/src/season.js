@@ -564,6 +564,39 @@ function seasonFiveFix(st, today){
   });
   return { n: sel.length ? prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n : 0 };
 }
+// demandé (21 déc.) : jeudi 18 févr., « Seuil 3 × 8 min » → « Allure marathon 2 × 4 km » (13 km ; le seuil reste travaillé par le
+// rythme semi du 25 févr. et le semi, plus de mois sans allure marathon, et plus de test VMA possible 2 jours avant les 30 km) ;
+// footing du lundi 15 à 7 km (semaine à 62 km) ; course du 4 avril renommée « 🏆 Marathon de Paris » avec son objectif
+// (`paRaceGoalText`, recalé par paGoalSet si l'objectif change) ; une fois `_am18_v1`, annulable (kind ask)
+const SE_AM18 = { week: '2027-02-15', date: '2027-02-18', mon: 7 };
+function seasonAmFix(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._am18_v1 || !st._mara_v1) return null;
+  st._am18_v1 = today;
+  const S = prSessions(st), sel = [], ob = st.onboarding || {};
+  const tgt = prTimeSec(st.target_time || ob.target_time) || 11400, mp = prPace(Math.round(tgt / 42.195));
+  const W = S.filter(function(x){ return !x.done && !x.skip && x.date && x.date >= today && prIso(prMonday(x.date)) === SE_AM18.week; });
+  const q = W.filter(function(x){ return (x.type === 'tempo' || x.type === 'frac') && !prTestKeep(x); })
+    .sort(function(a, b){ return Math.abs(_seDays(a.date, SE_AM18.date)) - Math.abs(_seDays(b.date, SE_AM18.date)); })[0];
+  if(q){
+    const after = { t: 'Allure marathon 2 × 4 km', type: 'tempo', km: 13, d: '3 km EF · 2 × 4 km à ' + mp + ' /km (allure marathon) · récup 1 km EF · 1 km EF' };
+    sel.push({ key: q.key, w: q.w, date: q.date, field: 'session', title: q.title, type: q.type, before: { t: q.title, d: q.detail, km: q.kmPlan, type: q.type }, after: after, kind: 'rewrite', reason: 'Allure marathon à la place du seuil (demandé)' });
+    const mon = W.filter(function(x){ return x.type === 'ef' && !/5e séance/.test(x.detail || ''); }).sort(function(a, b){ return a.date < b.date ? -1 : 1; })[0];
+    if(mon && +mon.kmPlan > SE_AM18.mon){
+      sel.push({ key: mon.key, w: mon.w, date: mon.date, field: 'km', title: mon.title, type: mon.type, before: +mon.kmPlan, after: SE_AM18.mon, reason: 'Semaine gardée à 62 km' });
+      const R = st._plan_refused = Object.assign({}, st._plan_refused || {});
+      R[mon.key + '|km|up'] = { at: today, until: mon.date, title: mon.title, t: 'Gardée à ' + SE_AM18.mon + ' km' };
+    }
+  }
+  const race = typeof prepRace === 'function' ? prepRace() : null;
+  const M = S.filter(function(x){ return !x.done && x.type === 'race' && !(x.x && x.x._season) && race && x.date === race.date; })[0];
+  if(M && /marathon/i.test(ob.course || ob.race_name || '')){
+    const t = '🏆 Marathon de Paris', d = paRaceGoalText(tgt, 42.195) + ' · échauffement léger 2 km';
+    if(M.title !== t) sel.push({ key: M.key, w: M.w, date: M.date, field: 'title', title: M.title, type: M.type, before: M.title, after: t, reason: 'Course renommée (demandé)' });
+    if(M.detail !== d) sel.push({ key: M.key, w: M.w, date: M.date, field: 'detail', title: M.title, type: M.type, before: M.detail, after: d, reason: 'Objectif du jour J' });
+  }
+  return { n: sel.length ? prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n : 0 };
+}
 // demandé (21 déc.) : Evo SL et Boston en alternance pour l'entraînement (sorties longues entre elles, autres séances entre elles :
 // jamais la même paire deux jours de suite, la moins usée d'abord), Adios Pro pour les courses ; règles de paires mises à jour
 // pour les séances ajoutées ensuite ; une fois `_shoe_alt_v1`

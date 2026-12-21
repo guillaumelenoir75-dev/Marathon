@@ -316,6 +316,17 @@ function paGoalRule(st, cat, g, today, T){
   if((st._goal_check || {}).rule === GR.id || row[1] === g) return null;
   return { dir: row[1] < g ? 'up' : 'down', from: g, to: row[1], mid: T && T.race ? T.race.mid : row[1], cat: cat, rule: { id: GR.id, name: GR.name, t: t } };
 }
+// « objectif 3h10 (4'30/km) » : objectif écrit dans la consigne de la course, recalé quand l'objectif change (paGoalSet)
+function paRaceGoalText(sec, km){ sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return 'objectif ' + (h ? h + 'h' + String(m).padStart(2, '0') + (x ? ':' + String(x).padStart(2, '0') : '') : m + ':' + String(x).padStart(2, '0')) + ' (' + prPace(sec / km) + '/km)'; }
+function paRaceGoalSync(st, sec){
+  const R = typeof prepRace === 'function' ? prepRace() : null; if(!R || !R.date || !R.km) return;
+  prSessions(st).forEach(function(s){
+    if(s.done || s.type !== 'race' || (s.x && s.x._season) || s.date !== R.date || !/objectif \d+h\d\d(:\d\d)? \(\d+'\d\d\/km\)/.test(s.detail || '')) return;
+    let x = null; try { x = JSON.parse(st[s.key]); } catch(e) {} if(!x) return;
+    const P = String(x.d || '').split('|'); P[1] = P.slice(1).join('|').replace(/objectif \d+h\d\d(:\d\d)? \(\d+'\d\d\/km\)/, paRaceGoalText(sec, R.km));
+    x.d = P[0] + '|' + P[1]; st[s.key] = JSON.stringify(x);
+  });
+}
 const paHms = function(sec){ sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
 function paGoalSet(sec, keep){
   const today = prTodayIso(), a = typeof _prReview !== 'undefined' && _prReview && _prReview.a, g = a && a.goalCheck;
@@ -324,6 +335,7 @@ function paGoalSet(sec, keep){
     const t = paHms(sec); state.target_time = t;
     if(state.onboarding && typeof state.onboarding === 'object') state.onboarding = Object.assign({}, state.onboarding, { target_time: t });
     state._goal_check = { at: today, from: g ? g.from : null, to: sec, answer: 'changed' }; if(g && g.rule) state._goal_check.rule = g.rule.id;
+    try { paRaceGoalSync(state, sec); } catch(e) { if(typeof diagSilent === 'function') diagSilent(e, 'plan-adapt:paGoalSet'); }
   }
   save();
   if(typeof prHistoryChanged === 'function') prHistoryChanged();

@@ -261,6 +261,17 @@ test('audit du 21 déc. : 10 km à 10h30 et 39:50, semi 1:29:30 + règle de l\'o
   assert.equal(app.seasonFiveFix(st, '2026-12-22'), null, 'une fois');
   app.prUndoReview(st._plan_reviews.length - 1); assert.equal(wkKm('2027-01-25'), k10, 'annulable');
   app.seasonFiveFix(Object.assign(st, { _five_fix_v1: null }), '2026-12-21');
+  // jeudi 18 févr. : allure marathon à la place du seuil, lundi à 7 km, marathon renommé avec son objectif
+  const am = app.seasonAmFix(st, '2026-12-21'); assert.ok(am.n >= 3, J(am));
+  const W13 = app.prSessions(st).filter((s) => !s.skip && app.prMonday(s.date).getTime() === app.prMonday('2027-02-15').getTime());
+  const q13 = W13.find((s) => s.type === 'tempo');
+  assert.equal(q13.title, 'Allure marathon 2 × 4 km'); assert.equal(q13.kmPlan, 13); assert.match(q13.detail, /^3 km EF · 2 × 4 km à 4'30 \/km \(allure marathon\)/);
+  assert.ok(Math.min(...W13.filter((s) => s.type === 'ef' && !/5e séance/.test(s.detail)).map((s) => s.kmPlan)) <= 7);
+  const mara = () => app.prSessions(st).find((s) => s.type === 'race' && s.date === '2027-04-04');
+  assert.equal(mara().title, '🏆 Marathon de Paris'); assert.equal(mara().detail, "objectif 3h10 (4'30/km) · échauffement léger 2 km");
+  app.paRaceGoalSync(st, 11100); assert.equal(mara().detail, "objectif 3h05 (4'23/km) · échauffement léger 2 km", 'recalé avec l\'objectif');
+  app.paRaceGoalSync(st, 11400);
+  assert.equal(app.seasonAmFix(st, '2026-12-22'), null, 'une fois');
   // 4. : chaussures
   const r = app.seasonShoeAlt(st, '2026-12-21'); assert.ok(r.n > 20, J(r));
   S = app.prSessions(st).filter((s) => !s.done && !s.skip && s.date >= '2026-12-21').sort((a, b) => (a.date < b.date ? -1 : 1));
