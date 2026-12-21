@@ -4,7 +4,7 @@
 //    barre ∝ km, km) ; détail du jour touché (consigne, Modifier / Valider / Voir la séance / En parler au Coach, plan de course,
 //    renfo guidé). Moteur : psWeekLanes(st, w, today), psWeeks(st).
 //  • Plan de course (openRacePlan) : temps visé en grand sur carte claire, Objectif / Réaliste / Mon temps, allure km par km en
-//    barres, tuiles Météo / Échauffement / Boire (psRaceTop, appelé par _pdRaceRender).
+//    barres, tuiles Météo / Échauffement / Boire (psRaceTop, settings-ui.js, appelé par _pdRaceRender).
 //  • Séance faite (openSessionPiste(key)) : km en grand, durée / allure / FC / cadence, allure par km en barres (au-dessus de la
 //    ligne = plus rapide que la consigne), ressenti 1-10 enregistré (perf.rpe → sessionChanged), analyse du Coach, image.
 //    Moteur : psSplitBars(splits, paceLo).
@@ -65,7 +65,21 @@ function psWeekLanes(st, w, today){
 
 // ─── Plan en couloirs ────────────────────────────────────────────────────────
 let _psPlan = { w: null, day: null };
-function psPlanRender(){
+const _psReduced = function(){ try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch(e) { return false; } };
+// bandeau des semaines : la semaine choisie au centre (sans animation au 1er affichage ou si l'écran est masqué)
+function _psCenter(el, smooth){
+  const strip = el && el.querySelector('.ps-weeks'), on = strip && strip.querySelector('.ps-wk.on'); if(!on) return;
+  if(!strip.clientWidth){ el._center = true; return; }   // Plan pas encore à l'écran : centré au prochain affichage
+  el._center = false;
+  const r = on.getBoundingClientRect(), r0 = strip.getBoundingClientRect();
+  const left = Math.max(0, Math.min(strip.scrollWidth - strip.clientWidth, strip.scrollLeft + (r.left - r0.left) - (strip.clientWidth - r.width) / 2));
+  if(Math.abs(strip.scrollLeft - left) < 2) return;
+  try { if(smooth && !_psReduced() && strip.scrollTo) strip.scrollTo({ left: left, behavior: 'smooth' }); else strip.scrollLeft = left; } catch(e) { strip.scrollLeft = left; }
+}
+// le bandeau n'est recréé que si les semaines changent : sa position de défilement est gardée, seule la semaine choisie bouge
+// opt : {go: semaine changée, dir: 1 / -1 (sens de l'entrée), pick: jour changé}
+function psPlanRender(opt){
+  opt = opt || {};
   const el = typeof document !== 'undefined' ? document.getElementById('plan-piste') : null; if(!el) return false;
   try {
     if(!(typeof phIsOn === 'function' && phIsOn()) || !state.plan_start_date){ el.style.display = 'none'; return false; }
@@ -75,27 +89,54 @@ function psPlanRender(){
     if(_psPlan.w == null || !weeks.some(function(x){ return x.w === _psPlan.w; })) _psPlan.w = weeks.some(function(x){ return x.w === cur; }) ? cur : weeks[0].w;
     const L = psWeekLanes(state, _psPlan.w, today); if(!L){ el.style.display = 'none'; return false; }
     if(_psPlan.day == null || _psPlan.day < 0 || _psPlan.day > 6){ const t = L.days.findIndex(function(D){ return D.today; }); _psPlan.day = t >= 0 ? t : Math.max(0, L.days.findIndex(function(D){ return D.items.length || D.renfo.length; })); }
+    // le jour seul a changé : couloirs et carte du jour, rien d'autre
+    const body0 = el.querySelector('.ps-body');
+    if(opt.pick && body0 && body0.querySelector('.ps-lanes')){
+      body0.querySelectorAll('.ps-lane').forEach(function(b, i){ const on = i === _psPlan.day; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      const cw = body0.querySelector('.ps-cardw'); if(cw){ cw.innerHTML = psDayCard(L, L.days[_psPlan.day], today); _psAfter(el, cw); return true; }
+    }
     const fmt = function(d, o){ return new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', o); };
     const range = (L.mon.slice(5, 7) === L.sun.slice(5, 7) ? +L.mon.slice(8, 10) : fmt(L.mon, { day: 'numeric', month: 'short' })) + ' – ' + fmt(L.sun, { day: 'numeric', month: 'long' });
-    let h = '<div class="ps-hd"><div><p class="ps-eb">Semaine ' + L.w + ' / ' + weeks[weeks.length - 1].w + (L.w === cur ? ' · en cours' : '') + (L.phase ? ' · ' + _psE(L.phase) : '') + '</p><h2 class="ps-h">' + _psE(range) + '</h2></div>'
-      + '<p class="ps-km"><b>' + (L.kmDone && L.kmDone < L.km ? _psKm(L.kmDone) + '<i>/' + _psKm(L.km) + '</i>' : _psKm(L.km)) + '</b> km</p></div>';
-    h += '<div class="ps-weeks" role="group" aria-label="Semaines du plan">' + weeks.map(function(x){
-      return '<button type="button" class="ps-wk' + (x.w === L.w ? ' on' : '') + (x.w === cur ? ' cur' : '') + '" aria-pressed="' + (x.w === L.w) + '" onclick="psPlanGo(' + x.w + ')">S' + x.w + ' · ' + x.km + '</button>'; }).join('') + '</div>';
-    h += '<div class="ps-lanes">' + L.days.map(function(D, i){
+    const head = '<div><p class="ps-eb">Semaine ' + L.w + ' / ' + weeks[weeks.length - 1].w + (L.w === cur ? ' · en cours' : '') + (L.phase ? ' · ' + _psE(L.phase) : '') + '</p><h2 class="ps-h">' + _psE(range) + '</h2></div>'
+      + '<p class="ps-km"><b>' + (L.kmDone && L.kmDone < L.km ? _psKm(L.kmDone) + '<i>/' + _psKm(L.km) + '</i>' : _psKm(L.km)) + '</b> km</p>';
+    const body = '<div class="ps-lanes">' + L.days.map(function(D, i){
       return '<button type="button" class="ps-lane k-' + D.kind + (i === _psPlan.day ? ' on' : '') + (D.today ? ' today' : '') + (D.skip ? ' skip' : '') + '" aria-pressed="' + (i === _psPlan.day) + '" onclick="psPlanPick(' + i + ')" aria-label="' + _psE(D.d + ' ' + D.n + ' : ' + D.title + (D.km ? ', ' + _psKm(D.km) + ' km' : '') + (D.done ? ', fait' : '')) + '">'
         + '<span class="ps-day"><b>' + D.n + '</b><small>' + D.d + '</small></span>'
         + '<span class="ps-mid"><span class="ps-t">' + (D.done ? '<i class="ps-ok" aria-hidden="true">✓</i>' : '') + _psE(D.title) + '</span><span class="ps-bar"><i style="width:' + D.pct + '%"></i></span></span>'
-        + '<span class="ps-kmd">' + (D.km ? _psKm(D.km) + ' km' : '—') + '</span></button>'; }).join('') + '</div>';
-    h += psDayCard(L, L.days[_psPlan.day], today);
-    h += '<button type="button" class="ps-rf" onclick="showScreen(\'renfo\')"><span><b>Renforcement de la semaine</b><small>Exercices et séance guidée</small></span><i aria-hidden="true">›</i></button>';   // l'onglet Renfo est retiré en piste
-    h += '<p class="ps-sec">Toutes les semaines</p>';
-    el.innerHTML = h; if(typeof paChgFill === 'function') paChgFill();
-    // étapes de la séance du jour (module chargé à la demande, seulement quand le Plan est à l'écran)
-    const sc = document.getElementById('sc-plan'); if(sc && sc.style.display !== 'none' && el.querySelector('.ps-gs') && typeof slStepsFill === 'function') Promise.resolve(slStepsFill(el)).catch(function(){});
-    if(!el._sw){ el._sw = 1; _psSwipe(el); }
-    const on = el.querySelector('.ps-wk.on'); if(on && on.scrollIntoView && !_psPlan.scrolled){ _psPlan.scrolled = true; try { on.parentNode.scrollLeft = on.offsetLeft - 16; } catch(e) {} }
+        + '<span class="ps-kmd">' + (D.km ? _psKm(D.km) + ' km' : '—') + '</span></button>'; }).join('') + '</div>'
+      + '<div class="ps-cardw">' + psDayCard(L, L.days[_psPlan.day], today) + '</div>';
+    // bandeau : recréé seulement si la liste des semaines (ou la semaine en cours) a changé
+    const sig = weeks.map(function(x){ return x.w + ':' + x.km; }).join(',') + '|' + cur;
+    let strip = el.querySelector('.ps-weeks'), hd = el.querySelector('.ps-hd'), bd = el.querySelector('.ps-body');
+    const fresh = !strip || !hd || !bd || el._sig !== sig;
+    if(fresh){
+      const keep = strip ? strip.scrollLeft : null;
+      el.innerHTML = '<div class="ps-hd"></div><div class="ps-weeks" role="group" aria-label="Semaines du plan">' + weeks.map(function(x){
+          return '<button type="button" class="ps-wk' + (x.w === cur ? ' cur' : '') + '" data-w="' + x.w + '" aria-pressed="false" onclick="psPlanGo(' + x.w + ')">S' + x.w + ' · ' + x.km + '</button>'; }).join('') + '</div>'
+        + '<div class="ps-body"></div>'
+        + '<button type="button" class="ps-rf" onclick="showScreen(\'renfo\')"><span><b>Renforcement de la semaine</b><small>Exercices et séance guidée</small></span><i aria-hidden="true">›</i></button>'   // l'onglet Renfo est retiré en piste
+        + '<p class="ps-sec">Toutes les semaines</p>';
+      el._sig = sig; strip = el.querySelector('.ps-weeks'); hd = el.querySelector('.ps-hd'); bd = el.querySelector('.ps-body');
+      if(keep != null) strip.scrollLeft = keep;
+    }
+    strip.querySelectorAll('.ps-wk').forEach(function(b){ const on = +b.dataset.w === L.w; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    hd.innerHTML = head; bd.innerHTML = body;
+    bd.style.transform = ''; bd.style.transition = ''; bd.style.opacity = '';
+    bd.classList.remove('ps-in-l', 'ps-in-r');
+    if(opt.dir && !_psReduced()){ void bd.offsetWidth; bd.classList.add(opt.dir > 0 ? 'ps-in-r' : 'ps-in-l'); }
+    if(!el._sw){ el._sw = 1; _psSwipe(el);
+      // Plan affiché après coup (écran masqué au 1er rendu) : bandeau centré dès qu'il a sa largeur
+      try { if(typeof ResizeObserver === 'function') new ResizeObserver(function(){ if(el._center) _psCenter(el, false); }).observe(el); } catch(e) {}
+    }
+    if(fresh && !opt.go) _psCenter(el, false); else if(opt.go) _psCenter(el, true); else if(el._center) _psCenter(el, false);
+    _psAfter(el, bd);
     return true;
   } catch(e) { diagSilent(e, 'piste-screens:psPlanRender'); el.style.display = 'none'; return false; }
+}
+// après un rendu : pastilles de changement, étapes de la séance (module chargé seulement quand le Plan est à l'écran)
+function _psAfter(el, part){
+  if(typeof paChgFill === 'function') paChgFill();
+  const sc = document.getElementById('sc-plan'); if(sc && sc.style.display !== 'none' && part.querySelector('.ps-gs') && typeof slStepsFill === 'function') Promise.resolve(slStepsFill(part)).catch(function(){});
 }
 function psDayCard(L, D, today){
   const ro = typeof _prepView !== 'undefined' && _prepView && !_prepView.next, coach = typeof coachAI === 'function' && coachAI();
@@ -126,45 +167,45 @@ function psDayCard(L, D, today){
   });
   return h + '</div>';
 }
-function psPlanGo(w){ _psPlan.w = w; _psPlan.day = null; psPlanRender(); }
-// glisser à gauche / à droite sur les couloirs = semaine suivante / précédente
+function psPlanGo(w, dir){
+  if(w == null) return;
+  const d = dir || (_psPlan.w != null && w !== _psPlan.w ? (w > _psPlan.w ? 1 : -1) : 0);
+  if(w === _psPlan.w){ const el = document.getElementById('plan-piste'); if(el) _psCenter(el, true); return; }
+  _psPlan.w = w; _psPlan.day = null; psPlanRender({ go: true, dir: d });
+}
+// semaine d'à côté (-1 / 1) : rien au-delà de la première ou de la dernière
+function psPlanStep(k){ const W = psWeeks(state).map(function(x){ return x.w; }), n = W[W.indexOf(_psPlan.w) + k]; if(n != null) psPlanGo(n, k); return n != null; }
+// glisser à gauche / à droite sur la semaine (couloirs et carte du jour) = semaine suivante / précédente ; la semaine suit le doigt,
+// résiste aux bords, revient en place sous le seuil ; le toucher qui termine un glissé n'ouvre rien
 function _psSwipe(el){
-  let x0 = null, y0 = 0, dx = 0, dy = 0;
-  el.addEventListener('touchstart', function(e){ const t = e.touches && e.touches[0]; x0 = t && t.clientX > 30 && e.target.closest && e.target.closest('.ps-lanes') ? t.clientX : null; if(t){ y0 = t.clientY; dx = dy = 0; } }, { passive: true });
-  el.addEventListener('touchmove', function(e){ const t = e.touches && e.touches[0]; if(x0 != null && t){ dx = t.clientX - x0; dy = t.clientY - y0; } }, { passive: true });
-  el.addEventListener('touchend', function(){
-    if(x0 == null) return; x0 = null; if(Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * .6) return;
-    const W = psWeeks(state).map(function(x){ return x.w; }), n = W[W.indexOf(_psPlan.w) + (dx < 0 ? 1 : -1)]; if(n) psPlanGo(n);
+  let x0 = null, y0 = 0, dx = 0, dy = 0, lock = null, bd = null;
+  const reset = function(anim){ if(!bd) return; bd.style.transition = anim && !_psReduced() ? 'transform .2s ease-out, opacity .2s ease-out' : ''; bd.style.transform = ''; bd.style.opacity = ''; };
+  el.addEventListener('touchstart', function(e){
+    const t = e.touches && e.touches[0]; bd = el.querySelector('.ps-body');
+    x0 = t && e.touches.length === 1 && t.clientX > 30 && e.target.closest && e.target.closest('.ps-body') ? t.clientX : null;
+    if(t){ y0 = t.clientY; dx = dy = 0; lock = null; } el._swipedAt = 0;   // nouveau toucher : rien à ignorer
   }, { passive: true });
+  el.addEventListener('touchmove', function(e){
+    const t = e.touches && e.touches[0]; if(x0 == null || !t || !bd) return;
+    dx = t.clientX - x0; dy = t.clientY - y0;
+    if(lock == null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if(lock !== 'x') return;
+    const W = psWeeks(state).map(function(x){ return x.w; }), i = W.indexOf(_psPlan.w), edge = (dx > 0 && i <= 0) || (dx < 0 && i >= W.length - 1);
+    bd.style.transition = ''; bd.style.transform = 'translateX(' + Math.round(dx * (edge ? .25 : .6)) + 'px)'; bd.style.opacity = String(1 - Math.min(.35, Math.abs(dx) / 900));
+  }, { passive: true });
+  const end = function(){
+    if(x0 == null) return; x0 = null;
+    if(lock !== 'x'){ reset(false); return; }
+    el._swipedAt = Date.now();
+    if(Math.abs(dx) < 60 || !psPlanStep(dx < 0 ? 1 : -1)) reset(true);
+  };
+  el.addEventListener('touchend', end, { passive: true });
+  el.addEventListener('touchcancel', function(){ x0 = null; reset(true); }, { passive: true });
+  // un glissé ne vaut pas un toucher : le « clic » qui le suit est ignoré
+  el.addEventListener('click', function(e){ if(el._swipedAt && Date.now() - el._swipedAt < 400 && e.target.closest && e.target.closest('.ps-body')){ e.stopPropagation(); e.preventDefault(); el._swipedAt = 0; } }, true);
 }
-function psPlanPick(i){ _psPlan.day = i; psPlanRender(); }
+function psPlanPick(i){ if(i === _psPlan.day) return; _psPlan.day = i; psPlanRender({ pick: true }); }
 function psRenfoGo(r){ showScreen('renfo', r); setTimeout(function(){ if(typeof openRenfoGuide === 'function') openRenfoGuide(); }, 350); }
-
-// ─── Plan de course du jour J : haut de la fenêtre (temps, choix, km par km, 3 tuiles) ──
-function psRaceRows(sp, avg){
-  const n = sp.length, last = sp[n - 1] || { km: 0 }, dist = last.km || 1;
-  const keep = sp.filter(function(x, i){ return n <= 22 || i === n - 1 || i === 0 || Math.round(x.km) % 5 === 0 && x.km === Math.round(x.km); });
-  return keep.map(function(x, i){
-    const slow = x.pace > avg * 1.005, end = x.km > dist * 0.8;
-    return { km: x.km === last.km && x.km !== Math.round(x.km) ? String(x.km).replace('.', ',') : String(Math.round(x.km)), pace: x.pace, cum: x.cum, w: Math.round(x.km / dist * 100), cls: slow && x.km <= 3 ? 'start' : end ? 'end' : 'mid', fin: x === last };
-  });
-}
-function psRaceTop(o){
-  _psCss();
-  const T = typeof phTime === 'function' ? phTime : prTime, P = o.P, I = o.I, sp = o.sp, tgt = o.tgt, avg = tgt / I.dist, long = I.cat === 'Marathon' || I.cat === 'Semi-marathon';
-  const ch = function(m, l, t){ return '<button type="button" class="ps-ch' + (P.mode === m ? ' on' : '') + '" aria-pressed="' + (P.mode === m) + '" onclick="_pdRace.mode=\'' + m + '\';_pdRaceRender()' + (m === 'custom' ? ';setTimeout(function(){const e=document.getElementById(\'pd-custom\');if(e)e.focus();},50)' : '') + '"><small>' + l + '</small><b>' + t + '</b></button>'; };
-  let h = '<div class="ps-race"><div class="ps-rh"><div><small>' + _psE(I.R.name) + ' · ton temps</small><b>' + T(tgt) + '</b></div><div class="ps-ra"><small>Allure</small><b>' + prPace(avg) + ' /km</b></div></div>'
-    + '<div class="ps-chs" role="group" aria-label="Temps visé">' + (I.goal ? ch('goal', 'Objectif', T(I.goal)) : '') + (I.real ? ch('real', 'Réaliste', T(I.real)) : '') + ch('custom', 'Mon temps', P.custom ? T(P.custom) : 'à saisir') + '</div></div>';
-  h += o.custom || '';
-  h += o.notes || '';
-  h += '<div class="ps-splits">' + psRaceRows(sp, avg).map(function(r){
-    return '<div class="ps-sr' + (r.fin ? ' fin' : '') + '"><span class="ps-sk">' + (r.fin ? '🏁' : r.km) + '</span><span class="ps-sb"><i class="' + r.cls + '" style="width:' + r.w + '%"></i></span><span class="ps-sp ' + r.cls + '">' + prPace(r.pace) + '</span><span class="ps-sc">' + T(r.cum) + '</span></div>'; }).join('')
-    + (o.pacNote ? '<p class="ps-note">' + o.pacNote + '</p>' : '') + '</div>';
-  const warm = I.cat === 'Marathon' ? '10 min léger' : I.cat === 'Semi-marathon' ? '15 min + 3 LD' : '20 min + 5 LD';
-  const fuel = I.cat === 'Marathon' ? 'Gel / 35 min' : I.cat === 'Semi-marathon' ? '1 gel km 10' : 'Eau au ravito';
-  h += '<div class="ps-tiles"><div><small>Météo</small><b>' + (o.wx && typeof o.wx.temp === 'number' ? Math.round(o.wx.temp) + '°' : o.wx && typeof o.wx.t === 'number' ? Math.round(o.wx.t) + '°' : I.days > 7 ? 'À J-7' : '—') + '</b></div><div><small>Échauffement</small><b>' + warm + '</b></div><div><small>' + (long ? 'Ravito' : 'Boire') + '</small><b>' + fuel + '</b></div></div>';
-  return h;
-}
 
 // ─── Séance faite : openSessionPiste (piste-ui.js, chargé à la demande) ───
 
@@ -230,9 +271,11 @@ function _psCss(){
     + '.ps-eb{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#E0603A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
     + '.ps-h{margin:2px 0 0;font-size:23px;font-weight:800;letter-spacing:-.02em;color:#F2F4F8;line-height:1.15;}'
     + '.ps-km{margin:0;font-size:13px;font-weight:700;color:#9AA6BF;white-space:nowrap;}.ps-km b{font-family:' + BS + ';font-weight:900;font-size:38px;line-height:.9;color:#F2F4F8;}.ps-km i{font-style:normal;font-size:22px;color:#9AA6BF;}'
-    + '.ps-weeks{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;}.ps-weeks::-webkit-scrollbar{display:none;}'
+    + '.ps-weeks{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}.ps-weeks::-webkit-scrollbar{display:none;}'
     + '.ps-wk{flex:0 0 auto;height:40px;padding:0 12px;border-radius:12px;border:1px solid #24304D;background:transparent;color:#9AA6BF;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;}'
-    + '.ps-wk.cur{color:#F2F4F8;}.ps-wk.on{border-color:#E0603A;background:rgba(224,96,58,.14);color:#F2F4F8;font-weight:800;}'
+    + '.ps-wk.cur{color:#F2F4F8;}.ps-wk.on{border-color:#E0603A;background:rgba(224,96,58,.14);color:#F2F4F8;font-weight:800;}.ps-wk{transition:background-color .15s,border-color .15s,color .15s;-webkit-tap-highlight-color:transparent;}'
+    + '.ps-body{display:flex;flex-direction:column;gap:12px;touch-action:pan-y;will-change:transform;}.ps-cardw{display:flex;flex-direction:column;}.ps-in-r{animation:psInR .22s ease-out;}.ps-in-l{animation:psInL .22s ease-out;}'
+    + '@keyframes psInR{from{opacity:0;transform:translateX(28px);}to{opacity:1;transform:none;}}@keyframes psInL{from{opacity:0;transform:translateX(-28px);}to{opacity:1;transform:none;}}@media (prefers-reduced-motion:reduce){.ps-in-r,.ps-in-l{animation:none;}.ps-wk{transition:none;}}'
     + '.ps-lanes{display:flex;flex-direction:column;gap:6px;}'
     + '.ps-lane{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 10px;border-radius:14px;background:#111A2E;border:1px solid #1E2944;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 24px rgba(0,0,0,.45);color:#F2F4F8;font:inherit;text-align:left;cursor:pointer;width:100%;}'
     + '.ps-lane.on{background:linear-gradient(180deg,#1C2645 0%,#141D36 100%);border:1px solid #2A3760;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 18px 40px rgba(0,0,0,.6);}.ps-lane.today .ps-day small{color:#E0603A;}'
@@ -251,21 +294,7 @@ function _psCss(){
     + '.ps-b.pri{border:none;background:#E0603A;color:#0E1424;font-weight:800;}.ps-b.wide{width:100%;}'
     + '.ps-wide{height:44px;border:none;border-radius:14px;background:#F2F4F8;color:#0E1424;font:inherit;font-size:14px;font-weight:800;cursor:pointer;margin-top:4px;}'
     + '.ps-sec{margin:6px 0 -4px;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9AA6BF;}'
-    // plan de course
-    + '.ps-race{background:#F2F4F8;color:#0E1424;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px;}'
-    + '.ps-rh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;}.ps-rh>div{display:flex;flex-direction:column;min-width:0;}'
-    + '.ps-rh small{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#3A4559;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
-    + '.ps-rh b{font-family:' + BS + ';font-weight:900;font-size:60px;line-height:.9;}.ps-ra{text-align:right;align-items:flex-end;}.ps-ra b{font-family:Manrope,sans-serif;font-size:19px;font-weight:800;line-height:1.2;white-space:nowrap;}'
-    + '.ps-chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;}'
-    + '.ps-ch{height:50px;border:none;border-radius:12px;background:#E3E7EF;color:#0E1424;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;}.ps-ch small{font-size:11px;font-weight:700;}.ps-ch b{font-size:15px;font-weight:800;}'
-    + '.ps-ch.on{background:#0E1424;color:#F2F4F8;}'
-    + '.ps-splits{background:#111A2E;border:1px solid #1E2944;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 24px rgba(0,0,0,.45);border-radius:22px;padding:8px 14px;display:flex;flex-direction:column;}'
-    + '.ps-sr{display:flex;align-items:center;gap:10px;height:34px;border-bottom:1px solid #24304D;}.ps-sr.fin{border-bottom:none;}'
-    + '.ps-sk{width:24px;font-family:' + BS + ';font-weight:800;font-size:18px;color:#9AA6BF;}.ps-sb{flex:1;height:6px;border-radius:3px;background:#24304D;overflow:hidden;}.ps-sb i{display:block;height:100%;border-radius:3px;background:#8AA0D8;}'
-    + '.ps-sb i.start{background:#4FB3D9;}.ps-sb i.end{background:#E0603A;}.ps-sp{width:46px;text-align:right;font-size:14px;font-weight:800;color:#F2F4F8;font-variant-numeric:tabular-nums;}.ps-sp.start{color:#4FB3D9;}'
-    + '.ps-sc{width:62px;text-align:right;font-size:13px;font-weight:600;color:#C2CADB;font-variant-numeric:tabular-nums;}'
-    + '.ps-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}.ps-tiles>div{background:#111A2E;border:1px solid #1E2944;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 24px rgba(0,0,0,.45);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;}'
-    + '.ps-tiles small,.ps-t4 small{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9AA6BF;}.ps-tiles b{font-size:14px;font-weight:800;color:#F2F4F8;}'
+    + '.ps-t4 small{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9AA6BF;}'
     + '.ps-note{margin:8px 0 4px;font-size:12px;color:#C2CADB;line-height:1.45;}'
     
     + '.ps-t4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}.ps-t4>div{background:#111A2E;border:1px solid #1E2944;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 24px rgba(0,0,0,.45);border-radius:14px;padding:10px;display:flex;flex-direction:column;min-width:0;}.ps-t4 b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
@@ -276,7 +305,6 @@ function _psCss(){
     + '#stats-piste{flex-direction:column;gap:12px;margin:calc(env(safe-area-inset-top,0px)) 0 14px;color:#F2F4F8;}#stats-piste .ps-eb{color:#9AA6BF;}'
     + '#stats-piste>.ps-box:first-of-type{background:radial-gradient(120% 80% at 100% 0%,rgba(224,96,58,.16),rgba(224,96,58,0) 55%),linear-gradient(180deg,#1C2645,#141D36);border:1px solid #2A3760;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 18px 40px rgba(0,0,0,.6);}'
     + '.ps-rt>div.on{background:linear-gradient(180deg,#1C2645 0%,#141D36 100%);border:1px solid #2A3760;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 18px 40px rgba(0,0,0,.6);border-color:#E0603A!important;}.ps-zr i{box-shadow:0 0 8px rgba(0,0,0,.4);}'
-    + P + ' #pd-race .modal-scroll-body{background:#070B16!important;}'
     + '.ps-lv{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;}.ps-lv p{margin:0;display:flex;align-items:baseline;gap:10px;}.ps-lv p b{font-family:' + BS + ';font-weight:900;font-size:56px;line-height:.85;}'
     + '.ps-lv p span{font-size:13.5px;font-weight:800;color:#5BD08A;}.ps-lv p span.down{color:#E8A33D;}'
     + '.ps-seg{display:flex;gap:4px;background:#0A1020;box-shadow:inset 0 2px 6px rgba(0,0,0,.65),inset 0 -1px 0 rgba(255,255,255,.04);border-radius:12px;padding:3px;}.ps-seg button{height:38px;min-width:50px;border:none;border-radius:10px;background:transparent;color:#9AA6BF;font:inherit;font-size:13px;font-weight:800;cursor:pointer;}.ps-seg button.on{background:#F2F4F8;color:#0E1424;}'

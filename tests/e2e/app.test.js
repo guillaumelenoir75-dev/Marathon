@@ -2262,6 +2262,32 @@ test('Plan plus fluide : le jour montre la séance et ses étapes, une fiche ave
   const w0 = await page.textContent('#plan-piste .ps-eb');
   await swipe('#plan-piste .ps-lane:nth-child(3)', 300, 300, 120, 305); await page.waitForTimeout(300);
   assert.notEqual(await page.textContent('#plan-piste .ps-eb'), w0, 'autre semaine');
+  // bandeau des semaines : jamais recréé en changeant de semaine, la semaine choisie au centre (ou au bord atteignable)
+  const centered = () => page.evaluate(() => { const s = document.querySelector('#plan-piste .ps-weeks'), on = s.querySelector('.ps-wk.on');
+    const r = on.getBoundingClientRect(), r0 = s.getBoundingClientRect(), c = r.left + r.width / 2 - (r0.left + r0.width / 2), max = s.scrollWidth - s.clientWidth, edge = (c > 0 && s.scrollLeft >= max - 2) || (c < 0 && s.scrollLeft <= 2);   // au bord : aussi centrée que possible
+    return { ok: Math.abs(c) < 3 || edge, vis: r.left >= r0.left - 1 && r.right <= r0.right + 1, keep: s.dataset.keep, over: s.scrollWidth > s.clientWidth, w: on.dataset.w, c: Math.round(c), sl: s.scrollLeft }; });
+  assert.ok((await centered()).ok, 'semaine suivante centrée après le glissé');
+  // bandeau rétréci : les semaines du jeu de test débordent comme sur une vraie prépa
+  await page.evaluate(() => { const s = document.querySelector('#plan-piste .ps-weeks'); s.dataset.keep = '1'; s.style.maxWidth = '150px'; s.style.margin = '0'; });
+  await page.click('#plan-piste .ps-wk:last-child'); await page.waitForTimeout(700);
+  let C = await centered(); assert.ok(C.ok && C.over && C.vis, 'dernière semaine au centre ' + JSON.stringify(C)); assert.equal(C.keep, '1', 'bandeau gardé');
+  await page.click('#plan-piste .ps-wk:nth-child(2)'); await page.waitForTimeout(700);
+  C = await centered(); assert.ok(C.ok && C.vis && Math.abs(C.c) < 3, 'S2 au centre ' + JSON.stringify(C)); assert.equal(C.w, '2'); assert.equal(C.keep, '1');
+  // un nouveau rendu du Plan (enregistrement) ne bouge ni la semaine choisie ni le bandeau
+  const sl0 = await page.evaluate(() => document.querySelector('#plan-piste .ps-weeks').scrollLeft);
+  await page.evaluate(() => renderPlan()); await page.waitForTimeout(200);
+  assert.match(await page.textContent('#plan-piste .ps-eb'), /^Semaine 2 /);
+  assert.equal(await page.evaluate(() => document.querySelector('#plan-piste .ps-weeks').scrollLeft), sl0);
+  // glisser sur la carte du jour : semaine suivante aussi ; petit glissé = retour en place ; rien au-delà de la 1re semaine
+  await swipe('#plan-piste .ps-cardw', 300, 500, 120, 505); await page.waitForTimeout(400);
+  assert.match(await page.textContent('#plan-piste .ps-eb'), /^Semaine 3 /);
+  await swipe('#plan-piste .ps-cardw', 300, 500, 270, 502); await page.waitForTimeout(400);
+  assert.match(await page.textContent('#plan-piste .ps-eb'), /^Semaine 3 /);
+  assert.equal(await page.evaluate(() => document.querySelector('#plan-piste .ps-body').style.transform), '', 'revenue en place');
+  await page.evaluate(() => psPlanGo(1)); await page.waitForTimeout(300);
+  await swipe('#plan-piste .ps-lane:nth-child(3)', 120, 300, 320, 305); await page.waitForTimeout(400);
+  assert.match(await page.textContent('#plan-piste .ps-eb'), /^Semaine 1 /, 'pas avant la 1re semaine');
+  assert.equal(await page.evaluate(() => document.querySelector('#plan-piste .ps-body').style.transform), '');
   // Changer depuis la carte du jour : le catalogue s'ouvre directement
   await page.evaluate(() => psPlanGo(getEffectiveCW())); await page.click('#plan-piste .ps-lane:nth-child(' + (i + 1) + ')');
   await page.click('#plan-piste .ps-btns button:has-text("Changer")');

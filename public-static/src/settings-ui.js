@@ -512,3 +512,125 @@ function _nsCss(){
   document.head.appendChild(s);
 }
 
+// ─── Plan de course (sorti du bundle : la fenêtre ne s'ouvre qu'au toucher, openRacePlan) ───
+function _pdRaceTarget(){
+  const P = _pdRace, I = P.I;
+  return P.mode === 'custom' && P.custom ? P.custom : P.mode === 'real' && I.real ? I.real : I.goal || I.real;
+}
+function _pdRaceRender(){
+  const box = document.getElementById('pd-race-c'); if(!box || !_pdRace) return;
+  const P = _pdRace, I = P.I, cat = I.cat, long = cat === 'Marathon' || cat === 'Semi-marathon';
+  const wx = I.days >= 0 && I.days <= 7 && P.wx ? prWxAt(I.R.date, I.time, P.wx) : null, adj = prWxAdj(wx);
+  let target = _pdRaceTarget(); if(!target){ box.innerHTML = '<p class="pd-note">Ajoute un objectif ou des records pour calculer ton plan de course.</p>'; return; }
+  const tgtWx = adj.pct >= 1 ? target * (1 + adj.pct / 100) : target;
+  const pac = (state._recette || {}).pacing, sp = prRaceSplits(tgtWx, I.dist, pac && pac.start); P.splits = sp; P.target = tgtWx;
+  const mk = function(m, l, t){ return '<button type="button" class="pd-seg' + (P.mode === m ? ' on' : '') + '" onclick="_pdRace.mode=\'' + m + '\';_pdRaceRender()"><b>' + l + '</b><small>' + t + '</small></button>'; };
+  let h = '<div class="pd-segs">' + (I.goal ? mk('goal', 'Objectif', prTime(I.goal)) : '') + (I.real ? mk('real', 'Réaliste', prTime(I.real)) : '')
+    + '<button type="button" class="pd-seg' + (P.mode === 'custom' ? ' on' : '') + '" onclick="_pdRace.mode=\'custom\';_pdRaceRender();setTimeout(function(){const e=document.getElementById(\'pd-custom\');if(e)e.focus();},50)"><b>Mon temps</b><small>' + (P.custom ? prTime(P.custom) : 'à saisir') + '</small></button></div>';
+  const custom = P.mode === 'custom' ? '<div class="pd-card"><label class="pd-lab">Temps visé<input id="pd-custom" inputmode="numeric" placeholder="' + (long ? 'h:mm:ss' : 'mm:ss') + '" value="' + (P.custom ? prTime(P.custom) : '') + '" oninput="if(typeof prFmtTimeInput===\'function\')prFmtTimeInput(this)" onchange="_pdCustom(this.value)"></label></div>' : '';
+  h += custom;
+  const notes = (I.real && P.mode !== 'real' ? '<p class="pd-note">' + (target < I.real * 0.985 ? '⚠️ Plus rapide que ton niveau actuel (' + prTime(I.real) + ') : départ très prudent, accélère seulement après la mi-course si tout va bien.' : '✓ Cohérent avec ton niveau actuel (' + prTime(I.real) + ').') + '</p>' : '')
+    + (adj.pct >= 1 ? '<p class="pd-note pd-warm">🌡️ Prévision ' + prEsc(P.wxWhere || '') + ' : ' + prEsc(adj.why) + ' : allures +' + prV(adj.pct) + ' % (' + prTime(target) + ' → ' + prTime(tgtWx) + ').</p>' : wx ? '<p class="pd-note">🌤️ Prévision ' + prEsc(P.wxWhere || '') + ' : ' + Math.round(wx.t) + ' °C, vent ' + Math.round(wx.w) + ' km/h, conditions favorables.</p>' : '');
+  h += '<div class="pd-card pd-hero"><div><small>Temps visé</small><b>' + prTime(tgtWx) + '</b></div><div><small>Allure moyenne</small><b>' + prPace(tgtWx / I.dist) + '<i>/km</i></b></div>' + notes + '</div>';
+  // passages (thème Piste de nuit : haut de la fenêtre redessiné, piste-screens.js psRaceTop)
+  const _pacNote = pac && pac.start ? '🐢 D\'après ta dernière course : ' + prEsc(pac.why) + ' — départ plus prudent sur les 2 premiers km.' : 'Départ un peu plus lent, régularité jusqu\'à la mi-course, puis on relance : finir plus vite qu\'on est parti.';
+  if(typeof phIsOn === 'function' && phIsOn() && typeof psRaceTop === 'function') h = psRaceTop({ P: P, I: I, sp: sp, tgt: tgtWx, wx: wx, custom: custom, notes: notes ? '<div class="pd-card">' + notes + '</div>' : '', pacNote: _pacNote });
+  else {
+    const marks = sp.filter(function(x, i){ return i === sp.length - 1 || (I.dist <= 10 ? true : I.dist <= 22 ? (i + 1) % 2 === 1 || i === 0 : (i + 1) % 5 === 0); });
+    h += '<p class="pd-sec">Allure km par km</p><div class="pd-card pd-splits"><table><thead><tr><th>Km</th><th>Allure</th><th>Passage</th></tr></thead><tbody>'
+      + marks.map(function(x, i){ return '<tr' + (x.km === sp[sp.length - 1].km ? ' class="fin"' : '') + '><td>' + (x.km === sp[sp.length - 1].km ? '🏁 ' + String(x.km).replace('.', ',') : x.km) + '</td><td>' + prPace(x.pace) + '</td><td>' + prTime(x.cum) + '</td></tr>'; }).join('') + '</tbody></table>'
+      + '<p class="pd-note">Départ un peu plus lent (+' + Math.round(sp[0].pace - tgtWx / I.dist) + ' s au 1er km), régularité jusqu\'à la mi-course, puis on relance légèrement : finir plus vite qu\'on est parti.</p>'
+      + (pac && pac.start ? '<p class="pd-note pd-warm">🐢 D\'après ta dernière course : ' + prEsc(pac.why) + ' — départ encore plus prudent sur les 2 premiers km.</p>' : '') + '</div>';
+  }
+  // échauffement, ravitaillement, consignes
+  const warm = cat === 'Marathon' ? '8-10 min de footing très léger + 2 lignes droites, 20 min avant le départ. Garde de l\'énergie : les premiers km servent d\'échauffement.'
+    : cat === 'Semi-marathon' ? '12-15 min de footing + 3 accélérations progressives de 80 m + 1 min à allure course, à finir 10 min avant le départ.'
+    : '15-20 min de footing + 4-5 accélérations de 80-100 m + 2 min à allure course, à finir 5-10 min avant le départ.';
+  const fuel = cat === 'Marathon' ? 'Gel toutes les ~35-40 min : vers les km 8, 15, 22, 29 et 35, avec de l\'eau. Boire à chaque ravito, par petites gorgées.'
+    : cat === 'Semi-marathon' ? '1 gel vers le km 10-12 (≈ 45-50 min), avec de l\'eau. Quelques gorgées aux ravitos, surtout s\'il fait chaud.'
+    : 'Pas de gel nécessaire. Bien boire avant (500 ml dans les 2 h) ; un verre d\'eau au ravito s\'il fait chaud.';
+  const pre = 'Dernier vrai repas 3 h avant (glucides, peu de fibres). Café possible 45-60 min avant si tu en as l\'habitude. Rien de nouveau le jour J.';
+  const cues = cat === 'Marathon' ? ['Km 1-10 : facile, ne gagne pas de temps', 'Km 10-30 : régularité, mange et bois', 'Km 30-42 : la course commence, relance'] : cat === 'Semi-marathon' ? ['Km 1-5 : contrôle, laisse partir les autres', 'Km 5-15 : régularité, en rythme', 'Km 15-21 : relance progressive jusqu\'à l\'arrivée'] : ['Km 1-2 : contrôle, ne pars pas trop vite', 'Km 3-7 : régularité, souffle maîtrisé', 'Km 8-10 : tout donner, finir fort'];
+  h += '<p class="pd-sec">Le jour J</p><div class="pd-card pd-list"><p><span>🔥</span><b>Échauffement</b>' + warm + '</p><p><span>🍌</span><b>Avant</b>' + pre + '</p><p><span>💧</span><b>Ravitaillement</b>' + fuel + '</p><p><span>🧠</span><b>En course</b>' + cues.join(' · ') + '</p></div>';
+  // gels à tester en sortie longue (ancienne « Stratégie gels » de Statistiques) : semi et marathon
+  if(long && typeof gels !== 'undefined' && gels.length){
+    const gl = gels.filter(function(g){ return typeof g.km === 'number' && (cat === 'Marathon' || g.km <= 20); });
+    if(gl.length) h += '<p class="pd-sec">Gels en sortie longue <span>pour habituer ton ventre avant le jour J</span></p><div class="pd-card pd-splits"><table><thead><tr><th>Sortie</th><th>Gels</th><th>Quand</th></tr></thead><tbody>'
+      + gl.map(function(g){ return '<tr><td>' + g.km + ' km</td><td>' + g.nb + '</td><td>' + prEsc(g.t) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  }
+  // carte mémo
+  const memo = sp.filter(function(x, i){ return i === sp.length - 1 || [1, 3, 5, 7, 10, 15, 21, 25, 30, 35, 40].indexOf(Math.round(x.km)) >= 0 && x.km === Math.round(x.km); });
+  h += '<p class="pd-sec">Carte mémo <span>capture d\'écran à garder sur toi</span></p><div class="pd-memo"><p class="pd-memo-h">' + prEsc(I.R.name) + ' · ' + prTime(tgtWx) + '</p><div class="pd-memo-g">'
+    + memo.map(function(x){ return '<div><small>' + (x.km === sp[sp.length - 1].km ? 'Arrivée' : 'km ' + x.km) + '</small><b>' + prTime(x.cum) + '</b></div>'; }).join('') + '</div><p class="pd-memo-f">Allure ' + prPace(tgtWx / I.dist) + '/km · départ ' + prPace(sp[0].pace) + ' · ' + (long ? 'gel ' + (cat === 'Marathon' ? 'km 8-15-22-29-35' : 'km 10-12') : 'finir fort') + '</p></div>';
+  if(typeof isAdmin === 'function' && isAdmin()) h += '<button type="button" class="pd-btn sec" onclick="saveRacePlan(true)">📡 Utiliser ce plan pour le suivi en direct</button>';
+  box.innerHTML = h;
+}
+function _pdCustom(v){
+  const s = prTimeSec(v), d = _pdRace && _pdRace.I.dist; if(!s || !d) return;
+  const pace = s / d;
+  if(pace < 150 || pace > 600){ alert('Temps peu probable sur ' + String(d).replace('.', ',') + ' km (' + prPace(pace) + '/km) : saisis un temps entre ' + prTime(d * 150) + ' et ' + prTime(d * 600) + '.'); return; }
+  _pdRace.custom = s; _pdRaceRender();
+}
+function saveRacePlan(live){
+  if(!_pdRace || !_pdRace.splits) return;
+  if(_pdRace.mode === 'custom' && !_pdRace.custom){ alert('Saisis d\'abord ton temps visé, ou choisis « Objectif » / « Réaliste ».'); return; }
+  const P = _pdRace, I = P.I;
+  state._race_plan = { date: I.R.date, mode: P.mode, target: P.mode === 'custom' ? P.custom : Math.round(_pdRaceTarget()), withWx: Math.round(P.target), cum: P.splits.map(function(x){ return Math.round(x.cum); }), savedAt: prTodayIso() };
+  save();
+  if(live && typeof firebase !== 'undefined'){
+    firebase.database().ref('live/race').once('value').then(function(s){
+      const r = s.val();
+      if(!r || r.date !== I.R.date){ alert('Prépare d\'abord le suivi de cette course (Accueil › Course en direct), puis réessaie.'); return; }
+      return firebase.database().ref('live/race').update({ plan: state._race_plan.cum, target: Math.round(P.target) }).then(function(){ if(typeof showToast === 'function') showToast('Plan de course envoyé au suivi en direct', '📡'); });
+    }).catch(function(e){ alert('Suivi en direct non mis à jour (' + e.message + ').'); });
+  } else if(typeof showToast === 'function') showToast('Plan de course enregistré', '🏁');
+}
+
+// ─── Plan de course du jour J : haut de la fenêtre (temps, choix, km par km, 3 tuiles) ──
+function psRaceRows(sp, avg){
+  const n = sp.length, last = sp[n - 1] || { km: 0 }, dist = last.km || 1;
+  const keep = sp.filter(function(x, i){ return n <= 22 || i === n - 1 || i === 0 || Math.round(x.km) % 5 === 0 && x.km === Math.round(x.km); });
+  return keep.map(function(x, i){
+    const slow = x.pace > avg * 1.005, end = x.km > dist * 0.8;
+    return { km: x.km === last.km && x.km !== Math.round(x.km) ? String(x.km).replace('.', ',') : String(Math.round(x.km)), pace: x.pace, cum: x.cum, w: Math.round(x.km / dist * 100), cls: slow && x.km <= 3 ? 'start' : end ? 'end' : 'mid', fin: x === last };
+  });
+}
+function psRaceTop(o){
+  _psCss(); _psRaceCss();
+  const T = typeof phTime === 'function' ? phTime : prTime, P = o.P, I = o.I, sp = o.sp, tgt = o.tgt, avg = tgt / I.dist, long = I.cat === 'Marathon' || I.cat === 'Semi-marathon';
+  const ch = function(m, l, t){ return '<button type="button" class="ps-ch' + (P.mode === m ? ' on' : '') + '" aria-pressed="' + (P.mode === m) + '" onclick="_pdRace.mode=\'' + m + '\';_pdRaceRender()' + (m === 'custom' ? ';setTimeout(function(){const e=document.getElementById(\'pd-custom\');if(e)e.focus();},50)' : '') + '"><small>' + l + '</small><b>' + t + '</b></button>'; };
+  let h = '<div class="ps-race"><div class="ps-rh"><div><small>' + _psE(I.R.name) + ' · ton temps</small><b>' + T(tgt) + '</b></div><div class="ps-ra"><small>Allure</small><b>' + prPace(avg) + ' /km</b></div></div>'
+    + '<div class="ps-chs" role="group" aria-label="Temps visé">' + (I.goal ? ch('goal', 'Objectif', T(I.goal)) : '') + (I.real ? ch('real', 'Réaliste', T(I.real)) : '') + ch('custom', 'Mon temps', P.custom ? T(P.custom) : 'à saisir') + '</div></div>';
+  h += o.custom || '';
+  h += o.notes || '';
+  h += '<div class="ps-splits">' + psRaceRows(sp, avg).map(function(r){
+    return '<div class="ps-sr' + (r.fin ? ' fin' : '') + '"><span class="ps-sk">' + (r.fin ? '🏁' : r.km) + '</span><span class="ps-sb"><i class="' + r.cls + '" style="width:' + r.w + '%"></i></span><span class="ps-sp ' + r.cls + '">' + prPace(r.pace) + '</span><span class="ps-sc">' + T(r.cum) + '</span></div>'; }).join('')
+    + (o.pacNote ? '<p class="ps-note">' + o.pacNote + '</p>' : '') + '</div>';
+  const warm = I.cat === 'Marathon' ? '10 min léger' : I.cat === 'Semi-marathon' ? '15 min + 3 LD' : '20 min + 5 LD';
+  const fuel = I.cat === 'Marathon' ? 'Gel / 35 min' : I.cat === 'Semi-marathon' ? '1 gel km 10' : 'Eau au ravito';
+  h += '<div class="ps-tiles"><div><small>Météo</small><b>' + (o.wx && typeof o.wx.temp === 'number' ? Math.round(o.wx.temp) + '°' : o.wx && typeof o.wx.t === 'number' ? Math.round(o.wx.t) + '°' : I.days > 7 ? 'À J-7' : '—') + '</b></div><div><small>Échauffement</small><b>' + warm + '</b></div><div><small>' + (long ? 'Ravito' : 'Boire') + '</small><b>' + fuel + '</b></div></div>';
+  return h;
+}
+
+function _psRaceCss(){
+  if(typeof document === 'undefined' || document.getElementById('ps-race-css')) return;
+  const st = document.createElement('style'); st.id = 'ps-race-css'; st.dataset.th = '1';
+  const BS = "'Big Shoulders Display',Manrope,sans-serif";
+  st.textContent = ''
+    + '.ps-race{background:#F2F4F8;color:#0E1424;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:12px;}'
+    + '.ps-rh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;}.ps-rh>div{display:flex;flex-direction:column;min-width:0;}'
+    + '.ps-rh small{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#3A4559;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}'
+    + '.ps-rh b{font-family:' + BS + ';font-weight:900;font-size:60px;line-height:.9;}.ps-ra{text-align:right;align-items:flex-end;}.ps-ra b{font-family:Manrope,sans-serif;font-size:19px;font-weight:800;line-height:1.2;white-space:nowrap;}'
+    + '.ps-chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;}'
+    + '.ps-ch{height:50px;border:none;border-radius:12px;background:#E3E7EF;color:#0E1424;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;}.ps-ch small{font-size:11px;font-weight:700;}.ps-ch b{font-size:15px;font-weight:800;}'
+    + '.ps-ch.on{background:#0E1424;color:#F2F4F8;}'
+    + '.ps-splits{background:#111A2E;border:1px solid #1E2944;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 24px rgba(0,0,0,.45);border-radius:22px;padding:8px 14px;display:flex;flex-direction:column;}'
+    + '.ps-sr{display:flex;align-items:center;gap:10px;height:34px;border-bottom:1px solid #24304D;}.ps-sr.fin{border-bottom:none;}'
+    + '.ps-sk{width:24px;font-family:' + BS + ';font-weight:800;font-size:18px;color:#9AA6BF;}.ps-sb{flex:1;height:6px;border-radius:3px;background:#24304D;overflow:hidden;}.ps-sb i{display:block;height:100%;border-radius:3px;background:#8AA0D8;}'
+    + '.ps-sb i.start{background:#4FB3D9;}.ps-sb i.end{background:#E0603A;}.ps-sp{width:46px;text-align:right;font-size:14px;font-weight:800;color:#F2F4F8;font-variant-numeric:tabular-nums;}.ps-sp.start{color:#4FB3D9;}'
+    + '.ps-sc{width:62px;text-align:right;font-size:13px;font-weight:600;color:#C2CADB;font-variant-numeric:tabular-nums;}'
+    + '.ps-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}.ps-tiles>div{background:#111A2E;border:1px solid #1E2944;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 24px rgba(0,0,0,.45);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;}'
+    + '.ps-tiles small{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9AA6BF;}.ps-tiles b{font-size:14px;font-weight:800;color:#F2F4F8;}'
+    + 'html[data-theme=dark][data-piste] #pd-race .modal-scroll-body{background:#070B16!important;}';
+  document.head.appendChild(st);
+}
