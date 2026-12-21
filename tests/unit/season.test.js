@@ -225,6 +225,60 @@ test('10 km des Champs-Élysées (7 févr.) : course étape à fond, semaine all
   assert.ok(app.prSessions(st).some((s) => s.date >= '2027-02-01' && s.date <= '2027-02-07' && s.type === 'long'), 'la longue d\'avant revient');
 });
 
+test('audit du 21 déc. : 10 km à 10h30 et 39:50, semi 1:29:30 + règle de l\'objectif, 5 séances sur 4 semaines, Evo SL / Boston en alternance, Adios Pro en course', () => {
+  const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
+  st.onboarding = { course: 'Semi-marathon', date: '2027-03-07', race_name: 'Semi Paris 2027', sessions: '4', niveau: 'Intermédiaire', km_semaine: '35', target_time: '01:28:30' };
+  st._vma_manual = [{ date: '2026-12-17', m: 1640, hr: 188 }];
+  st._shoes = JSON.stringify([{ name: 'Evo SL', max: 600 }, { name: 'Adizero Boston', max: 700 }, { name: 'Adidas Adios Pro 4', max: 500 }, { name: 'Nike Pegasus 41', retired: true }]);
+  let app = loadApp({ now: '2026-12-18T10:00:00+01:00', state: st });
+  app.seasonToMarathon(st, '2026-12-18'); app.seasonMaraFix(st, '2026-12-18');
+  app = loadApp({ now: '2026-12-21T10:00:00+01:00', state: st });
+  app.seasonTenK(st, '2026-12-21');
+  // 1. et 2. : départ, objectifs, règle
+  assert.equal(app.seasonRaceGoals(st, '2026-12-21').n, 2);
+  let S = app.prSessions(st);
+  const tenk = S.find((s) => s.x._season === 'se-10k-champs-elysees-2027'), semi = S.find((s) => s.x._season === 'se-semi-paris-2027');
+  assert.equal(tenk.x.sched_time, '10:30'); assert.match(tenk.detail, /objectif 39:50 \(3'59\/km\)/);
+  assert.match(semi.detail, /objectif 1:29:30/); assert.match(semi.detail, /1:29 ou moins → 3h05/);
+  assert.equal(st._season.races.find((r) => r.id === 'se-semi-paris-2027').target, 5370);
+  assert.equal(app.seasonRaceGoals(st, '2026-12-22'), null, 'une fois');
+  // 5. : un footing le mardi des 4 grosses semaines
+  assert.equal(app.seasonFive(st, '2026-12-21').n, 4);
+  S = app.prSessions(st);
+  const tue = S.filter((s) => /5e séance/.test(s.detail));
+  assert.equal(tue.length, 4); assert.ok(tue.every((s) => s.type === 'ef' && /5e séance/.test(s.detail)));
+  assert.equal(tue.reduce((a, s) => a + s.kmPlan, 0), 27);
+  assert.equal(S.filter((s) => !s.skip && app.prMonday(s.date).getTime() === app.prMonday('2027-02-16').getTime()).length, 5);
+  // 4. : chaussures
+  const r = app.seasonShoeAlt(st, '2026-12-21'); assert.ok(r.n > 20, J(r));
+  S = app.prSessions(st).filter((s) => !s.done && !s.skip && s.date >= '2026-12-21').sort((a, b) => (a.date < b.date ? -1 : 1));
+  assert.ok(S.filter((s) => s.type === 'race').every((s) => s.x.shoe === 'Adidas Adios Pro 4'), 'courses en Adios Pro');
+  const L = S.filter((s) => s.type === 'long').map((s) => s.x.shoe);
+  assert.ok(L.every((x, i) => !i || x !== L[i - 1]), 'sorties longues en alternance');
+  const O = S.filter((s) => s.type !== 'long' && s.type !== 'race');
+  assert.ok(O.every((s, i) => !i || (new Date(s.date) - new Date(O[i - 1].date)) / 864e5 > 1 || s.x.shoe !== O[i - 1].x.shoe), 'jamais la même paire deux jours de suite');
+  assert.ok(['Evo SL', 'Adizero Boston'].every((n) => S.some((s) => s.x.shoe === n)));
+  assert.equal(JSON.parse(st._shoe_rules).race, 'Adidas Adios Pro 4');
+  // 3. : la règle de l'objectif, après le semi seulement
+  assert.equal(app.paGoalRule(st, 'Marathon', 11400, '2027-02-20', null), null, 'rien avant le semi');
+  assert.equal(app.paGoalRule(st, 'Marathon', 11400, '2027-03-08', null), null, 'semi pas encore validé');
+  const done = (t) => { st[semi.key + '_done'] = true; st[semi.key + '_perf'] = JSON.stringify({ date: '2027-03-07', official: t, dur: t }); };
+  done('1:28:40');
+  const G = app.paGoalRule(st, 'Marathon', 11400, '2027-03-08', null);
+  assert.deepEqual([G.dir, G.to, G.rule.t], ['up', 11100, 5320]);
+  done('1:30:30'); assert.equal(app.paGoalRule(st, 'Marathon', 11400, '2027-03-08', null), null, '3h10 gardé');
+  done('1:33:10'); assert.deepEqual([app.paGoalRule(st, 'Marathon', 11400, '2027-03-08', null).dir, app.paGoalRule(st, 'Marathon', 11400, '2027-03-08', null).to], ['down', 11700]);
+  st._goal_check = { at: '2027-03-08', rule: 'se-semi-paris-2027', answer: 'kept' };
+  assert.equal(app.paGoalRule(st, 'Marathon', 11400, '2027-03-09', null), null, 'déjà répondu');
+  assert.equal(app.paGoalRule(st, '10 km', 2400, '2027-03-09', null), undefined, 'pas de règle hors marathon');
+  // mode course : le temps visé du 10 km
+  app = loadApp({ now: '2027-02-05T10:00:00+01:00', state: st });
+  const D = app.rmData(st, '2027-02-05'); assert.equal(D.target, 2390); assert.equal(D.src, 'ton objectif'); assert.equal(D.time, '10:30');
+  // annulable : les footings du mardi
+  app.prUndoReview(st._plan_reviews.length - 1);
+  assert.equal(app.prSessions(st).filter((s) => !s.skip && /5e séance/.test(s.detail)).length, 0);
+});
+
 test('« Test 5 km » du 19 déc. → seuil 2 × 8 min (10 km), une fois, annulable', () => {
   const st = synthPlan({ start: '2026-11-30', km: [30, 32, 34, 30, 36, 38, 40, 34, 40, 42, 44, 36, 25] });
   st.extra_w3_s2 = JSON.stringify({ type: 'tempo', km: 10, d: 'Test 5 km|3 km EF · 5 km test : à fond, régulier · 2 km EF', sched_date: '2026-12-19', sched_day: 6 });

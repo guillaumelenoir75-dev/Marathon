@@ -296,6 +296,7 @@ function paLongProposals(st, a, pace){
 function paGoalCheck(a, st){
   st = st || state;
   const T = a.trajectory, g = a.opt.goalSec, cat = a.opt.raceCat;
+  const RU = g ? paGoalRule(st, cat, g, a.opt.today, T) : undefined; if(RU !== undefined) return RU;
   if(!T || !T.race || !g || !PR_RACE_M[cat] || T.race.days < 28) return null;
   const gc = st._goal_check || {}; if(gc.at && prDays(gc.at, a.opt.today) < 28) return null;
   const step = PR_RACE_M[cat] >= 21000 ? 30 : 10, rnd = function(x){ return Math.round(x / step) * step; }, mid = T.race.mid;
@@ -303,14 +304,26 @@ function paGoalCheck(a, st){
   if(mid >= g * 1.03 && T.verdict === 'ambitieux') return { dir: 'down', from: g, to: rnd(mid), mid: mid, cat: cat };
   return null;
 }
+// règle choisie pour l'objectif (`state._goal_rule` {id, name, date, rows [[temps max de la course repère, objectif]]}) :
+// rien avant la course repère, puis l'objectif de la ligne de son temps (une fois répondu, plus rien) ; undefined = pas de règle
+function paGoalRule(st, cat, g, today, T){
+  const GR = st && st._goal_rule; if(!GR || !GR.date || !Array.isArray(GR.rows) || cat !== 'Marathon') return undefined;
+  if(today <= GR.date) return null;
+  const s = prSessions(st).filter(function(x){ return x.done && x.x && x.x._season === GR.id; })[0];
+  if(!s) return prDays(GR.date, today) > 10 ? undefined : null;
+  const t = prTimeSec((s.perf || {}).official || (s.perf || {}).dur); if(!t) return undefined;
+  const row = GR.rows.filter(function(r){ return t <= r[0]; })[0]; if(!row) return undefined;
+  if((st._goal_check || {}).rule === GR.id || row[1] === g) return null;
+  return { dir: row[1] < g ? 'up' : 'down', from: g, to: row[1], mid: T && T.race ? T.race.mid : row[1], cat: cat, rule: { id: GR.id, name: GR.name, t: t } };
+}
 const paHms = function(sec){ sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
 function paGoalSet(sec, keep){
   const today = prTodayIso(), a = typeof _prReview !== 'undefined' && _prReview && _prReview.a, g = a && a.goalCheck;
-  if(keep){ state._goal_check = { at: today, from: g ? g.from : null, to: g ? g.to : null, answer: 'kept' }; }
+  if(keep){ state._goal_check = { at: today, from: g ? g.from : null, to: g ? g.to : null, answer: 'kept' }; if(g && g.rule) state._goal_check.rule = g.rule.id; }
   else {
     const t = paHms(sec); state.target_time = t;
     if(state.onboarding && typeof state.onboarding === 'object') state.onboarding = Object.assign({}, state.onboarding, { target_time: t });
-    state._goal_check = { at: today, from: g ? g.from : null, to: sec, answer: 'changed' };
+    state._goal_check = { at: today, from: g ? g.from : null, to: sec, answer: 'changed' }; if(g && g.rule) state._goal_check.rule = g.rule.id;
   }
   save();
   if(typeof prHistoryChanged === 'function') prHistoryChanged();
@@ -640,7 +653,7 @@ function planCardRender(){
     return;
   }
   const rows = [];
-  if(N.goal) rows.push('<button type="button" class="hp-r goal" onclick="openPlanReview()"><i aria-hidden="true">' + piIc('🎯') + '</i><span class="hp-x"><b>' + (N.goal.dir === 'up' ? 'Tu es en avance sur ton objectif' : 'Ton objectif semble loin') + '</b><small>' + esc(prTime(N.goal.from) + ' → ' + prTime(N.goal.to) + ' possible') + '</small></span></button>');
+  if(N.goal) rows.push('<button type="button" class="hp-r goal" onclick="openPlanReview()"><i aria-hidden="true">' + piIc('🎯') + '</i><span class="hp-x"><b>' + (N.goal.rule ? esc(N.goal.rule.name + ' en ' + prTime(N.goal.rule.t) + ' : ta règle') : N.goal.dir === 'up' ? 'Tu es en avance sur ton objectif' : 'Ton objectif semble loin') + '</b><small>' + esc(prTime(N.goal.from) + ' → ' + prTime(N.goal.to) + ' possible') + '</small></span></button>');
   if(coachRow) rows.push(coachRow);
   N.lines.slice(0, Math.max(1, 3 - rows.length - (N.next ? 1 : 0))).forEach(function(x){
     rows.push('<button type="button" class="hp-r ' + x.dir + '" onclick="openPlanReview()"><i aria-hidden="true">' + PA_DIR[x.dir][0] + '</i><span class="hp-d">' + esc(D(x.date)) + '</span><span class="hp-x"><b>' + esc(x.title) + '</b><small>' + esc(x.t) + '</small></span></button>');

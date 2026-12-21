@@ -435,7 +435,7 @@ function _prRender(){
   if(nI || nH || GC || NW){
     h += '<div class="pr-top"><span class="pr-top-n">' + (nI || '✓') + '</span><b>' + (nI ? 'changement' + (nI > 1 ? 's' : '') + ' proposé' + (nI > 1 ? 's' : '') : 'rien à changer') + '</b>'
       + (nI > 1 ? '<button class="pr-link" onclick="const on=_prReview.items.some(function(x){return !x.on;});_prReview.items.forEach(function(x){x.on=on;});_prRender()">' + (R.items.every(function(x){ return x.on; }) ? 'Tout décocher' : 'Tout cocher') + '</button>' : '') + '</div>';
-    if(GC) h += '<div class="pr-goal ' + GC.dir + '" id="pr-goal"><p class="pr-goal-h">' + piIc('🎯') + ' ' + (GC.dir === 'up' ? 'Tu es en avance sur ton objectif' : 'Ton objectif est loin') + ' · prévu ' + prTime(GC.mid) + '</p>'
+    if(GC) h += '<div class="pr-goal ' + GC.dir + '" id="pr-goal"><p class="pr-goal-h">' + piIc('🎯') + ' ' + (GC.rule ? GC.rule.name + ' en ' + prTime(GC.rule.t) + ' · ta règle : viser ' + prTime(GC.to) : (GC.dir === 'up' ? 'Tu es en avance sur ton objectif' : 'Ton objectif est loin') + ' · prévu ' + prTime(GC.mid)) + '</p>'
       + '<div class="pr-actions"><button type="button" class="pr-btn pri" onclick="paGoalSet(' + GC.to + ')">' + (GC.dir === 'up' ? 'Relever à ' : 'Viser ') + prTime(GC.to) + '</button><button type="button" class="pr-btn sec" onclick="paGoalSet(0, true)">Garder ' + prTime(GC.from) + '</button></div></div>';
     const mon = prIso(prMonday(today)), nmon = prAddDays(mon, 7), nsun = prAddDays(mon, 13);
     const M = {}, adds = {}, B = { now: 0, next: 0, later: 0 };

@@ -373,6 +373,7 @@ function rmData(st, today, wx){
   const P = st._race_plan && st._race_plan.date === s.date ? st._race_plan : null;
   if(P && P.target){ target = Math.round(P.target); src = 'ton plan de course'; }
   if(!target && obj && st.target_time){ const p = String(st.target_time).split(':').map(Number); if(p.length >= 2) target = p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; src = 'ton objectif'; }
+  if(!target){ const SR = ((st._season && st._season.races) || []).filter(function(r){ return r.date === s.date && r.target; })[0]; if(SR){ target = Math.round(+SR.target); src = 'ton objectif'; } }
   if(!target && cat && typeof predRace === 'function'){ const pr = predRace(cat, today); if(pr){ target = Math.round(pr.now); src = 'ton niveau du moment'; } }
   const pace = target && km ? target / km : null;
   // le jour J heure par heure

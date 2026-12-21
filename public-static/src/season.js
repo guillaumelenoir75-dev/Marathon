@@ -455,7 +455,7 @@ function seasonWarmFix(st, today){
 // 8 semaines avant le marathon ; une fois (`_tenk_v1`), annulable (kind ask). La semaine du 10 km s'allège (rappel d'allure 10 km le
 // jeudi, footing la veille à la place des 26 km), la suivante récupère (footing de récupération, pas d'intensité) et garde une longue
 // de 24 km EF le samedi pour rester sur la progression vers les 30 km du 20 février.
-const SE_TENK = { id: 'se-10k-champs-elysees-2027', name: '10 km des Champs-Élysées', date: '2027-02-07', km: 10, prio: 'B', time: '09:30' };
+const SE_TENK = { id: 'se-10k-champs-elysees-2027', name: '10 km des Champs-Élysées', date: '2027-02-07', km: 10, prio: 'B', time: '10:30' };
 function seasonTenK(st, today){
   st = st || state; today = today || prTodayIso();
   if(st._tenk_v1 || !st._mara_v1) return null;
@@ -491,6 +491,80 @@ function seasonTenK(st, today){
   [['2027-02-01', 'Semaine du 10 km', false], ['2027-02-08', 'Récupération du 10 km', true]].forEach(function(P){ const w = prWeekOfDate(st, P[0]); if(w && st['meta_w' + w] !== undefined){ let m = {}; try { m = JSON.parse(st['meta_w' + w]) || {}; } catch(e) {} m.phase = P[1]; m.isRecov = P[2]; st['meta_w' + w] = JSON.stringify(m); } });
   const n = sel.length ? prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n : 0;
   return { n: n, race: Object.keys(sets).length };
+}
+// demandé (21 déc.) : départ du 10 km à 10h30, temps visés des deux courses (10 km 39:50, semi 1:29:30) dans leur consigne et
+// `_season.races[].target` (lu par le mode course), règle de l'objectif du marathon après le semi `_goal_rule` (lue par
+// paGoalCheck : rien avant le semi, puis 1:29 ou moins → 3h05, jusqu'à 1:32 → 3h10, au-delà → 3h15) ; une fois `_goals_v1`
+const SE_GOALS = { races: [{ id: 'se-10k-champs-elysees-2027', time: '10:30', target: 2390 }, { id: 'se-semi-paris-2027', target: 5370, rule: true }],
+  rule: { id: 'se-semi-paris-2027', name: 'Semi de Paris', date: '2027-03-07', rows: [[5340, 11100], [5519, 11400], [86400, 11700]] } };
+function seasonRaceGoals(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._goals_v1 || !st._tenk_v1) return null;
+  st._goals_v1 = today;
+  const races = ((st._season && st._season.races) || []).map(function(r){ return Object.assign({}, r); }), S = prSessions(st), sel = [];
+  SE_GOALS.races.forEach(function(G){
+    const R = races.filter(function(r){ return r.id === G.id; })[0]; if(!R) return;
+    R.target = G.target; if(G.time) R.time = G.time;
+    const s = S.filter(function(x){ return !x.done && x.x && x.x._season === G.id; })[0]; if(!s) return;
+    if(G.time){
+      let x = null; try { x = JSON.parse(st[s.key]); } catch(e) {}
+      if(x){ x.sched_time = G.time; st[s.key] = JSON.stringify(x); }
+      let sc = null; try { sc = JSON.parse(st[s.key + '_sched'] || 'null'); } catch(e) {}
+      if(sc && sc.time){ sc.time = G.time; st[s.key + '_sched'] = JSON.stringify(sc); }
+    }
+    let d = 'course à fond · objectif ' + prTime(G.target) + ' (' + prPace(G.target / (+R.km || 10)) + '/km) · échauffement 3 km + 3 lignes droites';
+    if(G.rule) d += ' · ensuite, objectif du marathon : 1:29 ou moins → 3h05, jusqu\'à 1:32 → 3h10, au-delà → 3h15';
+    if(d !== s.detail) sel.push({ key: s.key, w: s.w, date: s.date, field: 'detail', title: s.title, type: s.type, before: s.detail, after: d, reason: 'Objectif ' + prTime(G.target) + ' (demandé)' });
+  });
+  st._season = { races: races };
+  st._goal_rule = JSON.parse(JSON.stringify(SE_GOALS.rule));
+  return { n: sel.length ? prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n : 0 };
+}
+// demandé (21 déc.) : 5 séances par semaine pendant les 4 grosses semaines (footing facile, 27 km de plus) : le mardi, sinon
+// le 1er jour libre (vendredi, dimanche…) ; une fois `_five_v1`, annulable (séances ajoutées, kind ask)
+const SE_FIVE = [['2027-01-25', 7], ['2027-02-15', 7], ['2027-02-22', 6], ['2027-03-15', 7]], SE_FIVE_DAYS = [1, 4, 6, 0, 2, 3, 5];
+function seasonFive(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._five_v1 || !st._mara_v1) return null;
+  st._five_v1 = today;
+  const S = prSessions(st), sel = [];
+  SE_FIVE.forEach(function(F){
+    const day = SE_FIVE_DAYS.map(function(o){ return prAddDays(F[0], o); }).filter(function(d){ return !S.some(function(x){ return x.date === d && !x.skip; }); })[0];
+    if(!day || day < today) return;
+    const m = prIso(prMonday(F[0])), W = S.filter(function(x){ return !x.skip && x.date && prIso(prMonday(x.date)) === m; });
+    const ef = W.filter(function(x){ return x.type === 'ef'; })[0], pm = ef && String(ef.detail || '').match(/\d'\d\d — \d'\d\d \/km/);
+    const time = (ef && ef.x && ef.x.sched_time) || '12:00';
+    sel.push({ key: 'new:' + day, date: day, field: 'add', title: 'Footing facile', type: 'ef', before: null,
+      after: { t: 'Footing facile', d: (pm ? pm[0] : "5'20 — 5'45 /km") + ' · aisance respiratoire · très facile · 5e séance de la semaine', km: F[1], type: 'ef', date: day, time: time },
+      reason: '5 séances cette semaine (demandé)' });
+  });
+  return { n: sel.length ? prApplyChanges(sel, { kind: 'ask', at: new Date().toISOString() }).n : 0 };
+}
+// demandé (21 déc.) : Evo SL et Boston en alternance pour l'entraînement (sorties longues entre elles, autres séances entre elles :
+// jamais la même paire deux jours de suite, la moins usée d'abord), Adios Pro pour les courses ; règles de paires mises à jour
+// pour les séances ajoutées ensuite ; une fois `_shoe_alt_v1`
+function seasonShoeAlt(st, today){
+  st = st || state; today = today || prTodayIso();
+  if(st._shoe_alt_v1 || !st._mara_v1) return null;
+  st._shoe_alt_v1 = today;
+  let arr = []; try { arr = JSON.parse(st._shoes || '[]') || []; } catch(e) {}
+  const live = arr.filter(function(s){ return s && !s.retired; }), find = function(re){ const s = live.filter(function(x){ return re.test(x.name); })[0]; return s ? s.name : null; };
+  const E = find(/evo ?sl/i), B = find(/boston/i), A = find(/adios/i);
+  if(!E || !B) return { n: 0 };
+  const km = function(n){ try { return typeof shoeKmTotal === 'function' ? (+shoeKmTotal(n) || 0) : 0; } catch(e) { return 0; } };
+  const pair = km(B) <= km(E) ? [B, E] : [E, B];
+  const S = prSessions(st).filter(function(x){ return !x.done && !x.skip && x.date && x.date >= today; })
+    .sort(function(a, b){ const ka = a.date + ((a.x && a.x.sched_time) || ''), kb = b.date + ((b.x && b.x.sched_time) || ''); return ka < kb ? -1 : ka > kb ? 1 : 0; });
+  let iL = 0, iO = 0, n = 0;
+  S.forEach(function(s){
+    let x = null; try { x = JSON.parse(st[s.key]); } catch(e) {} if(!x || x.type === 'rest') return;
+    const want = x.type === 'race' ? (A || x.shoe) : x.type === 'long' ? pair[iL++ % 2] : pair[iO++ % 2];
+    if(want && x.shoe !== want){ x.shoe = want; st[s.key] = JSON.stringify(x); n++; }
+  });
+  let r = {}; try { r = JSON.parse(st._shoe_rules || '{}') || {}; } catch(e) {}
+  Object.assign(r, { ef: E, long: B, tempo: B, frac: E }); if(A) r.race = A;
+  st._shoe_rules = JSON.stringify(r);
+  return { n: n, E: E, B: B, A: A };
 }
 // demandé (19 déc.) : le « Test 5 km » du week-end du 19-20 déc. devient un seuil 2 × 8 min (10 km), une fois, annulable
 function seasonSeuilFix(st, today){
