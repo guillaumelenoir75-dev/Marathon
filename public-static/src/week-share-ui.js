@@ -406,15 +406,18 @@ function _svStructure(D, f){
   if(f === 'seuil' && /^\d+\s*×/.test(w) && !/seuil/i.test(w)) w += ' au seuil';
   return w + (rec ? ', ' + rec : '');
 }
+// un smiley pour une séance facile, deux pour une séance intense (fractionné, seuil, allure course…), en fin de 1re ligne seulement
+const ST_EMO = { ef: '💚', efv: '⚡', rec: '🧘', prog: '📈', long: '🏃', longam: '🏃🎯', seuil: '🔥⚡', tempo: '🔥⚡', vma: '⚡🚀', fartlek: '⚡🚀', vitesse: '⚡🚀',
+  am: '🎯⚡', semi: '🎯⚡', k10: '🎯⚡', cotes: '⛰️💪', test: '⏱️🚀', race: '🏁🔥' };
 // description : ce que tu as fait (+ blocs réalisés pour une séance de qualité, temps officiel pour une course), puis « J-45 Marathon de Paris »
 function stravaDesc(D){
   if(!D) return '';
   const f = stFamily(D), L = [];
-  if(f === 'race'){ if(D.official) L.push('Temps officiel ' + D.official); }
+  if(f === 'race'){ if(D.official) L.push('Temps officiel ' + D.official + ' ' + ST_EMO.race); }
   else {
     let l = _svStructure(D, f);
     if(D.blocs && D.blocs.length && ['ef', 'efv', 'rec', 'prog', 'long', 'longam'].indexOf(f) < 0) l += ' · blocs ' + D.blocs.join(' · ');
-    if(l) L.push(l.charAt(0).toUpperCase() + l.slice(1));
+    if(l) L.push(l.charAt(0).toUpperCase() + l.slice(1) + (ST_EMO[f] ? ' ' + ST_EMO[f] : ''));
   }
   if(D.race && D.race.days > 0) L.push('J-' + D.race.days + (D.race.name ? ' ' + D.race.name : ''));
   return L.join('\n');
