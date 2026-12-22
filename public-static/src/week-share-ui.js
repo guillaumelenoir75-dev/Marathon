@@ -419,6 +419,7 @@ function stravaDesc(D){
     if(D.blocs && D.blocs.length && ['ef', 'efv', 'rec', 'prog', 'long', 'longam'].indexOf(f) < 0) l += ' · blocs ' + D.blocs.join(' · ');
     if(l) L.push(l.charAt(0).toUpperCase() + l.slice(1) + (ST_EMO[f] ? ' ' + ST_EMO[f] : ''));
   }
+  if(D.cmp && D.cmp.v === 'up' && D.cmp.strava) L.push(D.cmp.strava);
   if(D.race && D.race.days > 0) L.push('J-' + D.race.days + (D.race.name ? ' ' + D.race.name : ''));
   return L.join('\n');
 }
@@ -435,6 +436,7 @@ function _svCss(){
 // le bloc « Pour Strava » : titre + description, chacun à copier d'un toucher
 function stBoxHtml(D){
   try {
+    if(D.cmp === undefined){ try { D.cmp = D.key && typeof cmpSession === 'function' ? cmpSession(state, D.key) : null; } catch(e) { D.cmp = null; diagSilent(e, 'week-share-ui:cmp'); } }
     const t = stravaName(D), d = stravaDesc(D); if(!t) return '';
     _svCss(); _svLast = { t: t, d: d };
     const E = function(x){ return String(x).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -451,3 +453,137 @@ function stCopy(k, btn){
   if(_svCopyOld(v)) done();
 }
 function _svCopyOld(v){ try { const a = document.createElement('textarea'); a.value = v; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch(e) { return false; } }
+
+// ─── « Face à tes séances » (demandé) : la séance validée comparée aux précédentes, au moment du débrief ──────────
+// Footings et sorties longues : LE CŒUR D'ABORD — FC ramenée à l'allure du jour (ta propre pente allure / FC), comparée à tes
+// sorties du même type d'il y a 3 à 12 semaines (sinon toutes celles des 3 derniers mois) : à allure égale, une FC qui baisse
+// = progrès, jamais « stagne » ; allure sur plat et au frais (prEqPace) ; longue : dérive cardiaque. Qualité : même séance
+// (« 2 × 8 min », slShape) — allure et FC des blocs, effort ressenti. Course : records de la distance.
+// cmpSession(st, key, today) → {k, v up / flat / down / null, head, lines, spark, n, first, strava, why} ; cmpHtml (carte),
+// cmpCoach (pour l'analyse du Coach). Rien sans 2 séances comparables ; écart trop faible = stable.
+const _cmpMed = function(a){ if(!a.length) return null; const b = a.slice().sort(function(x, y){ return x - y; }), m = Math.floor(b.length / 2); return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const _cmpP = function(v){ return typeof prPace === 'function' ? prPace(v) : String(v); };
+const _cmpSg = function(v, u){ v = Math.round(v); return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v) + (u || ''); };
+function _cmpDrift(perf){
+  const sp = ((perf && perf.strava && perf.strava.splits) || []).filter(function(p){ return p.allure && p.fc && p.distanceKm >= 0.9; });
+  if(sp.length < 6) return null;
+  const body = sp.slice(1), h = Math.floor(body.length / 2);
+  const eff = function(arr){ const v = arr.map(function(p){ const s = +p.gap >= 120 && +p.gap <= 900 ? +p.gap : prPaceSec(p.allure); return s ? (1000 / s) / p.fc : null; }).filter(Boolean); return v.length ? v.reduce(function(a, b){ return a + b; }, 0) / v.length : null; };
+  const e1 = eff(body.slice(0, h)), e2 = eff(body.slice(h)); return e1 && e2 ? (e1 - e2) / e1 * 100 : null;
+}
+// ce qui peut expliquer une séance moins bonne : chaleur, nuit courte, alcool, séance dure la veille
+function _cmpWhy(st, s, all){
+  const w = [], t = s.perf && s.perf.meteo && s.perf.meteo.temperature;
+  if(t != null && t >= 20) w.push(Math.round(t) + '°');
+  try { const n = (typeof bsSleepNights === 'function' ? bsSleepNights(null) : []).filter(function(x){ return x.date === s.date; })[0]; if(n && n.d < 420) w.push('nuit de ' + Math.floor(n.d / 60) + 'h' + String(n.d % 60).padStart(2, '0')); } catch(e) {}
+  try { const a = typeof alcDose === 'function' ? alcDose(s.date) : null; if(a >= 3) w.push('alcool la veille'); } catch(e) {}
+  const prev = prAddDays(s.date, -1); if(all.some(function(x){ return x.date === prev && (x.type === 'tempo' || x.type === 'frac' || x.type === 'race' || (x.type === 'long' && +x.km >= 18)); })) w.push('séance dure la veille');
+  return w;
+}
+function cmpSession(st, key, today){
+  st = st || state; today = today || prTodayIso();
+  const all = typeof prAllDone === 'function' ? prAllDone(today) : [], s = all.filter(function(x){ return x.key === key; })[0];
+  if(!s || !s.perf) return null;
+  if(s.type === 'ef' || s.type === 'long') return _cmpEasy(st, s, all);
+  if(s.type === 'tempo' || s.type === 'frac') return _cmpQual(st, s, all);
+  if(s.type === 'race') return _cmpRace(s);
+  return null;
+}
+function _cmpEasy(st, s, all){
+  const pt = function(x){
+    if(!x.perf || (typeof vmaIsPart === 'function' && vmaIsPart(x))) return null;
+    const km = +x.km || +x.kmPlan || 0, hr = +x.perf.hr; if(!(km >= 4) || !(hr >= 100 && hr <= 185)) return null;
+    const E = typeof prEqPace === 'function' ? prEqPace(x.perf, km) : null; if(!E || !(E.eq >= 200 && E.eq <= 480)) return null;
+    return { s: x, date: x.date, hr: hr, p: E.eq, raw: E.raw };
+  };
+  const cur = pt(s), lbl = s.type === 'long' ? 'sorties longues' : 'footings';
+  const P = all.filter(function(x){ return x !== s && x.type === s.type && x.date < s.date && prDays(x.date, s.date) <= 90; }).map(pt).filter(Boolean);
+  if(!cur) return null;
+  if(P.length < 2) return { k: 'easy', v: null, first: true, n: P.length, head: 'Face à tes ' + lbl, lines: ['La comparaison arrive dès ta prochaine sortie de ce type'], spark: [] };
+  // ta pente allure / FC (s/km par battement), bornée
+  const pts = P.concat([cur]), mh = pts.reduce(function(a, q){ return a + q.hr; }, 0) / pts.length, mp = pts.reduce(function(a, q){ return a + q.p; }, 0) / pts.length;
+  let sxy = 0, sxx = 0; pts.forEach(function(q){ sxy += (q.hr - mh) * (q.p - mp); sxx += (q.hr - mh) * (q.hr - mh); });
+  const b = pts.length >= 6 && sxx > 0 ? Math.max(-3, Math.min(-0.3, sxy / sxx)) : -1.2;
+  const hrAt = function(q, pRef){ return q.hr + (pRef - q.p) / b; };          // FC qu'aurait eue cette sortie à l'allure pRef
+  let base = P.filter(function(q){ const d = prDays(q.date, s.date); return d >= 21 && d <= 90; });
+  if(base.length < 2) base = P;
+  const bHr = _cmpMed(base.map(function(q){ return hrAt(q, cur.p); })), bP = _cmpMed(base.map(function(q){ return q.p; })), dHr = cur.hr - bHr;
+  const weeks = Math.max(1, Math.round(_cmpMed(base.map(function(q){ return prDays(q.date, s.date); })) / 7));
+  const v = dHr <= -2 ? 'up' : dHr >= 3 ? 'down' : 'flat', lines = [];
+  if(Math.abs(cur.p - bP) <= 8) lines.push('Même allure (' + _cmpP(cur.p) + '/km) · FC ' + Math.round(bHr) + ' → ' + cur.hr + ' bpm (' + _cmpSg(dHr) + ')');
+  else { lines.push('À allure égale, FC ' + Math.round(bHr) + ' → ' + cur.hr + ' bpm (' + _cmpSg(dHr) + ')'); lines.push('Allure sur plat ' + _cmpP(bP) + ' → ' + _cmpP(cur.p) + '/km'); }
+  if(s.type === 'long'){
+    const d0 = _cmpDrift(s.perf), dB = _cmpMed(P.map(function(q){ return _cmpDrift(q.s.perf); }).filter(function(x){ return x != null; }));
+    if(d0 != null && dB != null) lines.push('Dérive cardiaque ' + Math.max(0, Math.round(d0)) + ' % (tes longues : ' + Math.max(0, Math.round(dB)) + ' %)' + (d0 <= dB - 2 ? ' : ton endurance tient mieux' : ''));
+  }
+  const why = v === 'down' ? _cmpWhy(st, s, all) : [];
+  if(why.length) lines.push('Mais ' + why.join(', ') + ' : ça peut l\'expliquer');
+  const last = P.slice(-5).concat([cur]);
+  return { k: 'easy', v: v, n: P.length, weeks: weeks, dHr: Math.round(dHr), head: v === 'up' ? 'Tu progresses' : v === 'down' ? 'En dessous de d\'habitude' : 'Stable',
+    lines: lines.slice(0, 3), spark: last.map(function(q){ return Math.round(hrAt(q, cur.p)); }), sparkLow: true, why: why,
+    strava: v === 'up' ? '↗ FC ' + _cmpSg(dHr, ' bpm') + ' à allure égale en ' + weeks + ' semaine' + (weeks > 1 ? 's' : '') : null };
+}
+// FC moyenne des tours de travail (tours dont l'allure est proche de celle des blocs)
+function _cmpBlocHr(perf, pace){
+  const L = ((perf && perf.strava && perf.strava.laps) || []).filter(function(l){ const p = prPaceSec(l.allure); return l.fc && p && Math.abs(p - pace) <= 8 && (l.duree_sec || 0) >= 45; });
+  return L.length ? Math.round(L.reduce(function(a, l){ return a + l.fc; }, 0) / L.length) : null;
+}
+function _cmpQual(st, s, all){
+  if(typeof vmaIsTest === 'function' && vmaIsTest(s)) return null;
+  const shape = typeof slShape === 'function' ? slShape(s) : s.title;
+  const bloc = function(x){ const b = ((x.perf && (x.perf.blocsAllure || x.perf._blocsAuto)) || []).map(function(v){ return prPaceSec(String(v)); }).filter(Boolean); return b.length ? Math.round(b.reduce(function(a, v){ return a + v; }, 0) / b.length) : null; };
+  const P = all.filter(function(x){ return x !== s && (x.type === 'tempo' || x.type === 'frac') && x.date < s.date && prDays(x.date, s.date) <= 90 && (typeof slShape === 'function' ? slShape(x) : x.title) === shape && bloc(x); });
+  const c = bloc(s), title = String(s.title || '').replace(/^[^\p{L}\p{N}]+/u, '');
+  if(!c) return null;
+  if(!P.length) return { k: 'qual', v: null, first: true, n: 0, head: 'Face à tes ' + title, lines: ['1re fois sur ce format : la comparaison arrive la prochaine fois'], spark: [] };
+  const L = P[P.length - 1], l = bloc(L), dP = c - l, hC = _cmpBlocHr(s.perf, c), hL = _cmpBlocHr(L.perf, l), rC = +s.perf.rpe || null, rL = +(L.perf && L.perf.rpe) || null;
+  const dH = hC && hL ? hC - hL : null, dR = rC && rL ? rC - rL : null;
+  let v = 'flat';
+  if(dP <= -3 && !(dH != null && dH >= 3)) v = 'up';
+  else if(Math.abs(dP) < 3 && ((dH != null && dH <= -2) || (dR != null && dR <= -1))) v = 'up';
+  else if(dP >= 4 || (Math.abs(dP) < 3 && dH != null && dH >= 4)) v = 'down';
+  const weeks = Math.max(1, Math.round(prDays(L.date, s.date) / 7)), lines = [];
+  lines.push('Blocs ' + _cmpP(l) + ' → ' + _cmpP(c) + '/km (' + _cmpSg(dP, ' s') + ')' + (dH != null ? ' · FC des blocs ' + hL + ' → ' + hC : ''));
+  if(dR != null && dR !== 0) lines.push('Effort ressenti ' + rL + ' → ' + rC + (dP <= 0 && dR < 0 ? ' : plus vite, pour moins cher' : ''));
+  else if(Math.abs(dP) < 3 && dH != null && dH <= -2) lines.push('Même allure, cœur plus bas : tu encaisses mieux');
+  const why = v === 'down' ? _cmpWhy(st, s, all) : [];
+  if(why.length) lines.push('Mais ' + why.join(', ') + ' : ça peut l\'expliquer');
+  return { k: 'qual', v: v, n: P.length, nth: P.length + 1, weeks: weeks, head: v === 'up' ? 'Tu progresses' : v === 'down' ? 'En dessous de la dernière fois' : 'Stable',
+    sub: title + ' · ' + (P.length + 1) + 'e fois', lines: lines.slice(0, 3), spark: P.slice(-5).map(bloc).concat([c]).map(Math.round), sparkLow: true, why: why,
+    strava: v === 'up' ? (dP <= -3 ? '↗ Blocs ' + Math.abs(Math.round(dP)) + ' s/km plus rapides qu\'il y a ' + weeks + ' semaine' + (weeks > 1 ? 's' : '') : '↗ Même allure qu\'il y a ' + weeks + ' semaine' + (weeks > 1 ? 's' : '') + ', ' + (dH != null && dH <= -2 ? 'cœur ' + _cmpSg(dH, ' bpm') : 'effort plus bas')) : null };
+}
+function _cmpRace(s){
+  const cat = typeof predRaceCat === 'function' ? predRaceCat({ km: +s.km }) : null, sec = typeof prTimeSec === 'function' ? prTimeSec((s.perf || {}).official || (s.perf || {}).dur) : null;
+  if(!cat || !sec) return null;
+  const prev = (typeof prKnownRaces === 'function' ? prKnownRaces() : []).filter(function(r){ return r.cat === cat && r.date < s.date; }).map(function(r){ return typeof r.time === 'number' ? r.time : prTimeSec(r.time); }).filter(Boolean);
+  if(!prev.length) return { k: 'race', v: null, first: true, n: 0, head: '1re course sur ' + cat, lines: ['Ton premier repère sur cette distance'], spark: [] };
+  const best = Math.min.apply(null, prev), d = sec - best;
+  return { k: 'race', v: d < 0 ? 'up' : d <= 30 ? 'flat' : 'down', n: prev.length, head: d < 0 ? 'Nouveau record' : d <= 30 ? 'Tout près de ton record' : 'Loin de ton record',
+    lines: [(d < 0 ? 'Record ' + prTime(best) + ' → ' + prTime(sec) + ' (−' + prTime(-d) + ')' : 'À ' + prTime(d) + ' de ton record (' + prTime(best) + ')')], spark: [],
+    strava: d < 0 ? '↗ Nouveau record (−' + prTime(-d) + ')' : null };
+}
+// pour l'analyse du Coach : mêmes chiffres que la carte
+function cmpCoach(C){ return C ? { verdict: C.v === 'up' ? 'progrès' : C.v === 'down' ? 'en dessous' : C.v === 'flat' ? 'stable' : 'première séance de ce type', resume: C.head, details: C.lines, seances_comparees: C.n, regle: 'footings et longues : la FC à allure égale fait foi (une FC qui baisse à la même allure = progrès)' } : null; }
+function _cmpCss(){
+  if(typeof document === 'undefined' || document.getElementById('cmp-css')) return;
+  const s = document.createElement('style'); s.id = 'cmp-css';
+  s.textContent = '.cmp-box{width:100%;max-width:340px;margin:6px auto 2px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;text-align:left;}'
+    + '.cmp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}.cmp-l{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748B;}'
+    + '.cmp-v{font-size:15px;font-weight:800;color:#0F172A;}.cmp-v.up{color:#047857;}.cmp-v.down{color:#B45309;}.cmp-s{font-size:12px;color:#64748B;}'
+    + '.cmp-x{margin:0;font-size:13px;color:#334155;line-height:1.45;}.cmp-sp{display:block;width:100%;height:30px;margin-top:4px;}.cmp-sp polyline{fill:none;stroke:#94A3B8;stroke-width:2;}.cmp-sp circle{fill:#F97316;}';
+  document.head.appendChild(s);
+}
+function _cmpSpark(C){
+  const v = C.spark || []; if(v.length < 3) return '';
+  const W = 300, H = 30, lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), r = Math.max(1, hi - lo);
+  const X = function(i){ return 6 + i * (W - 12) / (v.length - 1); }, Y = function(x){ const t = (x - lo) / r; return 4 + (C.sparkLow ? t : 1 - t) * (H - 8); };   // plus bas = mieux → affiché en haut
+  return '<svg class="cmp-sp" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + v.map(function(x, i){ return X(i).toFixed(1) + ',' + Y(x).toFixed(1); }).join(' ') + '"/><circle cx="' + X(v.length - 1).toFixed(1) + '" cy="' + Y(v[v.length - 1]).toFixed(1) + '" r="3.5"/></svg>';
+}
+function cmpHtml(C){
+  if(!C) return '';
+  _cmpCss();
+  const E = function(x){ return String(x).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  const arrow = C.v === 'up' ? '↗ ' : C.v === 'down' ? '↘ ' : C.v === 'flat' ? '→ ' : '';
+  return '<div class="cmp-box" data-v="' + (C.v || '') + '"><div class="cmp-h"><span class="cmp-l">Face à tes séances</span>' + (C.sub ? '<span class="cmp-s">' + E(C.sub) + '</span>' : '') + '</div>'
+    + '<span class="cmp-v ' + (C.v || '') + '">' + arrow + E(C.head) + '</span>' + C.lines.map(function(l){ return '<p class="cmp-x">' + E(l) + '</p>'; }).join('') + _cmpSpark(C) + '</div>';
+}

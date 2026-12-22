@@ -310,6 +310,10 @@ function slSimilarDone(st, s){
   return { date: o.date, title: o.title, km: o.km, days: prDays(o.date, s.date), what: useB ? 'blocs' : 'allure', cur: cur, prev: prev, dPace: cur && prev ? cur - prev : null,
     hr: a.hr, hrPrev: b0.hr, dHr: a.hr && b0.hr ? a.hr - b0.hr : null, same: q && slShape(o) === shape };
 }
+function _slCmpFill(key){
+  const go = function(){ try { const el = document.querySelector('.sl-cmp-slot[data-k="' + key + '"]'); if(!el || typeof cmpSession !== 'function') return; const C = cmpSession(state, key); if(C && C.v) el.innerHTML = cmpHtml(C); } catch(e) { diagSilent(e, 'session-lib-ui:_slCmpFill'); } };
+  if(typeof cmpSession === 'function') go(); else if(typeof lazyLoad === 'function') lazyLoad('share').then(go, function(){});
+}
 function _slCmpLine(M){
   if(!M || M.dPace == null) return '';
   const px = function(v){ return typeof prPace === 'function' ? prPace(v) : v; }, sg = function(v, u){ return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(Math.round(v)) + u; };
@@ -336,7 +340,8 @@ function _slDoneHtml(s0, b, D, ro){
   const B = S && typeof psSplitBars === 'function' ? psSplitBars(S.splits, s0.pace ? s0.pace.lo : null) : null;
   if(B) h += '<p class="sl-sec">Allure km par km</p>' + _slSplitsHtml(B);
   let M = null; try { M = slSimilarDone(state, s0); } catch(e) { diagSilent(e, 'session-lib-ui:slSimilarDone'); }
-  h += _slCmpLine(M);
+  h += '<div class="sl-cmp-slot" data-k="' + E(s0.key) + '">' + _slCmpLine(M) + '</div>';
+  setTimeout(function(){ _slCmpFill(s0.key); }, 0);   // « Face à tes séances » (week-share-ui.js) à la place de la ligne simple
   // ressenti : effort 1-10 (modifiable), douleur et récit
   const r = +p.rpe || 0;
   h += '<p class="sl-sec">Ton ressenti</p><div class="sl-rpe" role="group" aria-label="Effort ressenti de 1 à 10">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function(n){

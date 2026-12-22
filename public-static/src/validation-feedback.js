@@ -890,6 +890,12 @@ function showCoachFeedback(s, km, pace, hr, amImproved, idx, meteo, whoopData){
   window._lastAnalysisPace = pace || null;
   window._lastAnalysisHr = hr || null;
   window._lastAnalysisType = s.type || null;
-  fetchCoachAnalysis(s, km, pace, hr, analysisContext, historyData);
+  // face à tes séances (week-share-ui.js, module « share » chargé au plus 1,5 s) : le Coach a les mêmes chiffres que la carte
+  const _cmpK = window._lastAnalysisKey, _go = function(){
+    try { if(_cmpK && typeof cmpSession === 'function'){ const C = cmpSession(state, _cmpK); if(C) analysisContext.comparatif = cmpCoach(C); } } catch(e) { diagSilent(e, 'validation-feedback:comparatif'); }
+    fetchCoachAnalysis(s, km, pace, hr, analysisContext, historyData);
+  };
+  if(!_cmpK || typeof cmpSession === 'function' || typeof lazyLoad !== 'function') _go();
+  else Promise.race([lazyLoad('share'), new Promise(function(r){ setTimeout(r, 1500); })]).then(_go, _go);
 }
 

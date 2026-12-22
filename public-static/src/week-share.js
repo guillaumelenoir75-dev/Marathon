@@ -211,6 +211,7 @@ function ssCardInto(el, key, tries){
       const url = ssDraw(D).toDataURL('image/png');
       el.innerHTML = '<button type="button" class="cf-ss-btn" onclick="openSessionShare(\'' + key + '\')" aria-label="Partager ou enregistrer l\'image de ta séance"><img src="' + url + '" alt="Image de ta séance : ' + String(D.title || '').replace(/[&<>"]/g, '') + '"></button>'
         + '<p class="cf-ss-cap">📸 Touche l\'image pour la partager ou l\'enregistrer</p>'
+        + (function(){ try { D.cmp = typeof cmpSession === 'function' ? cmpSession(state, key) : null; return typeof cmpHtml === 'function' ? cmpHtml(D.cmp) : ''; } catch(e) { diagSilent(e, 'week-share:cmp'); return ''; } })()   // face à tes séances (week-share-ui.js)
         + (typeof stBoxHtml === 'function' ? stBoxHtml(D) : '');   // titre et description pour Strava (week-share-ui.js)
     } catch(e) { diagSilent(e, 'week-share:ssCardInto'); el.remove(); }
   };
