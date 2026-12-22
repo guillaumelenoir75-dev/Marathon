@@ -1115,6 +1115,20 @@ test('séances de pro : deux versions par séance (classique ou pro) dans le dé
   assert.match(ck, /Presque|À revoir/); assert.match(ck, /\+12 s/); assert.equal(await page.locator('#sl-ov .sl-ckt tr').count(), 4, 'en-tête + 3 blocs');
   if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/lib-check.png' }); }
   await page.evaluate(() => document.getElementById('sl-ov').remove());
+  // séance faite déjà validée : la fiche montre « Face à tes séances » (même allure, FC plus basse = progrès)
+  const kf = await page.evaluate(() => {
+    const T = prTodayIso(), E = prSessions(state).filter((x) => x.type === 'ef' && !x.done).slice(0, 4);
+    if (E.length < 4) return null;
+    [[63, 147], [42, 147], [28, 148], [0, 139]].forEach((d, i) => { const k = E[i].key; state[k + '_done'] = true; state[k + '_km'] = '8';
+      state[k + '_perf'] = JSON.stringify({ date: prAddDays(T, -d[0]), dur: '45:20', pace: "5'40", hr: d[1] }); });
+    if (typeof prHistoryChanged === 'function') prHistoryChanged(); return E[3].key; });
+  assert.ok(kf, '4 footings à valider');
+  await page.evaluate((k) => openSessionDetail(k), kf);
+  await page.waitForSelector('#sl-ov .sl-cmp-slot .cmp-box', { timeout: 10000 });
+  const cmp = await page.textContent('#sl-ov .cmp-box');
+  assert.match(cmp, /Face à tes séances/); assert.match(cmp, /Tu progresses/); assert.match(cmp, /→ 139 bpm \(−\d+\)/, 'la séance de la prépa en cours (même clé dans une prépa archivée)');
+  if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/cmp-fiche.png' }); }
+  await page.evaluate(() => document.getElementById('sl-ov').remove());
   // profil et bibliothèque
   await page.evaluate(() => openRunnerProfile()); await page.waitForSelector('#sl-prof .ros-body', { timeout: 10000 });
   assert.match(await page.evaluate(() => document.getElementById('sl-prof').textContent), /Tes forces et tes points faibles/);

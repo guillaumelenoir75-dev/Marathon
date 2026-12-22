@@ -58,3 +58,12 @@ test('Strava : 3e ligne seulement quand ça progresse', () => {
   assert.equal(app.stravaDesc(Object.assign({ cmp: { v: 'up', strava: '↗ FC −8 bpm à allure égale en 6 semaines' } }, D)), 'Endurance fondamentale 💚\n↗ FC −8 bpm à allure égale en 6 semaines\nJ-103 Marathon de Paris');
   assert.equal(app.stravaDesc(Object.assign({ cmp: { v: 'flat', strava: null } }, D)), 'Endurance fondamentale 💚\nJ-103 Marathon de Paris');
 });
+test('même clé dans une prépa archivée : la séance de la prépa en cours est comparée', () => {
+  const st = plan((w) => ({ pace: "5'40", hr: w === 12 ? 139 : 147 }));
+  const a = loadApp({ now: NOW, state: st }), k = keyOf(st, 12, 0);
+  const old = synthPlan({ start: '2025-10-06', km: [30, 32, 34, 36, 36, 38, 40, 40, 42, 44, 44, 30] }); old[k + '_done'] = true; old[k + '_km'] = '8';
+  old[k + '_perf'] = JSON.stringify({ date: '2025-12-22', dur: '50:00', pace: "6'15", hr: 160 });
+  a.setSnaps({ old: old }); if (a.prHistoryChanged) a.prHistoryChanged();
+  const c = JSON.parse(JSON.stringify(a.cmpSession(st, k, TODAY)));
+  assert.match(c.lines[0], /→ 139 bpm/);
+});
