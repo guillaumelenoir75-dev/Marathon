@@ -67,3 +67,15 @@ test('même clé dans une prépa archivée : la séance de la prépa en cours es
   const c = JSON.parse(JSON.stringify(a.cmpSession(st, k, TODAY)));
   assert.match(c.lines[0], /→ 139 bpm/);
 });
+test('graphique lisible : titre, sens de lecture, une valeur et une date par sortie, la séance du jour en orange', () => {
+  const st = plan((w) => ({ pace: "5'40", hr: w === 12 ? 139 : 147 }));
+  const { a, c } = C(st, keyOf(st, 12, 0));
+  const h = a.cmpHtml(c);
+  assert.match(h, /Ta FC à 5'40\/km/); assert.match(h, /plus bas = mieux/);
+  assert.equal((h.match(/class="cmp-cv/g) || []).length, c.spark.length); assert.equal((h.match(/class="cmp-cd/g) || []).length, c.spark.length);
+  assert.match(h, /class="cmp-cv on">139</); assert.match(h, /class="cmp-cd on">21 déc\.</);
+  assert.ok(c.spark.every((p) => p.d && typeof p.v === 'number'));
+  const q = loadApp({ now: NOW, state: plan(null, (w) => (w >= 8 ? { blocsAllure: w === 11 ? ["4'31", "4'30", "4'31"] : ["4'36", "4'37", "4'36"] } : null)) });
+  const cq = q.cmpSession(null, keyOf(st, 11, 1), TODAY), hq = q.cmpHtml(cq);
+  assert.match(hq, /Allure des blocs/); assert.match(hq, /plus haut = plus rapide/); assert.match(hq, /class="cmp-cv on">4'31</);
+});

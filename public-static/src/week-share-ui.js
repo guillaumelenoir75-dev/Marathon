@@ -509,7 +509,7 @@ function _cmpEasy(st, s, all){
   const hrAt = function(q, pRef){ return q.hr + (pRef - q.p) / b; };          // FC qu'aurait eue cette sortie à l'allure pRef
   let base = P.filter(function(q){ const d = prDays(q.date, s.date); return d >= 21 && d <= 90; });
   if(base.length < 2) base = P;
-  const bHr = _cmpMed(base.map(function(q){ return hrAt(q, cur.p); })), bP = _cmpMed(base.map(function(q){ return q.p; })), dHr = cur.hr - bHr;
+  const bHr = _cmpMed(base.map(function(q){ return hrAt(q, cur.p); })), bP = _cmpMed(base.map(function(q){ return q.p; })), dHr = cur.hr - Math.round(bHr);   // verdict sur l'écart affiché (« −2 » = progrès, jamais « stable »)
   const weeks = Math.max(1, Math.round(_cmpMed(base.map(function(q){ return prDays(q.date, s.date); })) / 7));
   const v = dHr <= -2 ? 'up' : dHr >= 3 ? 'down' : 'flat', lines = [];
   if(Math.abs(cur.p - bP) <= 8) lines.push('Même allure (' + _cmpP(cur.p) + '/km) · FC ' + Math.round(bHr) + ' → ' + cur.hr + ' bpm (' + _cmpSg(dHr) + ')');
@@ -522,7 +522,7 @@ function _cmpEasy(st, s, all){
   if(why.length) lines.push('Mais ' + why.join(', ') + ' : ça peut l\'expliquer');
   const last = P.slice(-5).concat([cur]);
   return { k: 'easy', v: v, n: P.length, weeks: weeks, dHr: Math.round(dHr), head: v === 'up' ? 'Tu progresses' : v === 'down' ? 'En dessous de d\'habitude' : 'Stable',
-    lines: lines.slice(0, 3), spark: last.map(function(q){ return Math.round(hrAt(q, cur.p)); }), sparkLow: true, why: why,
+    lines: lines.slice(0, 3), spark: last.map(function(q){ return { v: Math.round(hrAt(q, cur.p)), d: q.date }; }), sparkT: 'Ta FC à ' + _cmpP(cur.p) + '/km', sparkF: 'bpm', why: why,
     strava: v === 'up' ? '↗ FC ' + _cmpSg(dHr, ' bpm') + ' à allure égale en ' + weeks + ' semaine' + (weeks > 1 ? 's' : '') : null };
 }
 // FC moyenne des tours de travail (tours dont l'allure est proche de celle des blocs)
@@ -551,7 +551,7 @@ function _cmpQual(st, s, all){
   const why = v === 'down' ? _cmpWhy(st, s, all) : [];
   if(why.length) lines.push('Mais ' + why.join(', ') + ' : ça peut l\'expliquer');
   return { k: 'qual', v: v, n: P.length, nth: P.length + 1, weeks: weeks, head: v === 'up' ? 'Tu progresses' : v === 'down' ? 'En dessous de la dernière fois' : 'Stable',
-    sub: title + ' · ' + (P.length + 1) + 'e fois', lines: lines.slice(0, 3), spark: P.slice(-5).map(bloc).concat([c]).map(Math.round), sparkLow: true, why: why,
+    sub: title + ' · ' + (P.length + 1) + 'e fois', lines: lines.slice(0, 3), spark: P.slice(-5).map(function(x){ return { v: bloc(x), d: x.date }; }).concat([{ v: c, d: s.date }]), sparkT: 'Allure des blocs', sparkF: 'pace', why: why,
     strava: v === 'up' ? (dP <= -3 ? '↗ Blocs ' + Math.abs(Math.round(dP)) + ' s/km plus rapides qu\'il y a ' + weeks + ' semaine' + (weeks > 1 ? 's' : '') : '↗ Même allure qu\'il y a ' + weeks + ' semaine' + (weeks > 1 ? 's' : '') + ', ' + (dH != null && dH <= -2 ? 'cœur ' + _cmpSg(dH, ' bpm') : 'effort plus bas')) : null };
 }
 function _cmpRace(s){
@@ -572,14 +572,26 @@ function _cmpCss(){
   s.textContent = '.cmp-box{width:100%;max-width:340px;margin:6px auto 2px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;text-align:left;}'
     + '.cmp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}.cmp-l{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748B;}'
     + '.cmp-v{font-size:15px;font-weight:800;color:#0F172A;}.cmp-v.up{color:#047857;}.cmp-v.down{color:#B45309;}.cmp-s{font-size:12px;color:#64748B;}'
-    + '.cmp-x{margin:0;font-size:13px;color:#334155;line-height:1.45;}.cmp-sp{display:block;width:100%;height:30px;margin-top:4px;}.cmp-sp polyline{fill:none;stroke:#94A3B8;stroke-width:2;}.cmp-sp circle{fill:#F97316;}.sl-cmp-slot .cmp-box{max-width:none;margin:0 0 10px;}';
+    + '.cmp-x{margin:0;font-size:13px;color:#334155;line-height:1.45;}.cmp-ch{margin-top:8px;padding-top:8px;border-top:1px solid #E2E8F0;}.cmp-ct{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;}.cmp-cl{font-weight:600;color:#64748B;}.cmp-cg{display:grid;text-align:center;font-variant-numeric:tabular-nums;}.cmp-cv{font-size:12px;font-weight:700;color:#475569;}.cmp-cv.on,.cmp-cd.on{color:#EA580C;}.cmp-cd{font-size:11px;color:#64748B;white-space:nowrap;}.cmp-tr{position:relative;height:46px;margin:2px 0;}.cmp-tr svg{position:absolute;inset:0;width:100%;height:100%;}.cmp-tr polyline{fill:none;stroke:#CBD5E1;stroke-width:2;}.cmp-tr i{position:absolute;width:8px;height:8px;border-radius:50%;background:#94A3B8;transform:translate(-50%,-50%);}.cmp-tr i.on{width:12px;height:12px;background:#F97316;box-shadow:0 0 0 3px #FFEDD5;}.sl-cmp-slot .cmp-box{max-width:none;margin:0 0 10px;}';
   document.head.appendChild(s);
 }
+// graphique lisible : une colonne par sortie (valeur au-dessus, date en dessous), la séance du jour en orange ; FC : plus bas = mieux
+// (valeur haute en haut) ; allure : plus haut = plus rapide
+const CMP_MO = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function _cmpDay(d, today){ if(!d) return ''; if(d === today) return 'Auj.'; const p = d.split('-'); return (+p[2]) + ' ' + CMP_MO[+p[1] - 1]; }
 function _cmpSpark(C){
-  const v = C.spark || []; if(v.length < 3) return '';
-  const W = 300, H = 30, lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), r = Math.max(1, hi - lo);
-  const X = function(i){ return 6 + i * (W - 12) / (v.length - 1); }, Y = function(x){ const t = (x - lo) / r; return 4 + (C.sparkLow ? t : 1 - t) * (H - 8); };   // plus bas = mieux → affiché en haut
-  return '<svg class="cmp-sp" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + v.map(function(x, i){ return X(i).toFixed(1) + ',' + Y(x).toFixed(1); }).join(' ') + '"/><circle cx="' + X(v.length - 1).toFixed(1) + '" cy="' + Y(v[v.length - 1]).toFixed(1) + '" r="3.5"/></svg>';
+  const P = (C.spark || []).filter(function(x){ return x && x.v != null; }); if(P.length < 3) return '';
+  const n = P.length, pace = C.sparkF === 'pace', today = typeof prTodayIso === 'function' ? prTodayIso() : '';
+  const vs = P.map(function(x){ return x.v; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+  const X = function(i){ return (i + 0.5) / n * 100; };
+  const Y = function(v){ const t = hi === lo ? 0.5 : (v - lo) / (hi - lo); return 12 + (pace ? t : 1 - t) * 76; };   // allure : plus rapide = plus haut
+  const fmt = function(v){ return pace ? _cmpP(v) : String(v); }, cols = 'grid-template-columns:repeat(' + n + ',1fr)';
+  return '<div class="cmp-ch"><div class="cmp-ct"><span>' + (C.sparkT || '') + '</span><span class="cmp-cl">' + (pace ? 'plus haut = plus rapide' : 'plus bas = mieux') + '</span></div>'
+    + '<div class="cmp-cg" style="' + cols + '">' + P.map(function(x, i){ return '<span class="cmp-cv' + (i === n - 1 ? ' on' : '') + '">' + fmt(x.v) + '</span>'; }).join('') + '</div>'
+    + '<div class="cmp-tr"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline vector-effect="non-scaling-stroke" points="'
+    + P.map(function(x, i){ return X(i).toFixed(1) + ',' + Y(x.v).toFixed(1); }).join(' ') + '"/></svg>'
+    + P.map(function(x, i){ return '<i class="' + (i === n - 1 ? 'on' : '') + '" style="left:' + X(i).toFixed(1) + '%;top:' + Y(x.v).toFixed(1) + '%"></i>'; }).join('') + '</div>'
+    + '<div class="cmp-cg" style="' + cols + '">' + P.map(function(x, i){ return '<span class="cmp-cd' + (i === n - 1 ? ' on' : '') + '">' + _cmpDay(x.d, today) + '</span>'; }).join('') + '</div></div>';
 }
 function cmpHtml(C){
   if(!C) return '';
