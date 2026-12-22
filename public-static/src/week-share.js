@@ -188,7 +188,8 @@ function sessionShareData(key, today){
     cad: sv.cadence || null, up: sv.denivele_pos != null ? sv.denivele_pos : null, temp: p.meteo && typeof p.meteo.temperature === 'number' ? Math.round(p.meteo.temperature) : null,
     cond: p.meteo ? String(p.meteo.conditions || '') : '', strain: p.whoop && p.whoop.workout_strain != null ? r1(p.whoop.workout_strain) : null,
     rpe: p.rpe || null, splits: splits, blocs: blocs, official: p.official || null, who: _wsAthlete(), goal: _wsGoal(R),
-    race: R && R.date && dR != null && dR >= 0 ? { name: R.name, days: dR } : null, prep: R && R.name ? R.name : '' };
+    race: R && R.date && dR != null && dR >= 0 ? { name: R.name, days: dR } : null, prep: R && R.name ? R.name : '',
+    raw: s.title, lib: s.x && s.x.lib ? s.x.lib.id : null, chk: (function(){ try { const c = typeof slCheck === 'function' ? slCheck(s, state) : null; return c && c.verdict ? c.verdict : null; } catch(e) { return null; } })() };
 }
 const SS_TYPE_LBL = { ef: 'FOOTING EF', long: 'SORTIE LONGUE', tempo: 'TEMPO', frac: 'FRACTIONNÉ', race: 'COURSE' };
 let _ssData = null, _ssUrl = null, _ssFile = null;
@@ -206,7 +207,8 @@ function ssCardInto(el, key, tries){
     try {
       const url = ssDraw(D).toDataURL('image/png');
       el.innerHTML = '<button type="button" class="cf-ss-btn" onclick="openSessionShare(\'' + key + '\')" aria-label="Partager ou enregistrer l\'image de ta séance"><img src="' + url + '" alt="Image de ta séance : ' + String(D.title || '').replace(/[&<>"]/g, '') + '"></button>'
-        + '<p class="cf-ss-cap">📸 Touche l\'image pour la partager ou l\'enregistrer</p>';
+        + '<p class="cf-ss-cap">📸 Touche l\'image pour la partager ou l\'enregistrer</p>'
+        + (typeof stBoxHtml === 'function' ? stBoxHtml(D) : '');   // titre et description pour Strava (week-share-ui.js)
     } catch(e) { diagSilent(e, 'week-share:ssCardInto'); el.remove(); }
   };
   if(typeof ssDraw === 'function') go();

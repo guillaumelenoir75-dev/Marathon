@@ -309,14 +309,14 @@ function openSessionShare(key){
     + '<div class="modal-scroll-body" style="background:#0F172A;"><div style="padding:14px 16px 22px;display:flex;flex-direction:column;gap:12px;align-items:center;">'
     + '<img class="ss-img" alt="' + prEsc(D.title + ' : ' + _wsKm(D.km) + ' km' + (D.pace ? ' à ' + D.pace + ' /km' : '')) + '" src="' + _ssUrl + '">'
     + '<div class="ws-btns">' + (can ? '<button class="ws-b main" onclick="ssShare()">Partager</button>' : '') + '<button class="ws-b' + (can ? '' : ' main') + '" onclick="ssDownload()">' + (ios ? 'Enregistrer' : 'Télécharger') + '</button></div>'
-    + '<p class="ws-n">Format carré, prêt pour Strava' + (ios ? ' · ou appui long sur l\'image › « Enregistrer dans Photos »' : '') + '</p></div></div></div>';
+    + '<p class="ws-n">Format carré, prêt pour Strava' + (ios ? ' · ou appui long sur l\'image › « Enregistrer dans Photos »' : '') + '</p>' + stBoxHtml(D) + '</div></div></div>';
   ov.addEventListener('click', function(e){ if(e.target === ov) ov.remove(); });
   mc.appendChild(ov);
 }
 function ssShare(){
   const ok = (function(){ try { return !!(_ssFile && navigator.share && navigator.canShare && navigator.canShare({ files: [_ssFile] })); } catch(e) { return false; } })();
   if(!ok) return ssDownload();
-  navigator.share({ files: [_ssFile], title: _ssData.title, text: _ssData.title + ' : ' + _wsKm(_ssData.km) + ' km 🏃' })
+  navigator.share({ files: [_ssFile], title: stravaName(_ssData) || _ssData.title, text: (stravaName(_ssData) || _ssData.title) + ' : ' + _wsKm(_ssData.km) + ' km 🏃' })
     .catch(function(e){ if(e && e.name !== 'AbortError' && typeof showToast === 'function') showToast('Partage impossible : appui long sur l\'image pour l\'enregistrer', '📸'); });
 }
 function ssDownload(){
@@ -331,3 +331,130 @@ function ssDownload(){
   const a = document.createElement('a'); a.download = _ssName(); a.href = href; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
   if(rev) setTimeout(function(){ URL.revokeObjectURL(rev); }, 4000);
 }
+
+// ─── Titre et description pour Strava (demandé) : livrés avec l'image de la séance (carte d'analyse du Coach, « Ta séance en image ») ──
+// Titre court, sans allure (l'image la donne) : « Footing », « Footing + vitesse », « Footing récupération », « Sortie longue 24 km dont
+// 8 km allure marathon », « Seuil 2 × 8 min », « VMA 5 × 1 000 m », nom de la course… ; description technique : structure de la séance
+// (échauffement, cœur, retour au calme, sans allure), blocs réalisés, objectif physiologique, prépa / semaine / J-x.
+const ST_PACE = /\d{1,2}['’]\d{2}(?:\s*[—–-]\s*\d{1,2}['’]\d{2})?\s*(?:\/\s*km)?/g;
+const ST_SPEED = /lignes? droites?|accélérations?|strides?|sprints?|vitesse|éducatifs?|gammes|départs lancés|foulées bondissantes/i;
+const ST_GOAL = {
+  seuil: 'élever le seuil lactique pour tenir une allure soutenue plus longtemps.', tempo: 'endurance à allure soutenue, juste sous le seuil.',
+  vma: 'développer la VMA et la consommation maximale d\'oxygène (VO₂max).', fartlek: 'VO₂max et relâchement sur des allures variées.',
+  am: 's\'approprier l\'allure marathon et l\'économie de course.', semi: 'spécifique semi-marathon : tenir l\'allure de course.', k10: 'spécifique 10 km : rythme de course.',
+  cotes: 'force et puissance en côte, qualité de foulée.', vitesse: 'vitesse et relâchement à haute fréquence de foulée.',
+  ef: 'endurance fondamentale : base aérobie, sans fatigue.', efv: 'endurance fondamentale, puis vitesse : relâchement et fréquence de foulée.', rec: 'récupération active.',
+  prog: 'endurance qui finit plus vite : gérer l\'effort sur la durée.', long: 'endurance, économie de course et résistance à la fatigue.',
+  longam: 'endurance spécifique marathon : allure de course sur fatigue.', test: 'mesurer la VMA (6 minutes à fond).' };
+const _svTxt = function(t){ return String(t || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(ST_PACE, '').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').replace(/\s*[·,:]\s*$/, '').trim(); };
+// famille de la séance (pour l'objectif et un titre construit)
+function stFamily(D){
+  const all = (D.raw || '') + ' ' + (D.title || '') + ' ' + (D.detail || ''), t = (D.raw || D.title || '').toLowerCase();
+  if(D.type === 'race') return 'race';
+  if(/demi-cooper|test vma/i.test(all)) return 'test';
+  if(D.type === 'ef'){ if(/récup/i.test(all)) return 'rec'; if(ST_SPEED.test(all) && !/sans (lignes|accél|intensité)/i.test(all)) return 'efv'; return /progressi/i.test(all) ? 'prog' : 'ef'; }
+  if(D.type === 'long') return /allure marathon|\bAM\b/i.test(D.detail || '') ? 'longam' : 'long';
+  if(/allure marathon|\bAM\b/i.test(t)) return 'am';
+  if(/semi/i.test(t)) return 'semi';
+  if(/10 ?km/i.test(t)) return 'k10';
+  if(/fartlek/i.test(t)) return 'fartlek';
+  if(/côte/i.test(t)) return 'cotes';
+  if(/seuil/i.test(t)) return 'seuil';
+  if(/tempo/i.test(t)) return 'tempo';
+  if(/vitesse|200 ?m|300 ?m/i.test(t)) return 'vitesse';
+  if(/vma|fraction|30\/30|45\/15|pyramide|michigan|1 ?000|400 ?m/i.test(t)) return 'vma';
+  return D.type === 'tempo' ? 'tempo' : 'vma';
+}
+function stravaName(D){
+  if(!D) return '';
+  const f = stFamily(D), raw = _svTxt(D.raw || D.title), km = Math.round((+D.km || +D.kmPlan || 0) * 10) / 10;
+  if(f === 'race') return raw || 'Course';
+  if(f === 'test') return 'Test VMA · demi-Cooper';
+  if(f === 'efv') return 'Footing + vitesse';
+  if(f === 'ef') return 'Footing';
+  if(f === 'rec') return 'Footing récupération';
+  if(f === 'prog') return 'Footing progressif';
+  if(f === 'long' || f === 'longam'){
+    const m = /(\d+(?:[.,]\d)?)\s*km\s*à allure marathon/i.exec(_svClean(D.detail)) || /(\d+(?:[.,]\d)?)\s*km\s*(?:à\s*)?\(?AM\b/i.exec(_svClean(D.detail));
+    return 'Sortie longue ' + String(Math.round(km)) + ' km' + (m ? ' dont ' + m[1].replace('.', ',') + ' km allure marathon' : '');
+  }
+  // séances de qualité : le titre de la séance s'il dit déjà la structure (« Seuil 2 × 8 min »), sinon famille + structure de la consigne
+  const rep = /(\d+)\s*[×x]\s*(\d[\d\s]*(?:[.,]\d+)?)\s*(min|km|m|s|”|")?/i, has = rep.exec(raw);
+  if(has) return raw.replace(/(\d)\s*x\s*(\d)/gi, '$1 × $2');
+  const name = { seuil: 'Seuil', tempo: 'Tempo', vma: 'VMA', fartlek: 'Fartlek', am: 'Allure marathon', semi: 'Allure semi', k10: 'Allure 10 km', cotes: 'Côtes', vitesse: 'Vitesse' }[f] || raw;
+  const r = rep.exec(_svTxt(D.detail)), cont = /(\d+)\s*min\b/.exec(_svTxt(D.detail));
+  return name + (r ? ' ' + r[1] + ' × ' + r[2].trim() + (r[3] ? ' ' + r[3] : '') : cont && (f === 'tempo' || f === 'seuil') ? ' ' + cont[1] + ' min' : '');
+}
+// la structure de la séance, sans allure : « Échauffement 3 km · 2 × 8 min au seuil · récup 2 min · retour au calme 2 km »
+// consigne sans allure : « à 4'08 — 4'13 /km », « (3'28 — 3'36) » retirés, « (allure marathon) » → « à allure marathon »
+function _svClean(det){
+  return (' ' + String(det || '') + ' ').replace(/\(\s*\d{1,2}['’]\d{2}[^)]*\)/g, '').replace(/\s*(?:à|a)\s*\d{1,2}['’]\d{2}(?:\s*[—–-]\s*\d{1,2}['’]\d{2})?\s*\/?\s*km/gi, '').replace(ST_PACE, '')
+    .replace(/\s*\((?:ton )?rythme du semi\)/gi, ' à allure semi').replace(/\s*\(allure ([^)]+)\)/gi, ' à allure $1').replace(/\s*\(VMA\)/gi, ' à VMA').replace(/\s*\(\s*\)/g, '').replace(/\s+/g, ' ').trim();
+}
+function _svStructure(D, f){
+  const km = Math.round((+D.km || +D.kmPlan || 0) * 10) / 10, kmT = String(km).replace('.', ',');
+  const t = _svClean(D.detail);
+  let parts = t.split('·').map(function(x){ return x.replace(/\s+/g, ' ').trim(); }).filter(function(x){ return x && !/^(ou plus lent|lent)$/i.test(x); });
+  if(f === 'ef' || f === 'efv' || f === 'rec' || f === 'prog'){
+    const extra = parts.filter(function(x){ return ST_SPEED.test(x) || /progressi/i.test(x); }).map(function(x){ return x.replace(/\s+à la fin\b/i, ' en fin de sortie'); });
+    return kmT + ' km ' + (f === 'rec' ? 'de récupération, très facile' : 'en endurance fondamentale') + (extra.length ? ' + ' + extra.join(' + ') : '');
+  }
+  if(f === 'long' || f === 'longam'){
+    parts = parts.map(function(x){ return x.replace(/(\d+(?:[.,]\d)?)\s*km EF\b/gi, '$1 km en endurance'); });
+    return parts.length ? parts.join(' · ') : kmT + ' km en endurance';
+  }
+  parts = parts.map(function(x, i){
+    const m = /^(\d+(?:[.,]\d)?)\s*km\s*EF$/i.exec(x);
+    if(m) return (i === 0 ? 'Échauffement ' : i === parts.length - 1 ? 'retour au calme ' : '') + m[1] + ' km' + (i === 0 || i === parts.length - 1 ? '' : ' en endurance');
+    if(f === 'seuil' && /^\d+\s*[×x]/.test(x) && !/seuil/i.test(x)) return x.replace(/[x]/, '×') + ' au seuil';
+    return x.replace(/(\d)\s*x\s*(\d)/gi, '$1 × $2');
+  });
+  return parts.join(' · ');
+}
+function stravaDesc(D){
+  if(!D) return '';
+  const f = stFamily(D), L = [];
+  if(f === 'race'){
+    L.push('Course · ' + String(Math.round((+D.km || 0) * 10) / 10).replace('.', ',') + ' km' + (D.official ? ' · temps officiel ' + D.official : ''));
+  } else {
+    const st = _svStructure(D, f); if(st) L.push(st.charAt(0).toUpperCase() + st.slice(1));
+    if(D.blocs && D.blocs.length && f !== 'ef' && f !== 'efv' && f !== 'rec') L.push('Blocs : ' + D.blocs.join(' · ') + (D.chk === 'ok' ? ' — séance réussie' : D.chk === 'partial' ? ' — presque' : ''));
+    else if(D.chk === 'ok' && f !== 'ef' && f !== 'efv') L.push('Séance réussie.');
+    if(ST_GOAL[f]) L.push('Objectif : ' + ST_GOAL[f]);
+  }
+  const ctx = [];
+  if(D.prep) ctx.push('Prépa ' + D.prep);
+  if(D.w) ctx.push('semaine ' + D.w + (D.total ? ' sur ' + D.total : ''));
+  if(D.race && D.race.days > 0) ctx.push('J-' + D.race.days);
+  if(ctx.length) L.push(ctx.join(' · '));
+  return L.join('\n');
+}
+let _svLast = null;
+function _svCss(){
+  if(typeof document === 'undefined' || document.getElementById('sv-css')) return;
+  const s = document.createElement('style'); s.id = 'sv-css';
+  s.textContent = '.sv-box{width:100%;max-width:340px;margin:6px auto 2px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;text-align:left;}'
+    + '.sv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;}.sv-l{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#FC4C02;}'
+    + '.sv-c{border:1px solid #FDBA74;background:#FFF7ED;color:#C2410C;border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}'
+    + '.sv-t{margin:0 0 4px;font-size:16px;font-weight:800;color:#0F172A;line-height:1.3;}.sv-d{margin:0;font-size:13px;color:#334155;line-height:1.45;white-space:pre-line;}';
+  document.head.appendChild(s);
+}
+// le bloc « Pour Strava » : titre + description, chacun à copier d'un toucher
+function stBoxHtml(D){
+  try {
+    const t = stravaName(D), d = stravaDesc(D); if(!t) return '';
+    _svCss(); _svLast = { t: t, d: d };
+    const E = function(x){ return String(x).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    return '<div class="sv-box" data-k="' + E(D.key || '') + '"><div class="sv-h"><span class="sv-l">Titre Strava</span><button type="button" class="sv-c" onclick="stCopy(\'t\', this)">Copier</button></div><p class="sv-t">' + E(t) + '</p>'
+      + (d ? '<div class="sv-h"><span class="sv-l">Description</span><button type="button" class="sv-c" onclick="stCopy(\'d\', this)">Copier</button></div><p class="sv-d">' + E(d) + '</p>' : '') + '</div>';
+  } catch(e) { diagSilent(e, 'week-share-ui:stBoxHtml'); return ''; }
+}
+function stCopy(k, btn){
+  const box = btn && btn.closest ? btn.closest('.sv-box') : null;
+  const txt = box ? (k === 't' ? box.querySelector('.sv-t') : box.querySelector('.sv-d')) : null, v = txt ? txt.textContent : (_svLast ? _svLast[k] : '');
+  if(!v) return;
+  const done = function(){ if(btn){ btn.textContent = '✓ Copié'; setTimeout(function(){ btn.textContent = 'Copier'; }, 1800); } if(typeof showToast === 'function') showToast((k === 't' ? 'Titre' : 'Description') + ' copié · colle-le dans Strava', '📋'); };
+  try { if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(v).then(done, function(){ _svCopyOld(v) && done(); }); return; } } catch(e) {}
+  if(_svCopyOld(v)) done();
+}
+function _svCopyOld(v){ try { const a = document.createElement('textarea'); a.value = v; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch(e) { return false; } }

@@ -2858,6 +2858,12 @@ test('image carrée de la séance : bouton 📸 sur la séance faite de l\'accue
   assert.equal(await page.locator('#ss-offer').count(), 0, 'plus de bandeau en double pour le compte admin');
   await page.waitForTimeout(1500);
   assert.ok(await page.evaluate(() => { const i = document.querySelector('#coach-analysis-card .cf-ssimg img'); return !!i && i.naturalWidth === 1080 && i.getBoundingClientRect().width > 200; }), 'image visible dans la carte, après l\'analyse aussi');
+  // titre et description pour Strava sous l'image, sans allure dans le titre ; « Copier » met le titre dans le presse-papiers
+  const sv = await page.evaluate(() => ({ t: (document.querySelector('#coach-analysis-card .sv-t') || {}).textContent, d: (document.querySelector('#coach-analysis-card .sv-d') || {}).textContent }));
+  assert.ok(sv.t && !/\d'\d\d/.test(sv.t), 'titre Strava : ' + sv.t); assert.match(sv.d, /Objectif : /);
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+  await page.click('#coach-analysis-card .sv-c'); await page.waitForTimeout(200);
+  assert.match(await page.textContent('#coach-analysis-card .sv-c'), /Copié/);
   await page.evaluate(() => document.querySelectorAll('#modal-container .modal-overlay').forEach((x) => x.remove()));
   await page.click('#coach-analysis-card .cf-ss-btn');
   await page.waitForSelector('#ss-share .ss-img');
