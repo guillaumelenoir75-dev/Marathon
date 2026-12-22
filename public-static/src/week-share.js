@@ -189,6 +189,9 @@ function sessionShareData(key, today){
     cond: p.meteo ? String(p.meteo.conditions || '') : '', strain: p.whoop && p.whoop.workout_strain != null ? r1(p.whoop.workout_strain) : null,
     rpe: p.rpe || null, splits: splits, blocs: blocs, official: p.official || null, who: _wsAthlete(), goal: _wsGoal(R),
     race: R && R.date && dR != null && dR >= 0 ? { name: R.name, days: dR } : null, prep: R && R.name ? R.name : '',
+    pos: (function(){ const W = prSessions(typeof prRealState === 'function' ? prRealState() : state).filter(function(x){ return x.w === s.w && !x.skip && x.type !== 'rest'; })
+      .sort(function(a, b){ const ka = (a.date || '') + ((a.x && a.x.sched_time) || ''), kb = (b.date || '') + ((b.x && b.x.sched_time) || ''); return ka < kb ? -1 : ka > kb ? 1 : 0; });
+      const i = W.findIndex(function(x){ return x.key === s.key; }); return i >= 0 ? { n: i + 1, m: W.length } : null; })(),
     raw: s.title, lib: s.x && s.x.lib ? s.x.lib.id : null, chk: (function(){ try { const c = typeof slCheck === 'function' ? slCheck(s, state) : null; return c && c.verdict ? c.verdict : null; } catch(e) { return null; } })() };
 }
 const SS_TYPE_LBL = { ef: 'FOOTING EF', long: 'SORTIE LONGUE', tempo: 'TEMPO', frac: 'FRACTIONNÉ', race: 'COURSE' };

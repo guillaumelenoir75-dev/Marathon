@@ -333,19 +333,11 @@ function ssDownload(){
 }
 
 // ─── Titre et description pour Strava (demandé) : livrés avec l'image de la séance (carte d'analyse du Coach, « Ta séance en image ») ──
-// Titre court, sans allure (l'image la donne) : « Footing », « Footing + vitesse », « Footing récupération », « Sortie longue 24 km dont
-// 8 km allure marathon », « Seuil 2 × 8 min », « VMA 5 × 1 000 m », nom de la course… ; description technique : structure de la séance
-// (échauffement, cœur, retour au calme, sans allure), blocs réalisés, objectif physiologique, prépa / semaine / J-x.
+// Titre court, sans allure ni km (l'image et Strava les donnent) + place dans la semaine : « Footing · 1/4 », « Footing + vitesse · 2/4 »,
+// « Seuil 2 × 8 min · 3/4 », « Sortie longue + allure marathon · 4/4 », nom de la course ; description en 2 lignes : ce que tu as fait
+// (blocs réalisés pour une séance de qualité, temps officiel pour une course) et « J-45 Marathon de Paris ».
 const ST_PACE = /\d{1,2}['’]\d{2}(?:\s*[—–-]\s*\d{1,2}['’]\d{2})?\s*(?:\/\s*km)?/g;
 const ST_SPEED = /lignes? droites?|accélérations?|strides?|sprints?|vitesse|éducatifs?|gammes|départs lancés|foulées bondissantes/i;
-const ST_GOAL = {
-  seuil: 'élever le seuil lactique pour tenir une allure soutenue plus longtemps.', tempo: 'endurance à allure soutenue, juste sous le seuil.',
-  vma: 'développer la VMA et la consommation maximale d\'oxygène (VO₂max).', fartlek: 'VO₂max et relâchement sur des allures variées.',
-  am: 's\'approprier l\'allure marathon et l\'économie de course.', semi: 'spécifique semi-marathon : tenir l\'allure de course.', k10: 'spécifique 10 km : rythme de course.',
-  cotes: 'force et puissance en côte, qualité de foulée.', vitesse: 'vitesse et relâchement à haute fréquence de foulée.',
-  ef: 'endurance fondamentale : base aérobie, sans fatigue.', efv: 'endurance fondamentale, puis vitesse : relâchement et fréquence de foulée.', rec: 'récupération active.',
-  prog: 'endurance qui finit plus vite : gérer l\'effort sur la durée.', long: 'endurance, économie de course et résistance à la fatigue.',
-  longam: 'endurance spécifique marathon : allure de course sur fatigue.', test: 'mesurer la VMA (6 minutes à fond).' };
 const _svTxt = function(t){ return String(t || '').replace(/^[^\p{L}\p{N}]+/u, '').replace(ST_PACE, '').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').replace(/\s*[·,:]\s*$/, '').trim(); };
 // famille de la séance (pour l'objectif et un titre construit)
 function stFamily(D){
@@ -365,19 +357,21 @@ function stFamily(D){
   if(/vma|fraction|30\/30|45\/15|pyramide|michigan|1 ?000|400 ?m/i.test(t)) return 'vma';
   return D.type === 'tempo' ? 'tempo' : 'vma';
 }
+// titre : nom court de la séance (sans km : Strava les affiche) + sa place dans la semaine « · 2/4 » (pas pour une course)
 function stravaName(D){
   if(!D) return '';
-  const f = stFamily(D), raw = _svTxt(D.raw || D.title), km = Math.round((+D.km || +D.kmPlan || 0) * 10) / 10;
+  const f = stFamily(D), raw = _svTxt(D.raw || D.title), pos = D.pos && D.pos.m > 1 && f !== 'race' ? ' · ' + D.pos.n + '/' + D.pos.m : '';
+  return _stravaBase(D, f, raw) + pos;
+}
+function _stravaBase(D, f, raw){
   if(f === 'race') return raw || 'Course';
   if(f === 'test') return 'Test VMA · demi-Cooper';
   if(f === 'efv') return 'Footing + vitesse';
   if(f === 'ef') return 'Footing';
-  if(f === 'rec') return 'Footing récupération';
+  if(f === 'rec') return 'Footing récup';
   if(f === 'prog') return 'Footing progressif';
-  if(f === 'long' || f === 'longam'){
-    const m = /(\d+(?:[.,]\d)?)\s*km\s*à allure marathon/i.exec(_svClean(D.detail)) || /(\d+(?:[.,]\d)?)\s*km\s*(?:à\s*)?\(?AM\b/i.exec(_svClean(D.detail));
-    return 'Sortie longue ' + String(Math.round(km)) + ' km' + (m ? ' dont ' + m[1].replace('.', ',') + ' km allure marathon' : '');
-  }
+  if(f === 'longam') return 'Sortie longue + allure marathon';
+  if(f === 'long') return 'Sortie longue';
   // séances de qualité : le titre de la séance s'il dit déjà la structure (« Seuil 2 × 8 min »), sinon famille + structure de la consigne
   const rep = /(\d+)\s*[×x]\s*(\d[\d\s]*(?:[.,]\d+)?)\s*(min|km|m|s|”|")?/i, has = rep.exec(raw);
   if(has) return raw.replace(/(\d)\s*x\s*(\d)/gi, '$1 × $2');
@@ -385,48 +379,44 @@ function stravaName(D){
   const r = rep.exec(_svTxt(D.detail)), cont = /(\d+)\s*min\b/.exec(_svTxt(D.detail));
   return name + (r ? ' ' + r[1] + ' × ' + r[2].trim() + (r[3] ? ' ' + r[3] : '') : cont && (f === 'tempo' || f === 'seuil') ? ' ' + cont[1] + ' min' : '');
 }
-// la structure de la séance, sans allure : « Échauffement 3 km · 2 × 8 min au seuil · récup 2 min · retour au calme 2 km »
 // consigne sans allure : « à 4'08 — 4'13 /km », « (3'28 — 3'36) » retirés, « (allure marathon) » → « à allure marathon »
 function _svClean(det){
   return (' ' + String(det || '') + ' ').replace(/\(\s*\d{1,2}['’]\d{2}[^)]*\)/g, '').replace(/\s*(?:à|a)\s*\d{1,2}['’]\d{2}(?:\s*[—–-]\s*\d{1,2}['’]\d{2})?\s*\/?\s*km/gi, '').replace(ST_PACE, '')
     .replace(/\s*\((?:ton )?rythme du semi\)/gi, ' à allure semi').replace(/\s*\(allure ([^)]+)\)/gi, ' à allure $1').replace(/\s*\(VMA\)/gi, ' à VMA').replace(/\s*\(\s*\)/g, '').replace(/\s+/g, ' ').trim();
 }
+// ce que tu as fait, en une ligne et sans allure de consigne : « 2 × 8 min au seuil, récup 2 min », « 22 km en endurance puis 8 km à
+// allure marathon », « Endurance fondamentale + 5 lignes droites »
 function _svStructure(D, f){
-  const km = Math.round((+D.km || +D.kmPlan || 0) * 10) / 10, kmT = String(km).replace('.', ',');
-  const t = _svClean(D.detail);
-  let parts = t.split('·').map(function(x){ return x.replace(/\s+/g, ' ').trim(); }).filter(function(x){ return x && !/^(ou plus lent|lent)$/i.test(x); });
-  if(f === 'ef' || f === 'efv' || f === 'rec' || f === 'prog'){
-    const extra = parts.filter(function(x){ return ST_SPEED.test(x) || /progressi/i.test(x); }).map(function(x){ return x.replace(/\s+à la fin\b/i, ' en fin de sortie'); });
-    return kmT + ' km ' + (f === 'rec' ? 'de récupération, très facile' : 'en endurance fondamentale') + (extra.length ? ' + ' + extra.join(' + ') : '');
+  let parts = _svClean(D.detail).split('·').map(function(x){ return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+  if(f === 'ef' || f === 'efv' || f === 'prog'){
+    const extra = f === 'efv' ? parts.filter(function(x){ return ST_SPEED.test(x) && !/^sans\b/i.test(x); }).map(function(x){ return x.replace(/\s+à la fin\b.*$/i, '').replace(/\s+en fin de .*$/i, ''); }).slice(0, 1) : [];
+    return 'Endurance fondamentale' + (f === 'prog' ? ', fin plus rapide' : '') + (extra.length ? ' + ' + extra[0] : '');
   }
+  if(f === 'rec') return 'Récupération active, très facile';
+  if(f === 'test') return '6 min à fond';
   if(f === 'long' || f === 'longam'){
-    parts = parts.map(function(x){ return x.replace(/(\d+(?:[.,]\d)?)\s*km EF\b/gi, '$1 km en endurance'); });
-    return parts.length ? parts.join(' · ') : kmT + ' km en endurance';
+    const main = parts.filter(function(x){ return /\d\s*km/i.test(x); })[0];
+    return f === 'longam' && main ? main.replace(/(\d+(?:[.,]\d)?)\s*km EF\b/gi, '$1 km en endurance') : 'Endurance fondamentale';
   }
-  parts = parts.map(function(x, i){
-    const m = /^(\d+(?:[.,]\d)?)\s*km\s*EF$/i.exec(x);
-    if(m) return (i === 0 ? 'Échauffement ' : i === parts.length - 1 ? 'retour au calme ' : '') + m[1] + ' km' + (i === 0 || i === parts.length - 1 ? '' : ' en endurance');
-    if(f === 'seuil' && /^\d+\s*[×x]/.test(x) && !/seuil/i.test(x)) return x.replace(/[x]/, '×') + ' au seuil';
-    return x.replace(/(\d)\s*x\s*(\d)/gi, '$1 × $2');
-  });
-  return parts.join(' · ');
+  // qualité : le cœur de la séance et sa récupération, sans l'échauffement ni le retour au calme
+  const core = parts.filter(function(x){ return !/^\d+(?:[.,]\d)?\s*km\s*EF$/i.test(x); });
+  const work = core.filter(function(x){ return /\d\s*[×x]\s*\d|\d\s*min|\d\s*km|\d\s*m\b/i.test(x) && !/^récup/i.test(x); })[0] || core[0] || '';
+  const rec = core.filter(function(x){ return /^récup/i.test(x); })[0];
+  let w = work.replace(/(\d)\s*x\s*(\d)/gi, '$1 × $2');
+  if(f === 'seuil' && /^\d+\s*×/.test(w) && !/seuil/i.test(w)) w += ' au seuil';
+  return w + (rec ? ', ' + rec : '');
 }
+// description : ce que tu as fait (+ blocs réalisés pour une séance de qualité, temps officiel pour une course), puis « J-45 Marathon de Paris »
 function stravaDesc(D){
   if(!D) return '';
   const f = stFamily(D), L = [];
-  if(f === 'race'){
-    L.push('Course · ' + String(Math.round((+D.km || 0) * 10) / 10).replace('.', ',') + ' km' + (D.official ? ' · temps officiel ' + D.official : ''));
-  } else {
-    const st = _svStructure(D, f); if(st) L.push(st.charAt(0).toUpperCase() + st.slice(1));
-    if(D.blocs && D.blocs.length && f !== 'ef' && f !== 'efv' && f !== 'rec') L.push('Blocs : ' + D.blocs.join(' · ') + (D.chk === 'ok' ? ' — séance réussie' : D.chk === 'partial' ? ' — presque' : ''));
-    else if(D.chk === 'ok' && f !== 'ef' && f !== 'efv') L.push('Séance réussie.');
-    if(ST_GOAL[f]) L.push('Objectif : ' + ST_GOAL[f]);
+  if(f === 'race'){ if(D.official) L.push('Temps officiel ' + D.official); }
+  else {
+    let l = _svStructure(D, f);
+    if(D.blocs && D.blocs.length && ['ef', 'efv', 'rec', 'prog', 'long', 'longam'].indexOf(f) < 0) l += ' · blocs ' + D.blocs.join(' · ');
+    if(l) L.push(l.charAt(0).toUpperCase() + l.slice(1));
   }
-  const ctx = [];
-  if(D.prep) ctx.push('Prépa ' + D.prep);
-  if(D.w) ctx.push('semaine ' + D.w + (D.total ? ' sur ' + D.total : ''));
-  if(D.race && D.race.days > 0) ctx.push('J-' + D.race.days);
-  if(ctx.length) L.push(ctx.join(' · '));
+  if(D.race && D.race.days > 0) L.push('J-' + D.race.days + (D.race.name ? ' ' + D.race.name : ''));
   return L.join('\n');
 }
 let _svLast = null;
