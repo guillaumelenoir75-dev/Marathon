@@ -32,6 +32,9 @@ const lazyGroups = {
   cquality: ['coach-quality-ui.js'],                          // Diagnostic › Qualité du Coach
   selftest: ['selftest-ui.js'],                               // Diagnostic › Tester l'app
   progres: ['progres-ui.js'],                                 // Statistiques › Progrès en 3 cartes, risque de blessure
+  laws: ['laws-ui.js'],                                       // Statistiques › Ce qui te fait courir vite (lois perso)
+  year: ['year-ui.js'],                                       // Ton année en story
+  career: ['career-ui.js'],                                   // Compte › Ta carrière de coureur
   pisteui: ['piste-ui.js'],                                   // Piste de nuit › détail de la forme du jour
   admin: ['plan-admin.js'],                                  // Compte › Administration, vue Coach sur un athlète, FC max, export
   sdui: ['session-lib-ui.js'],

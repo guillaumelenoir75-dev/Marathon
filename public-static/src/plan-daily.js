@@ -470,6 +470,13 @@ function prRaceInfo(){
 let _pdRace = null;
 // plan de course : _pdRaceTarget, _pdRaceRender, _pdCustom, saveRacePlan → settings-ui.js (chargé avec openRacePlan)
 
+// « Ton année en story » (year-ui.js) proposée sur l'accueil du 15 déc. au 31 janv., tant qu'elle n'a pas été ouverte
+function yrShow(today, st){
+  st = st || state; today = today || prTodayIso();
+  const y = +today.slice(0, 4), m = +today.slice(5, 7), d = +today.slice(8, 10), year = m === 12 && d >= 15 ? y : m === 1 ? y - 1 : null;
+  return year && !(st._yr_seen && st._yr_seen[year]) && !(typeof _prepView !== 'undefined' && _prepView) ? year : null;
+}
+
 // ─── 9. Forme du jour, série, badges ────────────────────────────────────────
 // score 0-100 : récupération WHOOP, FC repos vs 14 j, charge (ratio 7 j / 28 j), effort ressenti récent, douleur
 function prFormScore(){
@@ -606,6 +613,7 @@ function prRenderHomeCard(){
     if(typeof apCardHtml === 'function') h += apCardHtml();                    // ajustements de la nuit (pilote automatique)
     if(typeof raHomeLine === 'function') h += raHomeLine();                    // analyse de la course (10 jours après)
     if(typeof wsHeaderBtn === 'function') wsHeaderBtn();                       // ta semaine en image : bouton de l'en-tête (week-share.js)
+    const YS = yrShow(); if(YS) h += '<button type="button" class="pd-raceb" onclick="openYearStory(' + YS + ')">🎉 <b>Ton année ' + YS + '</b> en story ›</button>';
     const IR = state._inj_risk; if(IR && IR.level !== 'low' && IR.date && prDays(IR.date, prTodayIso()) <= 1) h += '<button type="button" class="pd-raceb" onclick="openInjuryRisk()">🩹 <b>Risque de blessure ' + (IR.level === 'high' ? 'élevé' : 'modéré') + '</b> · ' + prEsc(IR.top) + ' ›</button>';
     const RM = rmNext();
     if(RM) h += '<button type="button" class="pd-raceb" onclick="openRaceMode()">🏁 <b>Mode course</b> · ' + prEsc(RM.title) + ' · ' + (RM.d === 0 ? 'aujourd\'hui' : RM.d === 1 ? 'demain' : 'J-' + RM.d) + ' ›</button>';

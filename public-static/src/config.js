@@ -310,6 +310,9 @@ function openNotifSettings(){ return _lazyCall('settings', 'openNotifSettings', 
 function stProgFill(){ return _lazyCall('progres', 'stProgFill', stProgFill, arguments); }
 function stProgMore(){ return _lazyCall('progres', 'stProgMore', stProgMore, arguments); }
 function openInjuryRisk(){ return _lazyCall('progres', 'openInjuryRisk', openInjuryRisk, arguments); }
+function openLaws(){ return _lazyCall('laws', 'openLaws', openLaws, arguments); }
+function openYearStory(){ return _lazyCall('year', 'openYearStory', openYearStory, arguments); }
+function openCareer(){ return _lazyCall('career', 'openCareer', openCareer, arguments); }
 function openAddShoeModal(){ return _lazyCall('settings', 'openAddShoeModal', openAddShoeModal, arguments); }
 function openEditShoeModal(){ return _lazyCall('settings', 'openEditShoeModal', openEditShoeModal, arguments); }
 function showCalendarUrl(){ return _lazyCall('settings', 'showCalendarUrl', showCalendarUrl, arguments); }

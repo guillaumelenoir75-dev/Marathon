@@ -357,6 +357,7 @@ function phDayHtml(L, nowMin){
     const title = x.id === 'next' ? (x.title || x.t) + (x.s ? ' · ' + x.s : '') : x.t;
     ens.push({ t: tcol, n: title, a: x.act });
   });
+  const YS = typeof yrShow === 'function' ? yrShow(today) : null; if(YS) ens.unshift({ t: '🎉', n: 'Ton année ' + YS + ' en story', a: 'openYearStory(' + YS + ')' });
   const IR = state._inj_risk; if(IR && IR.level !== 'low' && IR.date && today && _phDay(IR.date, today) <= 1) ens.unshift({ t: '🩹', n: 'Risque de blessure ' + (IR.level === 'high' ? 'élevé' : 'modéré') + ' · ' + IR.top, a: 'openInjuryRisk()' });
   const RM = typeof rmNext === 'function' ? rmNext() : null;
   if(RM) ens.unshift({ t: RM.d === 0 ? 'Auj.' : RM.d === 1 ? 'Demain' : 'J-' + RM.d, n: '🏁 Mode course · ' + RM.title, a: 'openRaceMode()' });

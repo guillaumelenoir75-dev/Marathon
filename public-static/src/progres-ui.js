@@ -49,7 +49,10 @@ function stProgFill(){
     + card('volume', 'Volume', V ? V.v : '—', 'km / semaine', V, 'stProgGo(\'train\')')
     + card('ef', 'Allure EF', F ? pace(F.v) : '—', F && F.max ? '/km · FC ≤ ' + F.max : '/km', F, 'openPaceChart(\'ef\')');
   let R = null; try { R = injRisk(state); injRiskStore(R); } catch(e) { diagSilent(e, 'progres-ui:injRisk'); }
-  h += _irCardHtml(R) + '</div>';
+  h += _irCardHtml(R);
+  const LW = state._laws, nL = LW && LW.list ? LW.list.length : 0;
+  h += '<button type="button" class="sp-card lwc" data-k="laws" onclick="openLaws()"><span class="sp-l">Ce qui te fait courir vite</span><span class="sp-v"><b>' + (nL || '🧬') + '</b>' + (nL ? '<small>loi' + (nL > 1 ? 's' : '') + '</small>' : '') + '</span><span class="sp-t">' + prEsc(nL ? LW.list[0].t : 'Tes lois personnelles : sommeil, alcool, chaleur, heure, chaussures') + '</span></button>';
+  h += '</div>';
   el.innerHTML = h;
   // tout le détail (forme du jour, charge, zones, historique) : replié, ouvert au toucher (gardé sur le téléphone)
   const det = document.getElementById('st-detail'), tg = document.getElementById('st-more-t');

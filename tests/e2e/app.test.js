@@ -2176,6 +2176,47 @@ test('Progrès en 3 cartes : niveau, volume, allure EF en tête des Statistiques
   await ctx.close();
 });
 
+test('Ce qui te fait courir vite, Ta carrière de coureur et Ton année en story (écrans à la demande)', async () => {
+  assert.ok(savedDb, 'dépend du premier test');
+  const { ctx, page, errors } = await open('2026-12-20T10:12:00+01:00', savedDb, { statsFold: true });
+  // Progrès : la carte des lois perso ouvre l'écran (chargé à la demande)
+  await page.evaluate(() => showScreen('stats'));
+  await page.waitForSelector('#st-prog .sp-card[data-k="laws"]', { timeout: 10000 });
+  assert.equal(await page.evaluate(() => typeof lwLaws), 'undefined', 'module pas encore chargé');
+  await page.click('#st-prog .sp-card[data-k="laws"]'); await page.waitForSelector('#lw-ov .ros-body', { timeout: 10000 });
+  const lw = await page.textContent('#lw-ov');
+  assert.match(lw, /Ce qui te fait courir vite/); assert.match(lw, /Comment c'est calculé/);
+  assert.ok(/Tes lois|Il me faut encore/.test(lw), lw.slice(0, 200));
+  if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOTS + '/lois.png' }); }
+  await page.click('#lw-ov .ros-x');
+  // Compte › Mes courses › Ta carrière : totaux, années, story d'une année
+  await page.evaluate(() => showScreen('compte')); await page.click('#career-row');
+  await page.waitForSelector('#cr-ov .cr-tiles', { timeout: 10000 });
+  const cr = await page.textContent('#cr-ov');
+  assert.match(cr, /km courus.*sorties.*heures/s); assert.match(cr, /Année par année/); assert.match(cr, /1re sortie enregistrée/);
+  if (process.env.SHOTS) { await page.waitForTimeout(400); await page.screenshot({ path: process.env.SHOTS + '/carriere.png' }); }
+  const y = await page.evaluate(() => { const b = document.querySelector('#cr-ov .cr-st'); return b ? b.getAttribute('onclick') : null; });
+  assert.ok(y, 'une année avec sa story');
+  await page.click('#cr-ov .cr-st'); await page.waitForSelector('#yr-ov .yr-big', { timeout: 10000 });
+  assert.match(await page.textContent('#yr-ov .yr-big'), /^20\d\d$/);
+  const n = await page.locator('#yr-ov .yr-seg').count(); assert.ok(n >= 5, 'écrans ' + n);
+  // toucher à droite : écran suivant (km), à gauche : retour
+  const box = await page.evaluate(() => [window.innerWidth, window.innerHeight]);
+  await page.mouse.click(box[0] * 0.8, box[1] * 0.5); await page.waitForTimeout(800);
+  assert.match(await page.textContent('#yr-ov .yr-eb'), /Tu as couru/);
+  assert.equal(await page.locator('#yr-ov .yr-seg.done').count(), 1);
+  await page.mouse.click(box[0] * 0.1, box[1] * 0.5); await page.waitForTimeout(300);
+  assert.match(await page.textContent('#yr-ov .yr-eb'), /Ton année de course/);
+  assert.ok(await page.evaluate(() => !!_yr && !!_yr.file), 'image de l\'écran prête à partager');
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/annee.png' });
+  // l'année vue n'est plus proposée sur l'accueil
+  const yy = await page.evaluate(() => _yr.D.year);
+  assert.ok(await page.evaluate((yr) => !!(state._yr_seen && state._yr_seen[yr]), yy));
+  await page.click('#yr-ov .yr-x'); assert.equal(await page.locator('#yr-ov').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('Notifications : un seul écran (heure, exemple, interrupteur), mode calme', async () => {
   assert.ok(savedDb, 'dépend du premier test');
   const { ctx, page, errors } = await open('2026-11-03T19:12:00+01:00', savedDb);
