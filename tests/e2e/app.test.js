@@ -1114,7 +1114,15 @@ test('séances de pro : deux versions par séance (classique ou pro) dans le dé
   const ck = await page.evaluate(() => document.querySelector('#sl-ov .sl-ck').textContent);
   assert.match(ck, /Presque|À revoir/); assert.match(ck, /\+12 s/); assert.equal(await page.locator('#sl-ov .sl-ckt tr').count(), 4, 'en-tête + 3 blocs');
   if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: process.env.SHOTS + '/lib-check.png' }); }
-  await page.evaluate(() => document.getElementById('sl-ov').remove());
+  // blocs corrigeables depuis la fiche (valeurs de la montre plus justes que les tours Strava)
+  await page.click('#sl-ov .sl-ckx button');
+  await page.waitForSelector('#pedit-blocs #val-blocs-container', { timeout: 10000 });
+  assert.ok(await page.evaluate(() => (document.getElementById('val-bloc-0') || {}).value), 'blocs préremplis');
+  await page.evaluate(() => { if (typeof prBlocMode === 'function') prBlocMode('p'); });
+  await page.fill('#val-bloc-2', ''); await page.type('#val-bloc-2', '420');
+  await page.evaluate(() => document.querySelector('[onclick^="_savePerfExtra"]').click());
+  const bl = await page.evaluate((k) => JSON.parse(state[k + '_perf']).blocsAllure, kd);
+  assert.match(String(bl[2]), /^4.20$/, 'bloc 3 corrigé : ' + JSON.stringify(bl)); assert.equal(bl.length, 3);
   // séance faite déjà validée : la fiche montre « Face à tes séances » (même allure, FC plus basse = progrès)
   const kf = await page.evaluate(() => {
     const T = prTodayIso(), E = prSessions(state).filter((x) => x.type === 'ef' && !x.done).slice(0, 4);

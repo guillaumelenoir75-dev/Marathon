@@ -461,6 +461,14 @@ function openPerfEditExtraModal(ws, ei){
     h+='</div></div></div>'; return h;
   })();
 
+  // blocs du fractionné / tempo : modifiables (montre plus juste que les tours Strava) ; préremplis avec les blocs lus dans les tours
+  const blocsBlock = (()=>{
+    if(s.type==='race'||typeof prBlocsHtml!=='function') return '';
+    let pv = prev;
+    if(!prev.blocsAllure&&!prev.blocsTemps){ try{ const S=prSessions(state).filter(x=>x.key===ek)[0]; if(S&&S.perf&&S.perf.blocsAllure) pv=Object.assign({},prev,{blocsAllure:S.perf.blocsAllure}); }catch(e){ diagSilent(e,'plan-edit:blocsBlock'); } }
+    const h = prBlocsHtml(s, pv); return h ? '<div id="pedit-blocs" style="margin-top:4px;">'+h+'</div>' : '';
+  })();
+
   const stravaBlock = (()=>{
     const st = prev.strava; if(!st) return '';
     let h='<div style="background:#EDF5FF;border-radius:12px;padding:12px 14px;border:1.5px solid #1382E430;margin-top:4px;">';
@@ -563,6 +571,7 @@ function openPerfEditExtraModal(ws, ei){
           <p style="font-size:10px;color:var(--muted);margin-top:3px;text-align:center;">bpm</p>
         </div>
       </div>
+      ${blocsBlock}
       ${meteoBlock}
       ${stravaBlock}
       ${whoopBlock}
@@ -591,6 +600,18 @@ function _savePerfExtra(ws, ei){
   if(pace) perf.pace=pace; else delete perf.pace;
   if(hr) perf.hr=hr; else delete perf.hr;
   if(date) perf.date=date; else delete perf.date;
+  // blocs : enregistrés seulement s'ils ont été modifiés (sinon ceux des tours Strava restent lus automatiquement) ; tout effacé = retour aux tours Strava
+  const vm = typeof vmaFormRead==='function' ? vmaFormRead() : null; if(vm) perf.vma = vm;
+  const box = document.getElementById('val-blocs-container');
+  if(box && box.dataset.touched==='1' && typeof prBlocsFromForm==='function'){
+    let x={}; try{ x=JSON.parse(state[k]||'{}'); }catch(e){}
+    const B = prBlocsFromForm(x) || {};
+    const trim = a => { if(!a) return null; a = a.slice(); while(a.length && !a[a.length-1]) a.pop(); return a.length ? a : null; };   // cases vides de fin : pas des blocs
+    B.blocsAllure = trim(B.blocsAllure); B.blocsTemps = trim(B.blocsTemps);
+    if(B.blocsAllure) perf.blocsAllure=B.blocsAllure; else delete perf.blocsAllure;
+    if(B.blocsTemps) perf.blocsTemps=B.blocsTemps; else delete perf.blocsTemps;
+    delete perf.blocsAuto; delete perf._blocsAuto;
+  }
   if(Object.keys(perf).length>0) state[k+'_perf']=JSON.stringify(perf);
   else delete state[k+'_perf'];
   save(); closeModal(); rendered.plan=false; rendered.stats=false; renderPlan(); renderHome();

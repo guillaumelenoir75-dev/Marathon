@@ -94,6 +94,7 @@ function _slCss(){
     + '.sl-adv-b{display:flex;gap:6px;flex-wrap:wrap;}.sl-adv-b button{border:1px solid #DDD6FE;background:#fff;color:#6D28D9;border-radius:10px;padding:5px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;}.sl-adv-b button.pri{background:#7C3AED;border-color:#7C3AED;color:#fff;}'
     + '.sl-pk-a{margin:6px 2px 0;font-size:11.5px;font-weight:700;color:#6D28D9;}.sl-pk-a.cl{color:#64748B;}.sl-pk-2 button.adv{border-style:dashed;border-color:#7C3AED;}'
     + '.sl-ck{border-radius:14px;padding:10px 12px;margin:0 0 10px;border:1px solid #E2E8F0;background:#fff;}.sl-ck h4{margin:0 0 2px;font-size:15px;font-weight:900;}.sl-ck.ok h4{color:#047857;}.sl-ck.partial h4{color:#B45309;}.sl-ck.miss h4{color:#B91C1C;}.sl-ck p{margin:2px 0;font-size:13px;color:#334155;line-height:1.4;}'
+    + '.sl-ckx{margin:8px 0 0;font-size:12px;color:#64748B;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}.sl-ckx button{border:1.5px solid #CBD5E1;background:#FFFFFF;color:#1D4ED8;border-radius:10px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;}'
     + '.sl-ckt{width:100%;border-collapse:collapse;margin-top:6px;font-size:12.5px;font-variant-numeric:tabular-nums;}.sl-ckt th{text-align:left;font-size:11px;color:#64748B;font-weight:800;padding:3px 4px;}.sl-ckt td{padding:4px;border-top:1px solid #F1F5F9;color:#0F172A;}.sl-ckt td.ok{color:#047857;font-weight:800;}.sl-ckt td.slow{color:#B91C1C;font-weight:800;}.sl-ckt td.fast{color:#1B4FD8;font-weight:800;}'
     + '.sl-chn{margin:0 0 10px;font-size:12px;color:#64748B;}.sl-acts button.pro{background:#7C3AED;border-color:#7C3AED;color:#fff;}'
     + '.sl-pk{background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:8px;margin-top:6px;}.sl-pk-h{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:0 2px 6px;font-size:12px;font-weight:800;color:#64748B;}.sl-pk-h button{border:0;background:none;font:inherit;font-size:12px;font-weight:800;color:#1B4FD8;cursor:pointer;padding:0;}'
@@ -175,13 +176,22 @@ function _slChoiceHtml(s0, C, alt){
   }).join('') + '</div>' + _slAdvHtml(s0, C, alt) + '<p class="sl-chn">' + (alt ? 'Tu regardes l\'autre version. Elle remplace ta séance si tu la prends.' : 'Deux versions possibles : touche l\'autre pour la voir.') + '</p>';
 }
 // séance faite : prévu vs fait, bloc par bloc (slCheck)
+// « Corriger les blocs » : la fenêtre de correction s'ouvre directement sur les blocs
+function slBlocsEdit(w, ei){
+  const ov = document.getElementById('sl-ov'); if(ov) ov.remove();
+  openPerfEditExtraModal(w, ei);
+  setTimeout(function(){ const b = document.getElementById('pedit-blocs'); if(b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); const i = b && b.querySelector('input'); if(i) i.focus({ preventScroll: true }); }, 120);
+}
 function _slCheckHtml(s){
   let C = null; try { C = slCheck(s, state); } catch(e) { diagSilent(e, 'session-lib-ui:_slCheckHtml'); }
   if(!C) return '';
   const sign = function(d){ return d ? (d > 0 ? '+' : '−') + Math.abs(d) + ' s' : '✓'; };
   return '<div class="sl-ck ' + C.verdict + '"><h4>' + (C.verdict === 'ok' ? '✓ ' : C.verdict === 'partial' ? '◐ ' : '✗ ') + C.label + '</h4><p>' + _slEsc(C.line) + '</p>'
     + C.notes.map(function(n){ return '<p style="color:#64748B;font-size:12px;">' + _slEsc(n) + '</p>'; }).join('')
-    + (C.rows.length ? '<table class="sl-ckt"><tr><th>Bloc</th><th>Prévu</th><th>Fait</th><th>Écart</th></tr>' + C.rows.map(function(r){ return '<tr><td>' + r.i + '</td><td>' + _slPx(r.lo) + ' – ' + _slPx(r.hi) + '</td><td>' + _slPx(r.v) + '</td><td class="' + r.st + '">' + sign(r.d) + '</td></tr>'; }).join('') + '</table>' : '') + '</div>';
+    + (C.rows.length ? '<table class="sl-ckt"><tr><th>Bloc</th><th>Prévu</th><th>Fait</th><th>Écart</th></tr>' + C.rows.map(function(r){ return '<tr><td>' + r.i + '</td><td>' + _slPx(r.lo) + ' – ' + _slPx(r.hi) + '</td><td>' + _slPx(r.v) + '</td><td class="' + r.st + '">' + sign(r.d) + '</td></tr>'; }).join('') + '</table>' : '')
+    // blocs corrigeables : lus dans les tours Strava (« Lus dans tes tours Strava »), ou saisis
+    + (C.kind === 'blocs' && s.w != null && typeof openPerfEditExtraModal === 'function' ? '<p class="sl-ckx">' + (s.perf && (s.perf._blocsAuto || s.perf.blocsAuto) ? 'Lus dans tes tours Strava · ' : '')
+      + '<button type="button" onclick="slBlocsEdit(' + s.w + ',' + s.ei + ')">✏️ Corriger les blocs</button></p>' : '') + '</div>';
 }
 // ─── Affichage d'une séance « prêt pour Garmin » (demandé : simple, lisible, sans gros blocs de texte) ───
 // étapes numérotées avec le vocabulaire de la montre : Échauffement, Course, Récupération, Retour au calme, Répéter × N
