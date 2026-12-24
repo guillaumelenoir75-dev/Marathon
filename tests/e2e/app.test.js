@@ -2883,7 +2883,7 @@ test('image carrée de la séance : bouton 📸 sur la séance faite de l\'accue
   // titre et description pour Strava sous l'image, sans allure dans le titre ; « Copier » met le titre dans le presse-papiers
   const sv = await page.evaluate(() => ({ t: (document.querySelector('#coach-analysis-card .sv-t') || {}).textContent, d: (document.querySelector('#coach-analysis-card .sv-d') || {}).textContent }));
   assert.ok(sv.t && !/\d'\d\d/.test(sv.t) && !/\bkm\b/.test(sv.t), 'titre Strava : ' + sv.t); assert.match(sv.t, / · \d\/\d$/, 'place dans la semaine');
-  assert.ok(sv.d && sv.d.split('\n').length <= 2 && !/Objectif|Prépa/.test(sv.d), 'description courte : ' + sv.d);
+  assert.ok(sv.d && (sv.d.split('\n').length <= 2 || /\nBlocs .* :\n/.test(sv.d)) && !/Objectif|Prépa/.test(sv.d), 'description courte : ' + sv.d);
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   await page.click('#coach-analysis-card .sv-c'); await page.waitForTimeout(200);
   assert.match(await page.textContent('#coach-analysis-card .sv-c'), /Copié/);

@@ -28,15 +28,20 @@ test('titre Strava : nom court sans allure ni km, place dans la semaine', () => 
 test('description Strava : ce que tu as fait (sans allure de consigne) puis « J-45 Marathon de Paris »', () => {
   const S = (o) => app.stravaDesc(D(o));
   assert.equal(S({ type: 'tempo', raw: 'Seuil 2 × 8 min', detail: "3 km EF · 2 × 8 min à 4'08 — 4'13 /km · récup 2 min · 2 km EF", blocs: ["4'09", "4'08"], chk: 'ok', race: { name: 'Marathon de Paris', days: 45 } }),
-    "2 × 8 min au seuil, récup 2 min · blocs 4'09 · 4'08 🔥⚡\nJ-45 Marathon de Paris");
+    "2 × 8 min à 4'11 • récup 2 min 🔥⚡\n\nBlocs 🔥⚡ :\n4'09\n4'08\n\nJ-45 Marathon de Paris");
   assert.equal(S({ type: 'ef', raw: 'Footing facile', detail: "5'20 — 5'45 /km · aisance respiratoire" }), 'Endurance fondamentale 💚\nJ-103 Marathon de Paris');
   assert.equal(S({ type: 'ef', raw: 'Footing + lignes droites', detail: "5'20 — 5'45 /km · aisance respiratoire · 5 lignes droites à la fin" }), 'Endurance fondamentale + 5 lignes droites ⚡\nJ-103 Marathon de Paris');
   assert.equal(S({ type: 'long', raw: 'Sortie longue 30 km', detail: "22 km EF à 5'20 — 5'45 /km puis 8 km à 4'30 /km (allure marathon) · ravito comme le jour J : un gel toutes les 40-45 min", race: { name: 'Marathon de Paris', days: 15 } }),
     '22 km en endurance puis 8 km à allure marathon 🏃🎯\nJ-15 Marathon de Paris');
-  assert.equal(S({ type: 'tempo', raw: 'Allure marathon 2 × 4 km', detail: "3 km EF · 2 × 4 km à 4'30 /km (allure marathon) · récup 1 km EF · 1 km EF" }), '2 × 4 km à allure marathon, récup 1 km EF 🎯⚡\nJ-103 Marathon de Paris');
+  assert.equal(S({ type: 'tempo', raw: 'Allure marathon 2 × 4 km', detail: "3 km EF · 2 × 4 km à 4'30 /km (allure marathon) · récup 1 km EF · 1 km EF" }), "2 × 4 km à 4'30 (allure marathon) • récup 1 km EF 🎯⚡\n\nJ-103 Marathon de Paris");
   assert.equal(S({ type: 'race', raw: '🏁 10 km des Champs-Élysées', official: '39:48', race: { name: 'Marathon de Paris', days: 56 } }), 'Temps officiel 39:48 🏁🔥\nJ-56 Marathon de Paris');
   assert.equal(S({ type: 'race', raw: '🏆 Marathon de Paris', official: '3:08:40', race: { name: 'Marathon de Paris', days: 0 } }), 'Temps officiel 3:08:40 🏁🔥', 'le jour J : pas de compte à rebours');
   assert.ok(S({ type: 'ef', raw: 'Footing', detail: '' }).split('\n').length <= 2, '2 lignes au plus');
+  // fractionné : le format choisi (allure visée au milieu de la fourchette, « • » avant la récup, un bloc par ligne)
+  assert.equal(S({ type: 'frac', raw: 'Fartlek 8 × 1 min', detail: "3 km EF · 8 × 1 min à 3'28 — 3'36 /km · récup 1 min trot · 2 km EF", blocs: ["3'28", "3'27", '3:23', "3'28", "3'31", "3'27", "3'26", "3'23"], race: { name: 'Marathon de Paris', days: 101 } }),
+    "8 × 1 min à 3'32 • récup 1 min trot ⚡🚀\n\nBlocs ⚡🚀 :\n3'28\n3'27\n3'23\n3'28\n3'31\n3'27\n3'26\n3'23\n\nJ-101 Marathon de Paris");
+  assert.equal(S({ type: 'frac', raw: 'VMA 5 × 1 000 m', detail: "3 km EF · 5 × 1000 m à 3'45 — 3'50 /km · récup 2 min trot · 2 km EF", cmp: { v: 'up', strava: '↗ Blocs 4 s/km plus rapides qu\'il y a 3 semaines' } }),
+    "5 × 1000 m à 3'48 • récup 2 min trot ⚡🚀\n\n↗ Blocs 4 s/km plus rapides qu'il y a 3 semaines\nJ-103 Marathon de Paris");
   // smileys : 1 pour une séance facile, 2 pour une séance intense, jamais sur la ligne du compte à rebours ni dans le titre
   const emo = (t) => (t.match(/\p{Extended_Pictographic}/gu) || []).length;
   const ef = S({ type: 'ef', raw: 'Footing facile', detail: '' }).split('\n'), q = S({ type: 'frac', raw: 'VMA 5 × 1 000 m', detail: "3 km EF · 5 × 1000 m à 3'45 /km · récup 2 min · 2 km EF" }).split('\n');

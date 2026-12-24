@@ -410,18 +410,40 @@ function _svStructure(D, f){
 const ST_EMO = { ef: '💚', efv: '⚡', rec: '🧘', prog: '📈', long: '🏃', longam: '🏃🎯', seuil: '🔥⚡', tempo: '🔥⚡', vma: '⚡🚀', fartlek: '⚡🚀', vitesse: '⚡🚀',
   am: '🎯⚡', semi: '🎯⚡', k10: '🎯⚡', cotes: '⛰️💪', test: '⏱️🚀', race: '🏁🔥' };
 // description : ce que tu as fait (+ blocs réalisés pour une séance de qualité, temps officiel pour une course), puis « J-45 Marathon de Paris »
+// séance de qualité, 1re ligne : le cœur de la séance à l'allure visée (milieu de la fourchette de la consigne) et sa récup :
+// « 8 × 1 min à 3'32 • récup 1 min trot », « 2 × 4 km à 4'30 (allure marathon) • récup 1 km EF »
+const ST_QUAL = ['seuil', 'tempo', 'vma', 'fartlek', 'vitesse', 'am', 'semi', 'k10', 'cotes'];
+function _svQualLine(D, f){
+  const parts = String(D.detail || '').split('·').map(function(x){ return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean)
+    .filter(function(x){ return !/^\d+(?:[.,]\d)?\s*km\s*EF$/i.test(x); });   // échauffement et retour au calme
+  const work = parts.filter(function(x){ return /\d\s*[×x]\s*\d|\d\s*min|\d\s*km|\d\s*m\b/i.test(x) && !/^récup/i.test(x); })[0];
+  const rec = parts.filter(function(x){ return /^récup/i.test(x); })[0];
+  if(!work) return _svStructure(D, f);
+  const m = /\s*(?:à|a)?\s*(\d{1,2})['’:](\d{2})(?:\s*[—–-]\s*(\d{1,2})['’:](\d{2}))?\s*(?:\/\s*km)?/.exec(work);
+  let w;
+  if(m){
+    const a = +m[1] * 60 + +m[2], b = m[3] ? +m[3] * 60 + +m[4] : a, mid = Math.round((a + b) / 2);
+    w = (work.slice(0, m.index) + ' à ' + Math.floor(mid / 60) + "'" + String(mid % 60).padStart(2, '0') + work.slice(m.index + m[0].length)).replace(/\s+/g, ' ');
+  } else w = _svClean(work) + (f === 'seuil' && !/seuil/i.test(work) ? ' au seuil' : '');
+  w = w.replace(/(\d)\s*x\s*(\d)/gi, '$1 × $2').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim();
+  return w + (rec ? ' • ' + _svClean(rec) : '');
+}
+// description : ce que tu as fait, puis « J-45 Marathon de Paris » ; séance de qualité : allure visée, blocs réalisés un par ligne
 function stravaDesc(D){
   if(!D) return '';
-  const f = stFamily(D), L = [];
-  if(f === 'race'){ if(D.official) L.push('Temps officiel ' + D.official + ' ' + ST_EMO.race); }
-  else {
-    let l = _svStructure(D, f);
-    if(D.blocs && D.blocs.length && ['ef', 'efv', 'rec', 'prog', 'long', 'longam'].indexOf(f) < 0) l += ' · blocs ' + D.blocs.join(' · ');
-    if(l) L.push(l.charAt(0).toUpperCase() + l.slice(1) + (ST_EMO[f] ? ' ' + ST_EMO[f] : ''));
+  const f = stFamily(D), emo = ST_EMO[f] ? ' ' + ST_EMO[f] : '';
+  const tail = [D.cmp && D.cmp.v === 'up' && D.cmp.strava ? D.cmp.strava : '', D.race && D.race.days > 0 ? 'J-' + D.race.days + (D.race.name ? ' ' + D.race.name : '') : ''].filter(Boolean);
+  if(ST_QUAL.indexOf(f) >= 0){
+    const head = _svQualLine(D, f), out = [head.charAt(0).toUpperCase() + head.slice(1) + emo];
+    const bl = (D.blocs || []).map(function(b){ return String(b).replace(/^(\d{1,2})[:’](\d{2})$/, "$1'$2"); }).filter(Boolean);
+    if(bl.length) out.push('', 'Blocs' + emo + ' :', bl.join('\n'));
+    if(tail.length) out.push('', tail.join('\n'));
+    return out.join('\n');
   }
-  if(D.cmp && D.cmp.v === 'up' && D.cmp.strava) L.push(D.cmp.strava);
-  if(D.race && D.race.days > 0) L.push('J-' + D.race.days + (D.race.name ? ' ' + D.race.name : ''));
-  return L.join('\n');
+  const L = [];
+  if(f === 'race'){ if(D.official) L.push('Temps officiel ' + D.official + ' ' + ST_EMO.race); }
+  else { const l = _svStructure(D, f); if(l) L.push(l.charAt(0).toUpperCase() + l.slice(1) + emo); }
+  return L.concat(tail).join('\n');
 }
 let _svLast = null;
 function _svCss(){
