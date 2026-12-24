@@ -165,3 +165,9 @@ test('météo de la validation automatique : zone EF ajustée = zone de l\'athl�
   const m = app.avMeteoFromHourly(hot, app.avActFromStrava(raw()));
   assert.equal(m.impact_performance.zone_ef_ajustee, '152-160 bpm', '144 + 8 · 152 + 8 à 29 °C');
 });
+test('fractionné validé automatiquement : aucun bloc lu dans les tours Strava (saisis à la main)', () => {
+  const { app, st } = setup({ state: { extra_w1_s0: JSON.stringify({ type: 'frac', km: 8, d: "Fractionné 4×1000 m|3 km EF · 4 × 1000 m à 4'18 — 4'22 /km · récup 2 min", sched_date: '2026-11-03', sched_day: 2 }) } });
+  const laps = [1, 2, 3, 4].map((i) => ({ lap_index: i, distance: 1000, moving_time: 256, elapsed_time: 256, average_speed: 1000 / 256, average_heartrate: 165 }));
+  const D = app.avDecide(st, app.avActFromStrava(raw()), ctx(app, { detail: { laps, splits: [] } }));
+  if (D.ok) { assert.equal(D.perf.blocsAllure, undefined); assert.equal(D.perf.blocsAuto, undefined); }
+});

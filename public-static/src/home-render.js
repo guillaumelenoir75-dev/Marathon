@@ -1450,11 +1450,7 @@ async function saveValidationExtra(w,ei){
       perf.strava=stravaData;
     }
     if(g.activityId) perf.strava_id=String(g.activityId);   // sortie rattachée : jamais reprise par la validation automatique
-    // blocs non saisis : lus depuis les tours Strava
-    if(document.getElementById('val-blocs-container')&&!(perf.blocsAllure||[]).some(Boolean)&&stravaData.laps&&typeof prBlocsFromLaps==='function'){
-      const _p=(sExtra.d||'').split('|'), _bl=prBlocsFromLaps(_p[0],_p.slice(1).join('|'),stravaData.laps);
-      if(_bl){ perf.blocsAllure=_bl; perf.blocsAuto=true; }
-    }
+    // blocs non saisis : rien n'est lu dans les tours Strava (demandé : toujours saisis d'après la montre)
     window._stravaActivityData=null;
   }
   // Course : temps officiel → fiche de la prépa et records

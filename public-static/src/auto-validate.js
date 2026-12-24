@@ -112,9 +112,7 @@ function avDecide(st, act, opts){
     auto: { at: new Date(now).toISOString(), whoop: W.pct, src: ['strava', 'whoop', 'meteo'] }
   };
   if(act.hr) perf.hr = act.hr;
-  if((s.type === 'tempo' || s.type === 'frac') && perf.strava.laps && typeof prBlocsFromLaps === 'function'){
-    const bl = prBlocsFromLaps(s.title, s.detail, perf.strava.laps); if(bl){ perf.blocsAllure = bl; perf.blocsAuto = true; }
-  }
+  // blocs du fractionné : jamais lus dans les tours Strava, toujours saisis à la main (demandé)
   return { ok: true, key: s.key, w: s.w, ei: s.ei, km: act.km, s: s, act: act, perf: perf,
     summary: { title: s.title, km: act.km, pace: perf.pace, temp: opts.meteo.temperature, strain: w.strain, date: act.date } };
 }
@@ -327,7 +325,7 @@ function avFeelOpen(key){
     + (p.meteo ? chip('🌡️ ' + Math.round(p.meteo.temperature) + '°') : '') + (p.hr ? chip('❤️ ' + p.hr) : '') + '</div>'
     + (typeof prRpeHtml === 'function' ? prRpeHtml({}) : '') + '<button type="button" class="av-save" onclick="avFeelSave()">Enregistrer mon ressenti</button>'   // demandé : 3 touchers (effort, douleur, Enregistrer)
     + '<details class="jv-fold"' + (typeof vmaIsTest === 'function' && vmaIsTest(s) ? ' open' : '') + '><summary>➕ Blocs, récit, à la voix <small>facultatif</small></summary>'
-    + (typeof prBlocsHtml === 'function' && s.type !== 'race' ? prBlocsHtml({ type: s.type, d: (s.x && s.x.d) || '' }, p) : '')   // blocs du fractionné / tempo : lus dans les tours Strava, à corriger ou compléter (plan-daily.js)
+    + (typeof prBlocsHtml === 'function' && s.type !== 'race' ? prBlocsHtml({ type: s.type, d: (s.x && s.x.d) || '' }, p.blocsAuto ? Object.assign({}, p, { blocsAllure: null, blocsTemps: null }) : p) : '')   // blocs du fractionné / tempo : saisis d'après la montre (plan-daily.js)
     + (typeof coachAI === 'function' && coachAI() && typeof openCoachVoice === 'function' ? '<button type="button" class="av-voice" onclick="document.getElementById(\'av-feel\').remove();openCoachVoice({debrief:\'' + s.key + '\'})">🎙️ Le raconter au Coach, à la voix</button>' : '')   // débrief à la voix (coach-voice.js)
     + (typeof jvHtml === 'function' ? jvHtml() : '') + '</details>'
     + '<button type="button" class="av-skip" onclick="avFeelSkip()">Plus tard</button></div></div></div>';
@@ -359,6 +357,8 @@ function _avFeelBlocs(k, p){
   if(typeof prBlocsFromForm !== 'function' || !box || box.dataset.touched !== '1') return;   // rien de tapé : les blocs lus dans les tours Strava restent tels quels
   let x = {}; try { x = JSON.parse(state[k] || '{}'); } catch(e) {}
   const B = prBlocsFromForm(x); if(!B || (!B.blocsAllure && !B.blocsTemps)) return;
+  const trim = function(a){ if(!a) return null; a = a.slice(); while(a.length && !a[a.length - 1]) a.pop(); return a.length ? a : null; };   // cases vides de fin : pas des blocs
+  B.blocsAllure = trim(B.blocsAllure); B.blocsTemps = trim(B.blocsTemps);
   if(B.blocsAllure) p.blocsAllure = B.blocsAllure;
   if(B.blocsTemps) p.blocsTemps = B.blocsTemps;
   delete p.blocsAuto; delete p._blocsAuto;

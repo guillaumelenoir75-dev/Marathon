@@ -95,9 +95,8 @@ function prSessions(st, opt){
       if(pm){ const a = prParsePace(pm[1], pm[2]), b = pm[3] ? prParsePace(pm[3], pm[4]) : a; pace = { lo: Math.min(a, b), hi: Math.max(a, b), range: !!pm[3], text: pm[0] }; }
       const done = !!(st[k + '_done'] || st[k + '_km'] != null);
       if(done && perf.date && /^\d{4}-\d{2}-\d{2}/.test(perf.date)) date = String(perf.date).slice(0, 10);   // séance faite : date réelle
-      if(done && (x.type === 'tempo' || x.type === 'frac') && !(perf.blocsAllure || []).some(Boolean) && perf.strava && perf.strava.laps && typeof prBlocsFromLaps === 'function'){
-        const bl = prBlocsFromLaps(parts[0], det, perf.strava.laps); if(bl){ perf.blocsAllure = bl; perf._blocsAuto = true; }
-      }
+      // blocs : seulement ceux saisis à la main (d'après la montre) — ceux lus autrefois dans les tours Strava sont ignorés (demandé)
+      if(perf.blocsAuto){ delete perf.blocsAllure; delete perf.blocsTemps; }
       out.push({ key: k, w: w, ei: ei, x: x, perf: perf, date: date, title: parts[0], detail: det, pace: pace, done: done, skip: !done && !!st[k + '_skip'],
         km: done && parseFloat(st[k + '_km']) > 0 ? parseFloat(st[k + '_km']) : parseFloat(x.km) || 0, kmPlan: parseFloat(x.km) || 0, type: x.type });
     }

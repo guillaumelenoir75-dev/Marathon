@@ -184,13 +184,16 @@ function slBlocsEdit(w, ei){
 }
 function _slCheckHtml(s){
   let C = null; try { C = slCheck(s, state); } catch(e) { diagSilent(e, 'session-lib-ui:_slCheckHtml'); }
-  if(!C) return '';
+  if(!C){   // séance de qualité sans blocs saisis : les saisir d'après la montre
+    const sp = s && s.done && (s.type === 'tempo' || s.type === 'frac') && s.w != null && typeof prBlocSpec === 'function' && typeof openPerfEditExtraModal === 'function' ? prBlocSpec(s.title, s.detail, s.type) : null;
+    return sp ? '<div class="sl-ck"><p style="margin:0;">⚡ Blocs pas encore saisis</p><p class="sl-ckx"><span>D\'après ta montre</span><button type="button" onclick="slBlocsEdit(' + s.w + ',' + s.ei + ')">✏️ Saisir mes blocs</button></p></div>' : '';
+  }
   const sign = function(d){ return d ? (d > 0 ? '+' : '−') + Math.abs(d) + ' s' : '✓'; };
   return '<div class="sl-ck ' + C.verdict + '"><h4>' + (C.verdict === 'ok' ? '✓ ' : C.verdict === 'partial' ? '◐ ' : '✗ ') + C.label + '</h4><p>' + _slEsc(C.line) + '</p>'
     + C.notes.map(function(n){ return '<p style="color:#64748B;font-size:12px;">' + _slEsc(n) + '</p>'; }).join('')
     + (C.rows.length ? '<table class="sl-ckt"><tr><th>Bloc</th><th>Prévu</th><th>Fait</th><th>Écart</th></tr>' + C.rows.map(function(r){ return '<tr><td>' + r.i + '</td><td>' + _slPx(r.lo) + ' – ' + _slPx(r.hi) + '</td><td>' + _slPx(r.v) + '</td><td class="' + r.st + '">' + sign(r.d) + '</td></tr>'; }).join('') + '</table>' : '')
     // blocs corrigeables : lus dans les tours Strava (« Lus dans tes tours Strava »), ou saisis
-    + (C.kind === 'blocs' && s.w != null && typeof openPerfEditExtraModal === 'function' ? '<p class="sl-ckx">' + (s.perf && (s.perf._blocsAuto || s.perf.blocsAuto) ? 'Lus dans tes tours Strava · ' : '')
+    + (C.kind === 'blocs' && s.w != null && typeof openPerfEditExtraModal === 'function' ? '<p class="sl-ckx"><span></span>'
       + '<button type="button" onclick="slBlocsEdit(' + s.w + ',' + s.ei + ')">✏️ Corriger les blocs</button></p>' : '') + '</div>';
 }
 // ─── Affichage d'une séance « prêt pour Garmin » (demandé : simple, lisible, sans gros blocs de texte) ───

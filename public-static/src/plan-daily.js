@@ -97,7 +97,7 @@ function prBlocsHtml(s, prev){
     + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;"><p style="margin:0;font-size:13px;font-weight:800;color:' + C + ';">⚡ Tes blocs' + (unit ? ' · ' + n + ' × ' + unit : '') + '</p>'
     + '<span style="display:flex;gap:6px;"><button type="button" onclick="prBlocsCount(-1)" aria-label="Retirer un bloc" style="width:32px;height:32px;border-radius:50%;border:1.5px solid ' + C + '55;background:transparent;color:' + C + ';font-size:18px;font-weight:800;cursor:pointer;">−</button>'
     + '<button type="button" onclick="prBlocsCount(1)" aria-label="Ajouter un bloc" style="width:32px;height:32px;border-radius:50%;border:1.5px solid ' + C + '55;background:transparent;color:' + C + ';font-size:18px;font-weight:800;cursor:pointer;">+</button></span></div>'
-    + '<p style="margin:0 0 8px;font-size:11px;color:var(--muted);">' + help + ' Vide = lu dans tes tours Strava.</p>'
+    + '<p style="margin:0 0 8px;font-size:11px;color:var(--muted);">' + help + ' D\'après ta montre.</p>'
     + (sw ? '<div role="group" aria-label="Je saisis" style="display:inline-flex;gap:2px;border:1.5px solid ' + C + '40;border-radius:10px;padding:2px;margin-bottom:8px;">' + seg('t', '⏱ Temps') + seg('p', 'Allure /km') + '</div>' : '')
     + '<div id="val-blocs-rows" style="display:flex;flex-direction:column;gap:6px;">';
   for(let i = 0; i < n; i++) h += _prBlocRow(i, pt[i] || '', pa[i] || '', spec, C, mode);
@@ -159,17 +159,7 @@ function prBlocsCount(d){
 // pré-remplissage de la fenêtre de validation après l'import Strava
 function prFillBlocsFromStrava(activity){
   if(typeof vmaFillFromLaps === 'function' && vmaFillFromLaps(activity)) return;   // test VMA : tour de 6 min
-  const ctx = window._currentValidationSession; if(!ctx || !ctx.s || !document.getElementById('val-blocs-container')) return;
-  const parts = String(ctx.s.d || '').split('|'), bl = prBlocsFromLaps(parts[0], parts.slice(1).join('|'), activity && activity.laps);
-  const box = document.getElementById('val-blocs-container'); if(!box) return;
-  const old = document.getElementById('val-blocs-strava-msg'); if(old) old.remove();
-  const msg = document.createElement('p'); msg.id = 'val-blocs-strava-msg'; msg.style.cssText = 'font-size:11px;font-weight:700;margin-top:8px;text-align:center;';
-  if(bl){
-    let n = 0;
-    bl.forEach(function(v, i){ const el = document.getElementById('val-bloc-' + i); if(el && !el.value.trim()){ el.value = v; el.style.borderColor = '#1382E4'; n++; if(typeof prBlocInput === 'function') prBlocInput(i, 'p'); } });
-    msg.style.color = '#1382E4'; msg.textContent = n ? '⚡ ' + n + ' bloc' + (n > 1 ? 's' : '') + ' rempli' + (n > 1 ? 's' : '') + ' depuis tes tours Strava : vérifie-les.' : 'Blocs déjà renseignés.';
-  } else { msg.style.color = '#888'; msg.textContent = 'Tours Strava non reconnus comme des blocs : renseigne le temps ou l\'allure de chaque bloc d\'après ta montre.'; }
-  box.appendChild(msg);
+  // blocs du fractionné : jamais remplis depuis les tours Strava (demandé) — saisis d'après la montre
 }
 
 // ─── Titres accordés aux consignes sur le plan en cours (à chaque lancement, sans effet si tout est cohérent) ───

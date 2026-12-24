@@ -464,8 +464,7 @@ function openPerfEditExtraModal(ws, ei){
   // blocs du fractionné / tempo : modifiables (montre plus juste que les tours Strava) ; préremplis avec les blocs lus dans les tours
   const blocsBlock = (()=>{
     if(s.type==='race'||typeof prBlocsHtml!=='function') return '';
-    let pv = prev;
-    if(!prev.blocsAllure&&!prev.blocsTemps){ try{ const S=prSessions(state).filter(x=>x.key===ek)[0]; if(S&&S.perf&&S.perf.blocsAllure) pv=Object.assign({},prev,{blocsAllure:S.perf.blocsAllure}); }catch(e){ diagSilent(e,'plan-edit:blocsBlock'); } }
+    const pv = prev.blocsAuto ? Object.assign({},prev,{blocsAllure:null,blocsTemps:null}) : prev;   // blocs lus autrefois dans les tours Strava : ignorés
     const h = prBlocsHtml(s, pv); return h ? '<div id="pedit-blocs" style="margin-top:4px;">'+h+'</div>' : '';
   })();
 

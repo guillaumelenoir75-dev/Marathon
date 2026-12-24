@@ -2453,7 +2453,7 @@ test('validation : les blocs d\'un fractionné / tempo toujours proposés (temps
   await ctx.close();
 });
 
-test('« Mon ressenti » après « J\'ai fini » : les blocs du fractionné lus dans les tours Strava, corrigeables', async () => {
+test('« Mon ressenti » après « J\'ai fini » : les blocs du fractionné saisis à la main, jamais repris des tours Strava', async () => {
   assert.ok(savedDb, 'dépend du premier test');
   const D = JSON.parse(savedDb), S = D.users.ADMINUID.state;
   const k = Object.keys(S).find((x) => /^extra_w\d+_s\d+$/.test(x) && /"type":"(frac|tempo)"/.test(S[x]) && !S[x + '_done']);
@@ -2466,7 +2466,7 @@ test('« Mon ressenti » après « J\'ai fini » : les blocs du fractionné lus 
   // 3 touchers : effort et douleur d'abord, blocs / récit / voix repliés
   await page.waitForSelector('#av-feel #pd-rpe'); assert.equal(await page.isVisible('#av-feel #val-blocs-container'), false, 'blocs repliés');
   await page.click('#av-feel .jv-fold summary'); await page.waitForSelector('#av-feel #val-blocs-container');
-  assert.equal(await page.inputValue('#av-feel #val-bloc-1'), '4:12', 'blocs pré-remplis');
+  assert.equal(await page.inputValue('#av-feel #val-bloc-1'), '', 'blocs des tours Strava jamais repris');
   // « Plus tard » sans rien toucher : les blocs restent ceux de Strava
   await page.click('#av-feel .av-skip'); await page.waitForTimeout(300);
   let p = await page.evaluate((key) => JSON.parse(state[key + '_perf']), k);
